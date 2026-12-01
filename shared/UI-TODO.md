@@ -470,6 +470,33 @@ Every suite green against the baselines on main, `tests/corner_check.py` include
 
 ## History
 
+- **1 Dec:** one tile for the house. Rubato and Tempo both wrote `.thumb` – same
+  name, same component, drifted. Rubato was on a literal 12px corner (rounder than
+  the 10px card holding it, which the nesting rule has backwards) and a real 1px
+  border; Tempo was on the house hairline and `--r-card`, with `min-width:0`, an
+  ellipsis for long names and a ring on the chosen tile. Tempo's form won on every
+  line, so eight rules in each tool became one line saying how wide that tool wants
+  its tiles (`--tile`). The preview's corner is `calc(var(--r-card) - 4px)` – the
+  nesting rule written out, not a number. Neither padding was on the spacing ladder;
+  the house tile is `4px 4px 6px`. The kit gained a Tiles card.
+  **The house check had never opened a sheet** – only popovers and menus – and the
+  tiles live in one. Adding `section.sheet` brought 511 unchecked elements in
+  (2,272 → 2,783) and found Rubato's off-ladder tile padding and a 3px corner on a
+  Segue preview, both now fixed. It also showed the ladder being applied inside
+  artwork, so shapes inside an SVG are skipped while the root `<svg>` is still read.
+  189 house classes → 191; 208 single-tool → 204. Verified live: Rubato's 12 tiles at
+  8px with the hairline and ellipsis, the kit's Tiles card in light and dark, and
+  Tutti at 6.7.5 in `?embed` and `?app`.
+
+  **Still to do, in order:** the same grid is built five more times under five names
+  (`.theme-grid`, `.hour-strip`, `.kinds`, `.trim-frames`, `.marks`) – these fold into
+  the house tile now it exists. Then `--r-card`, which is **not** the card radius:
+  the token is 8px, a real `.card` is 10px, `.pcap` is 12px. Three values for one
+  idea and the name points at the wrong one – **waiting on Steve**, because renaming
+  the token and changing what cards look like are different decisions. Then `.lbl`,
+  Tutti's own name for a plain `<label>` the house already styles. Then the four
+  height strays: choice grids that wrap onto two rows and want menus.
+
 - **26 Nov (later):** the single-tool count, first pass. 218 → 208 by clearing nine
   rules whose markup had gone: Segue's `.tp-a/.tp-b/.tp-o`, Tempo's `.sw-set/.sw-dot`
   and the two rules the picker merge stranded, Tutti's `.subttl/.subttl-row/.gifmod`.
