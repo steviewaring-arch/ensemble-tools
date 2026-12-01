@@ -82,7 +82,10 @@ READ = r"""([CONTROL, DATA]) => {
      you open it, and the pickers hang off <body>, outside the panel. So the whole overlay layer
      went unread in every tool: it could drift as far as it liked and this check stayed green.
      Open them (remembering how they were) so their corners, colour and type are read too. */
-  const OVERLAY = '.pop,.cpk,.cpick,.menu,[role="dialog"]';
+  /* A sheet is shut until a button opens it, so nothing inside one had ever been
+     read: Rubato's preset tiles sat there with a 12.16px label and a 12px radius,
+     both off the house's own scales, through every green run. */
+  const OVERLAY = '.pop,.cpk,.cpick,.menu,[role="dialog"],section.sheet';
   const shut = [];
   document.querySelectorAll(OVERLAY).forEach(o => {
     const cs = getComputedStyle(o);
@@ -126,6 +129,10 @@ READ = r"""([CONTROL, DATA]) => {
       fg: (translucent(fgRaw) || e.style.color) ? null : key(fgRaw),
       fgTok: byColour[key(fgRaw)] || null,
       data: isData,
+      /* Geometry inside a drawing is the drawing's own, not a house corner: an
+         `rx` on a <rect> in an aria-hidden illustration is artwork. The root
+         <svg> is still a box in the layout, so it keeps being read. */
+      inArt: e.ownerSVGElement != null,
       ov: !!e.closest(OVERLAY),
       pad: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft,
             cs.rowGap === 'normal' ? '0px' : cs.rowGap,
@@ -193,6 +200,8 @@ def main():
             n += len(rows)
             for x in rows:
                 at = f"{app}: {x['el']}" + (' (behind a click)' if x['ov'] else '')
+                if x['inArt']:
+                    continue          # a shape inside a drawing, not a house box
                 if x['r'] and x['r'] < ROUND and x['r'] not in LADDER:
                     found['corner'].append(f"{at} has a {x['r']}px corner – off the ladder")
                 if x['r'] and x['pr'] and x['inset'] is not None and 0 <= x['inset'] <= 4 \

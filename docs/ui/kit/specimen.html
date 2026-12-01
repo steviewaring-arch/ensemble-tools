@@ -864,6 +864,30 @@
     #pcap .pc-row{justify-content:flex-end}
   }
 
+  /* ============ A grid of tiles (1 Dec) ============================================
+     Rubato and Tempo both wrote `.thumb`, same name, same component, drifted apart:
+     Rubato on a real 1px border and a literal 12px corner, Tempo on the house
+     hairline and `--r-card`. Rubato's tile was rounder than the card holding it,
+     which the nesting rule has backwards, and neither padding was on the spacing
+     ladder. Tempo's form won on every line, so it is the house's now; the tile's
+     width is the one thing a tool sets for itself. The preview's corner is written
+     as the nesting rule rather than a number, so it stays right if the tile's does.
+     Nothing had ever checked this: the tiles live in a sheet, and the house check
+     only opened popovers and menus until today. */
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile,80px),1fr));
+          gap:6px;margin:0 0 12px}
+  .thumb{display:flex;flex-direction:column;gap:4px;padding:4px 4px 6px;border:0;
+         box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-card);
+         background:var(--btn);cursor:pointer;color:var(--ink);text-align:left;min-width:0}
+  .thumb:hover{background:var(--btn-hover)}
+  .thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .thumb[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink)}
+  .thumb canvas{display:block;width:100%;aspect-ratio:8/5;pointer-events:none;
+                border-radius:calc(var(--r-card) - 4px)}  /* 4px is the tile's padding */
+  .thumb span{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .thumb:hover span,.thumb[aria-pressed="true"] span{color:var(--ink)}
+
   /* ============ House parts every tool takes (lifted out of Segue, 11 Nov) =====     These were written in Segue and proved there; they are the house's, not Segue's. */
 
   /* 0.11: the pasteboard – very sparse, very faint dots round the canvas, so it's plain what's canvas and what isn't */
@@ -992,6 +1016,16 @@ html.force-touch .scroll{scrollbar-gutter:auto;padding-right:10px}</style>
         </div>
       </section>
 
+      <section class="card" data-id="tiles" data-spec="thumbs thumb sub-head">
+        <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Tiles</span><span class="sum">a grid of pickable previews</span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+        <div class="card-body">
+          <div class="sub-head">Starting points</div>
+          <div class="thumbs" role="group" aria-label="Tiles">
+            <button class="thumb" type="button" aria-pressed="false" aria-label="Use the Drift preset"><canvas width="80" height="50"></canvas><span>Drift</span></button><button class="thumb" type="button" aria-pressed="true" aria-label="Use the Snappy preset"><canvas width="80" height="50"></canvas><span>Snappy</span></button><button class="thumb" type="button" aria-pressed="false" aria-label="Use the A name long enough to run out of room preset"><canvas width="80" height="50"></canvas><span>A name long enough to run out of room</span></button>
+          </div>
+          <p class="hint">One tile, used for presets, themes, looks and marks. The tool says how wide it wants them with <code>--tile</code>; everything else is the house's. The chosen one carries a two-pixel ring, and a name too long to fit ends in an ellipsis rather than wrapping the grid.</p>
+        </div>
+      </section>
       <section class="card" data-id="choices" data-spec="seg pill hl tabs tab lane lanes">
         <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Choices</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
         <div class="card-body">

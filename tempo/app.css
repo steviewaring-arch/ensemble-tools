@@ -1,12 +1,6 @@
   /* Presets: saved screen savers as live tiles (as Rubato's) */
-  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:0 0 12px}
-  .thumb{display:flex;flex-direction:column;gap:4px;padding:3px 3px 6px;border:0;box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-card);background:var(--btn);cursor:pointer;color:var(--ink);text-align:left;min-width:0}
-  .thumb:hover{background:var(--btn-hover)}
-  .thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-  .thumb[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink)}
-  .thumb canvas{display:block;width:100%;aspect-ratio:8/5;border-radius:var(--r-inner);pointer-events:none}
-  .thumb span{font-size:var(--fs-small);padding:0 4px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .thumb:hover span,.thumb[aria-pressed="true"] span{color:var(--ink)}
+  /* preset tiles are the kit's; Tempo just says how wide it wants them */
+  :root{--tile:96px}
   .p-status{font-size:var(--fs-body);color:var(--muted);margin:0 0 8px}
   .p-status b{color:var(--ink)}
   /* font rows */
@@ -18,7 +12,6 @@
   .btn-row>input[type=text]{flex:1}
   /* colour themes */
   /* Presets in their sheet */
-  .sheet .thumbs{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
   .slot-main[role=button]{cursor:pointer}
   /* Colour themes (0.9): every theme as a tile in its own colours */
   .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:2px 0 12px}

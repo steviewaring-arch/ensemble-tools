@@ -46,14 +46,8 @@
   .p-axis{stroke:var(--keyline);stroke-width:1;fill:none}
   .p-shape{fill:var(--fill-ink);fill-opacity:.08;stroke:var(--fill-ink);stroke-width:1.6;stroke-dasharray:4 3}
   .p-dot{fill:var(--fill-ink)}
-  /* presets: live thumbnails */
-  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:0 0 16px}
-  .thumb{display:flex;flex-direction:column;gap:4px;padding:3px 3px 6px;border:1px solid var(--keyline);border-radius:12px;background:var(--btn);cursor:pointer;color:var(--ink);text-align:left}
-  .thumb:hover{background:var(--btn-hover)}
-  .thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-  .thumb canvas{display:block;width:100%;aspect-ratio:8/5;border-radius:8px;pointer-events:none}
-  .thumb span{font-size:0.76rem;padding:0 4px;color:var(--muted)}
-  .thumb:hover span{color:var(--ink)}
+  /* preset tiles are the kit's; Rubato just says how wide it wants them */
+  :root{--tile:80px}
   /* text blocks */
   .tblock{margin:0 0 14px}
   .tblock+.tblock{padding-top:14px;border-top:1px solid var(--keyline)}

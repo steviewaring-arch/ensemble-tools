@@ -453,14 +453,8 @@
   .p-axis{stroke:var(--keyline);stroke-width:1;fill:none}
   .p-shape{fill:var(--fill-ink);fill-opacity:.08;stroke:var(--fill-ink);stroke-width:1.6;stroke-dasharray:4 3}
   .p-dot{fill:var(--fill-ink)}
-  /* presets: live thumbnails */
-  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:0 0 16px}
-  .thumb{display:flex;flex-direction:column;gap:4px;padding:3px 3px 6px;border:1px solid var(--keyline);border-radius:12px;background:var(--btn);cursor:pointer;color:var(--ink);text-align:left}
-  .thumb:hover{background:var(--btn-hover)}
-  .thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-  .thumb canvas{display:block;width:100%;aspect-ratio:8/5;border-radius:8px;pointer-events:none}
-  .thumb span{font-size:0.76rem;padding:0 4px;color:var(--muted)}
-  .thumb:hover span{color:var(--ink)}
+  /* preset tiles are the kit's; Rubato just says how wide it wants them */
+  :root{--tile:80px}
   /* text blocks */
   .tblock{margin:0 0 14px}
   .tblock+.tblock{padding-top:14px;border-top:1px solid var(--keyline)}
@@ -966,6 +960,30 @@
     #island .island-row{justify-content:flex-start}
     #pcap .pc-row{justify-content:flex-end}
   }
+
+  /* ============ A grid of tiles (1 Dec) ============================================
+     Rubato and Tempo both wrote `.thumb`, same name, same component, drifted apart:
+     Rubato on a real 1px border and a literal 12px corner, Tempo on the house
+     hairline and `--r-card`. Rubato's tile was rounder than the card holding it,
+     which the nesting rule has backwards, and neither padding was on the spacing
+     ladder. Tempo's form won on every line, so it is the house's now; the tile's
+     width is the one thing a tool sets for itself. The preview's corner is written
+     as the nesting rule rather than a number, so it stays right if the tile's does.
+     Nothing had ever checked this: the tiles live in a sheet, and the house check
+     only opened popovers and menus until today. */
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile,80px),1fr));
+          gap:6px;margin:0 0 12px}
+  .thumb{display:flex;flex-direction:column;gap:4px;padding:4px 4px 6px;border:0;
+         box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-card);
+         background:var(--btn);cursor:pointer;color:var(--ink);text-align:left;min-width:0}
+  .thumb:hover{background:var(--btn-hover)}
+  .thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .thumb[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink)}
+  .thumb canvas{display:block;width:100%;aspect-ratio:8/5;pointer-events:none;
+                border-radius:calc(var(--r-card) - 4px)}  /* 4px is the tile's padding */
+  .thumb span{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .thumb:hover span,.thumb[aria-pressed="true"] span{color:var(--ink)}
 
   /* ============ House parts every tool takes (lifted out of Segue, 11 Nov) =====     These were written in Segue and proved there; they are the house's, not Segue's. */
 
