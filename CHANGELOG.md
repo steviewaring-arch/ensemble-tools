@@ -1,5 +1,14 @@
 # Changelog
 
+## 1 December 2026 (evening) – Segue 1.4.1: one section at a time; Safari's sound
+
+- **One section open at a time.** Opening a section shuts the others – except any kept open with the **pin** in its head
+  (shown on hover). ⌘, Ctrl or Shift as you click keeps the others open for that click.
+- **Sections with a switch fold by their name** (Beat, Captions, Overlay): the box switches them, the name folds them.
+- **The track in Safari's MP4s.** WebKit's encoder mislabels its chunks' timing; Segue now times them itself, tries the
+  encoder first (and measures its delay, so the sound lands on the cuts), says whether the MP4 has the sound, and can save the
+  sound as a WAV.
+
 ## 1 December 2026 – Segue 1.4: starting still, the beat, a track, colour
 
 For the end-of-year reel (Steve, 27 Nov – 1 Dec): a steady pace through a hundred pieces, cut to a track, without the

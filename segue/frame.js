@@ -17,6 +17,7 @@ function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
 let dirty=true,saveT=0;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const ICON={
+  pin:'<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 1.75h4M5.6 1.75v3.6L3.75 7.6v.9h6.5v-.9L8.4 5.35v-3.6M7 8.5v3.9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   plus:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   minus:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   reset:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6a3.4 3.4 0 1 0 1-2.4M2.4 1.8v2h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -60,16 +61,28 @@ function easeAll(root){(root||document).querySelectorAll('.rng-box').forEach(eas
 const collapsed=LS.get('collapsed')||{canvas:false,motion:false,captions:true,overlay:true}   /* 0.16: the canvas is first and open – it's where a piece of work starts */;
 let curGroup='';
 const CHEV='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PINNED=new Set(LS.get('pinned')||[]);
+function shutOthers(c){for(const o of panel.querySelectorAll(':scope>section.card')){if(o===c||o.hidden||o.classList.contains('collapsed')||PINNED.has(o.dataset.id))continue;if(o._fold)o._fold();}}
+/* the section just opened stays in view as the others close above it */
+function settleInView(c){const sc=c.closest('.scroll')||panel;setTimeout(()=>{const r=c.getBoundingClientRect(),p=sc.getBoundingClientRect();if(r.top<p.top||r.top>p.bottom-60)c.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});},reduceMotion.matches?0:400);}
 function card(id,title,show){curGroup=id;
   const c=el('section','card'+(collapsed[id]?' collapsed':''));c.dataset.id=id;const h=el('h2'),b=el('button','card-toggle');
   const t=el('span',null,title),num=el('span','num'),dot=el('span','cdot'),sm=el('span','sum'),ch=el('span','chev');ch.innerHTML=CHEV;b.append(t,num,dot,sm,ch);b.setAttribute('aria-expanded',!collapsed[id]);
   const rs=el('button','pill small reset');rs.type='button';rs.innerHTML=ICON.reset+'<span>Reset</span>';rs.setAttribute('aria-label','Put '+title+' back');rs.dataset.tip='Put everything here back to where it started';
   rs.onclick=e=>{e.stopPropagation();resetCard(c,title);};
   const anim=el('div','card-anim'),inner=el('div'),body=el('div','card-body');inner.append(body);anim.append(inner);if(collapsed[id])anim.hidden=true;
-  b.onclick=()=>{const opening=c.classList.contains('collapsed');collapsed[id]=!opening;b.setAttribute('aria-expanded',opening);LS.set('collapsed',collapsed);clearTimeout(anim._t);
+  const fold=()=>{const opening=c.classList.contains('collapsed');collapsed[id]=!opening;b.setAttribute('aria-expanded',opening);LS.set('collapsed',collapsed);clearTimeout(anim._t);
     if(opening){anim.hidden=false;void anim.offsetHeight;c.classList.remove('collapsed');requestAnimationFrame(()=>{syncRanges(c);c.querySelectorAll('.seg').forEach(fitSeg);});}
     else{c.classList.add('collapsed');anim._t=setTimeout(()=>{if(c.classList.contains('collapsed'))anim.hidden=true;},reduceMotion.matches?0:380);}};
-  h.append(b,rs);c.append(h,anim);panel.append(c);
+  /* 1.4.1 – one section open at a time (Steve, 1 Dec): opening one shuts the others, except any kept open with the pin –
+     the way to have two or more open. ⌘, Ctrl or Shift as you click does the same for just that click. */
+  c._fold=fold;c._open=keepOthers=>{if(!c.classList.contains('collapsed'))return;if(!keepOthers)shutOthers(c);fold();settleInView(c);};
+  b.onclick=e=>{if(c.classList.contains('collapsed'))c._open(!!(e&&(e.metaKey||e.ctrlKey||e.shiftKey)));else fold();};
+  const pin=el('button','pin');pin.type='button';pin.innerHTML=ICON.pin;pin.setAttribute('aria-label','Keep '+title+' open');pin.setAttribute('aria-pressed',PINNED.has(id));
+  pin.dataset.tip='Keep this section open when you open another';c.classList.toggle('pinned',PINNED.has(id));
+  pin.onclick=e=>{e.stopPropagation();const on=!PINNED.has(id);if(on)PINNED.add(id);else PINNED.delete(id);LS.set('pinned',[...PINNED]);pin.setAttribute('aria-pressed',on);c.classList.toggle('pinned',on);
+    if(on&&c.classList.contains('collapsed'))c._open(true);};
+  h.append(b,pin,rs);c.append(h,anim);panel.append(c);
   controls.push({d:{show:show||null},w:c,update(){},card:id});return body;}
 const FOLDS=LS.get('folds')||{};
 function fold(parent,id,title,show,shut,sum){

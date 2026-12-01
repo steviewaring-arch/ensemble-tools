@@ -94,6 +94,28 @@ with sync_playwright() as p:
     pg.wait_for_function('segue.items.length>=21', timeout=60000); time.sleep(1)
     pg.evaluate("segue.applyPreset('Straight cuts');segue.set('bpm',150);segue.set('beat',true)"); time.sleep(.4)
     check('Beat shows for Slides', pg.evaluate("document.querySelector('section.card[data-id=beat]').hidden") is False)
+    # ---- 1.4.1: one section open at a time; the pin; a switch that folds by its name ----
+    OPEN = "[...document.querySelectorAll('#panel>section.card')].filter(c=>!c.hidden&&!c.classList.contains('collapsed')).map(c=>c.dataset.id)"
+    hdr = lambda i: f'#panel section.card[data-id={i}] .card-toggle'
+    def open_(i, mods=None):
+        if not pg.evaluate(f"document.querySelector('#panel section.card[data-id={i}]').classList.contains('collapsed')"): pg.click(hdr(i)); time.sleep(.5)
+        pg.click(hdr(i), modifiers=mods or []); time.sleep(.5)
+    open_('layout')
+    check('Opening a section shuts the others', pg.evaluate(OPEN) == ['layout'], str(pg.evaluate(OPEN)))
+    pg.hover('#panel section.card[data-id=motion]>h2'); pg.click('#panel section.card[data-id=motion]>h2>.pin'); time.sleep(.5)
+    open_('canvas')
+    check('A pinned section stays open when another opens', pg.evaluate(OPEN) == ['canvas', 'motion'], str(pg.evaluate(OPEN)))
+    pg.hover('#panel section.card[data-id=motion]>h2'); pg.click('#panel section.card[data-id=motion]>h2>.pin'); time.sleep(.2)
+    check('…and the pin is kept', pg.evaluate("JSON.parse(localStorage.getItem('segue:pinned'))") == [])
+    open_('layout', ['Shift'])
+    check('Shift (or ⌘) as you click keeps the others open, for that click', set(pg.evaluate(OPEN)) == {'canvas', 'motion', 'layout'}, str(pg.evaluate(OPEN)))
+    open_('beat')
+    pg.click(hdr('beat')); time.sleep(.5)   # its name again: shut
+    check('Beat folds by its name without switching off', pg.evaluate("document.querySelector('#panel section.card[data-id=beat]').classList.contains('collapsed')&&segue.S.beat===true"))
+    pg.click('#panel section.card[data-id=beat]>h2>.head-sw'); time.sleep(.3)
+    check('Its box switches it off', pg.evaluate("segue.S.beat") is False)
+    pg.click('#panel section.card[data-id=beat]>h2>.head-sw'); time.sleep(.5)
+    check('…and on again, opening it', pg.evaluate("segue.S.beat===true&&!document.querySelector('#panel section.card[data-id=beat]').classList.contains('collapsed')"))
     pl = pg.evaluate("(()=>{const P=segue.plan();return{T:P.T,land:P.segs.filter(g=>g.k==='hold').map(g=>g.t0)}})()")
     land = pl['land']
     check('Every slide lands on a beat (150 bpm, ½ a still)', all(abs(t / .2 - round(t / .2)) < 1e-6 for t in land), str(land[:10]))
@@ -118,6 +140,7 @@ with sync_playwright() as p:
     # Motion's On screen is greyed while the beat sets it
     off = pg.evaluate("(()=>{const w=document.querySelector('.ctl[data-k=hold]');return [w.classList.contains('off'),w.querySelector('.val').textContent]})()")
     check('Motion › On screen says the beat sets it', off[0] and 'beat' in off[1], str(off))
+    pg.evaluate("['media','beat'].forEach(i=>document.querySelector(`#panel section.card[data-id=${i}]`)._open(true))"); time.sleep(.5)
     # 8 → 16, and back with Undo
     pg.locator('.run-head .run-size .pill', has_text='16').first.click(); time.sleep(.3)
     heads16 = pg.evaluate("[...document.querySelectorAll('.run-head .run-tog')].map(h=>h.textContent)")

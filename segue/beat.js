@@ -80,6 +80,9 @@ trkInput.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addTrack(
   const so=fold(b,'sound','Sound',()=>!!TRK,false,s=>[`${Math.round(+s.trVol)}%`,s.trFade?'fades out':'',s.trOut==='timing'?'not in the MP4':'in the MP4'].filter(Boolean).join(' · '));
   build(so,[{t:'range',k:'trVol',label:'Volume',min:0,max:100,step:1,unit:'%'},{t:'toggle',k:'trFade',label:'Fade out'},
     {t:'seg',k:'trOut',label:'In the MP4',opts:[['include','Include the track'],['timing','Timing only']]}]);
+  /* the stretch as a WAV (1.4.1) – to add the same sound by hand in an editor, or where an MP4 can't carry it */
+  {const row=el('div','ctl btn-row'),w=el('button','pill small','Save the sound as a WAV');w.type='button';w.dataset.tip='The reel’s stretch of the track, at its volume and fade – one loop';
+    w.onclick=()=>{const b=soundWav();if(!b){toast('No track to save');return;}saveFile(`${(S.name||'Segue').trim().replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')||'Segue'}_sound.wav`,b);};row.append(w);addCustom(so,null,row);}
   addHint(b,'Beat times Slides. Choose Slides in Layout to use it.',s=>!isK('one')(s));
   SUMMARY.beat=()=>!S.beat?'Off':[`${+(+S.bpm).toFixed(2)} bpm`,`${fmtBeats(S.bStill)} a still`,TRK?TRK.name:''].filter(Boolean).join(' · ');}
 /* the cards in the order you work: Beat comes after Media (it groups the list) */

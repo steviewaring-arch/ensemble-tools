@@ -1,4 +1,4 @@
-# Segue – handover (1 December 2026, Segue 1.4)
+# Segue – handover (1 December 2026, Segue 1.4.1)
 
 For the Segue chat. Read this, then the repo's `README.md` and `HANDOVER.md` (how the repo, the build, storage and the other streams work). Segue is internal for now: built to `docs/segue/`, live at https://steviewaring-arch.github.io/ensemble-tools/segue/, and not linked from the index page.
 
@@ -95,6 +95,19 @@ The panel was audited as a whole in 0.7 because features had been bolted on piec
 - **No Additionals:** the tier's code and CSS are removed; the panel's order is set at the end of the cards (`canvas, media, layout, motion, captions, overlay`). The Position card is now the fold `place` – **Placement** – in Layout (`nudgeX`, `nudgeY`). Canvas is open by default.
 - **Stepping aside:** Pile up only when slides aren't full bleed (`plan` ignores `pile` there too); Overlay's Margin not for the middle place.
 - **Presets:** `x0` on a preset sets a key only where it's empty; Float with title uses `x:{ovOn:true,ovKind:'text'}` and `x0:{ovText:'Your title'}`.
+
+### 1.4.1 – one section open at a time; Safari's sound (1 Dec, evening)
+
+Steve: "build in a collapse in the UI – if I click on another card it collapses the others. make it so I have the option to have two or more open. eg. Beat – I cannot collapse without turning off. also, in safari, when I exported, the music was not included, even though the setting was set."
+
+- **One section at a time** (`frame.js` `card()`): a click on a section's name that opens it shuts every other open section (`shutOthers`) except those **pinned** – a pin in each head, shown on hover, focus, or while kept (`PINNED`, `segue:pinned`). ⌘, Ctrl or Shift as you click opens it without shutting the rest, for that click. `c._open(keep)` and `c._fold()` live on each section; `jumpTo` and a click on a piece on the canvas use `_open(false)`. The opened section is scrolled into view once the others have closed above it (`settleInView`). Phone: the pin always shows.
+- **A section with a switch folds by its name** (`headSwitch`): the box switches it; the name and chevron fold it, like every other section (0.15's "the name does what the box does" is gone, and the chevron is back). Switching on opens it (shutting the others); off shuts it; a preset that changes it does the same. A section that's off starts shut; off but opened, its settings are greyed (`.card.has-sw.off`).
+- **Safari's sound.** Reproduced in WebKit here (Linux, whose WebCodecs has AAC): its encoder stamps every chunk with its *input's* time and length – all 0 µs, 85 ms each, for 21 ms of sound – so the container's timing was wrong (QuickTime on a Mac likely drops it). And `soundPrep`'s failures were swallowed: a silent MP4 with no word. Now (`export.js`):
+  - an encoder is used only after a **trial** (`soundTrial`: an impulse encoded and decoded back), trying 48/44.1 kHz at 192/128 kbps or the encoder's own (`SOUND_TRY`); the trial measures the encoder's **delay** (AAC puts ~1,000–2,100 samples of lead-in first; mp4-muxer writes no edit list, so the sound came out 33–45 ms late) and the input skips that many samples;
+  - each AAC chunk is written with `addAudioChunkRaw` at a time worked out here (1,024 samples a frame), the description made up from the rate (`ascOf`) if the encoder gave none, any ADTS header taken off (`unAdts`);
+  - it says what happened: "Saved … · with the track" or "· silent – why"; a failure goes to the tool's own report (`reportError`, 'export: sound') with every setting tried, and an export that can't take its sound stops and says to use Timing only and **Save the sound as a WAV** (a new button in Beat › Sound, `soundWav`).
+  - WebKit here after: the sound in, exactly as long as the picture, each beat 3 ms from its cut (the reader's estimate). **Steve to check in Safari on his Mac** – if it's still silent, the note it leaves says why.
+- Tests: `segue_beat_check.py` 46 (+7: one at a time, the pin, Shift, Beat folding by its name, its box off and on). `segue_check.py` and `segue_ui_check.py` pin every section at the start (they work across sections) – the one-at-a-time behaviour is checked in the beat suite.
 
 ### 1.4 – starting still, the beat, a track, colour (1 Dec)
 

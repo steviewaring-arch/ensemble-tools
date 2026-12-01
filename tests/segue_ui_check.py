@@ -248,6 +248,9 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
     ctx.add_init_script("try{if(!localStorage.getItem('segue:folds'))localStorage.setItem('segue:folds',JSON.stringify({'piece:timing':true,'piece:look':true,'piece:plays':true}))}catch(e){}")
+    # 1.4.1: one section open at a time – these checks work across sections, so every section is kept open with its pin (as before 1.4.1).
+    # The one-at-a-time behaviour itself is checked in segue_beat_check.py.
+    ctx.add_init_script("try{if(!localStorage.getItem('segue:pinned'))localStorage.setItem('segue:pinned',JSON.stringify(['canvas','media','beat','layout','motion','captions','overlay']))}catch(e){}")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(4000)
     pg.route('https://use.typekit.net/**', tk); pg.route('https://p.typekit.net/**', lambda r: r.abort())
     pg.goto(base); time.sleep(1.5)

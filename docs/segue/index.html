@@ -1227,7 +1227,18 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .slot .layer-sw>.q{position:static;margin:0 0 0 4px}
 
 /* 0.15 – Captions and Overlay: the box (or the name) turns it on and opens it; no arrow */
-.card.has-sw>h2 .chev{display:none}
+/* 1.4.1 – a section with a switch folds by its name like the rest (the chevron's back); off and open, its settings are greyed */
+.card.has-sw.off>.card-anim .card-body{opacity:.42;transition:opacity var(--t-smooth) var(--e-smooth)}
+/* the pin: keep a section open when another opens. Shown on hover, focus, or while it's kept */
+.card>h2>.pin{all:unset;box-sizing:border-box;position:absolute;right:38px;top:50%;margin-top:-12px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--muted);cursor:pointer;opacity:0;transition:opacity var(--t-quick,.15s),color var(--t-quick,.15s),background var(--t-quick,.15s)}
+.card>h2>.pin svg{width:14px;height:14px}
+.card>h2:hover>.pin,.card>h2>.pin:focus-visible,.card.pinned>h2>.pin{opacity:1}
+.card>h2>.pin:hover{color:var(--ink);background:var(--well)}
+.card.pinned>h2>.pin{color:var(--ink)}
+.card>h2>.pin:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.card>h2>.pill.reset{right:68px}
+.card>h2:hover>.card-toggle .sum,.card.pinned>h2>.card-toggle .sum{padding-right:30px}
+@media (pointer:coarse){.card>h2>.pin{opacity:1}}
 
 /* ---------------- 0.17: the export as one control, chips of one family, a note when something finishes ---------------- */
 /* one family of chips: the ones over the canvas and the ones in the export sheet – same height, shape, type and
@@ -1295,7 +1306,7 @@ body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
   </main>
   <aside class="panel" id="panelBox">
     <div class="brand">
-      <div class="bline"><span class="mark">Segue</span><span class="ver">1.4</span></div>
+      <div class="bline"><span class="mark">Segue</span><span class="ver">1.4.1</span></div>
       <div class="bline caps">By ENSEMBLE</div>
     </div>
     <div class="scroll" id="panel" aria-label="Controls"></div>
@@ -4454,6 +4465,7 @@ function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
 let dirty=true,saveT=0;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const ICON={
+  pin:'<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 1.75h4M5.6 1.75v3.6L3.75 7.6v.9h6.5v-.9L8.4 5.35v-3.6M7 8.5v3.9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   plus:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   minus:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   reset:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6a3.4 3.4 0 1 0 1-2.4M2.4 1.8v2h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -4497,16 +4509,28 @@ function easeAll(root){(root||document).querySelectorAll('.rng-box').forEach(eas
 const collapsed=LS.get('collapsed')||{canvas:false,motion:false,captions:true,overlay:true}   /* 0.16: the canvas is first and open – it's where a piece of work starts */;
 let curGroup='';
 const CHEV='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PINNED=new Set(LS.get('pinned')||[]);
+function shutOthers(c){for(const o of panel.querySelectorAll(':scope>section.card')){if(o===c||o.hidden||o.classList.contains('collapsed')||PINNED.has(o.dataset.id))continue;if(o._fold)o._fold();}}
+/* the section just opened stays in view as the others close above it */
+function settleInView(c){const sc=c.closest('.scroll')||panel;setTimeout(()=>{const r=c.getBoundingClientRect(),p=sc.getBoundingClientRect();if(r.top<p.top||r.top>p.bottom-60)c.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});},reduceMotion.matches?0:400);}
 function card(id,title,show){curGroup=id;
   const c=el('section','card'+(collapsed[id]?' collapsed':''));c.dataset.id=id;const h=el('h2'),b=el('button','card-toggle');
   const t=el('span',null,title),num=el('span','num'),dot=el('span','cdot'),sm=el('span','sum'),ch=el('span','chev');ch.innerHTML=CHEV;b.append(t,num,dot,sm,ch);b.setAttribute('aria-expanded',!collapsed[id]);
   const rs=el('button','pill small reset');rs.type='button';rs.innerHTML=ICON.reset+'<span>Reset</span>';rs.setAttribute('aria-label','Put '+title+' back');rs.dataset.tip='Put everything here back to where it started';
   rs.onclick=e=>{e.stopPropagation();resetCard(c,title);};
   const anim=el('div','card-anim'),inner=el('div'),body=el('div','card-body');inner.append(body);anim.append(inner);if(collapsed[id])anim.hidden=true;
-  b.onclick=()=>{const opening=c.classList.contains('collapsed');collapsed[id]=!opening;b.setAttribute('aria-expanded',opening);LS.set('collapsed',collapsed);clearTimeout(anim._t);
+  const fold=()=>{const opening=c.classList.contains('collapsed');collapsed[id]=!opening;b.setAttribute('aria-expanded',opening);LS.set('collapsed',collapsed);clearTimeout(anim._t);
     if(opening){anim.hidden=false;void anim.offsetHeight;c.classList.remove('collapsed');requestAnimationFrame(()=>{syncRanges(c);c.querySelectorAll('.seg').forEach(fitSeg);});}
     else{c.classList.add('collapsed');anim._t=setTimeout(()=>{if(c.classList.contains('collapsed'))anim.hidden=true;},reduceMotion.matches?0:380);}};
-  h.append(b,rs);c.append(h,anim);panel.append(c);
+  /* 1.4.1 – one section open at a time (Steve, 1 Dec): opening one shuts the others, except any kept open with the pin –
+     the way to have two or more open. ⌘, Ctrl or Shift as you click does the same for just that click. */
+  c._fold=fold;c._open=keepOthers=>{if(!c.classList.contains('collapsed'))return;if(!keepOthers)shutOthers(c);fold();settleInView(c);};
+  b.onclick=e=>{if(c.classList.contains('collapsed'))c._open(!!(e&&(e.metaKey||e.ctrlKey||e.shiftKey)));else fold();};
+  const pin=el('button','pin');pin.type='button';pin.innerHTML=ICON.pin;pin.setAttribute('aria-label','Keep '+title+' open');pin.setAttribute('aria-pressed',PINNED.has(id));
+  pin.dataset.tip='Keep this section open when you open another';c.classList.toggle('pinned',PINNED.has(id));
+  pin.onclick=e=>{e.stopPropagation();const on=!PINNED.has(id);if(on)PINNED.add(id);else PINNED.delete(id);LS.set('pinned',[...PINNED]);pin.setAttribute('aria-pressed',on);c.classList.toggle('pinned',on);
+    if(on&&c.classList.contains('collapsed'))c._open(true);};
+  h.append(b,pin,rs);c.append(h,anim);panel.append(c);
   controls.push({d:{show:show||null},w:c,update(){},card:id});return body;}
 const FOLDS=LS.get('folds')||{};
 function fold(parent,id,title,show,shut,sum){
@@ -5275,7 +5299,7 @@ function setHover(o){const id=o&&o.item?o.item.id:null,was=hoverOp&&hoverOp.item
   const a=rowOf(was);if(a)a.classList.remove('hover');const b=rowOf(id);if(b)b.classList.add('hover');dirty=true;}
 /* select a piece: outline it; open its row and bring it into view */
 function selectItem(id,open){if(id!==selId)selKey=null;selId=id;dirty=true;if(!id||!open)return;openRows.clear();openRows.add(id);paintMedia();
-  const c=document.querySelector('section.card[data-id="media"]');if(c&&c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();
+  const c=document.querySelector('section.card[data-id="media"]');if(c&&c.classList.contains('collapsed'))c._open(false);
   const r=rowOf(id);if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'auto':'smooth'}));}
 /* the guides: margins, columns and rows between them, and the centre */
 /* guides (0.11): the margin and a grid of square cells inside it – Grid is how many across; the rows are as many as
@@ -5482,7 +5506,7 @@ function fitLoop(T){T=clamp(+T||0,.5,600);const L0=planNow().L;if(!(L0>0)||Math.
 /* 0.17 – everything up there you can act on says so when you point at it: the loop types a new length,
    the size and the count take you to the section that sets them. Nothing up there is decoration. */
 function jumpTo(id,tip){const card=$(`#panel section.card[data-id=${id}]`);if(!card)return;
-  if(card.classList.contains('collapsed'))card.querySelector('.card-toggle').click();
+  if(card.classList.contains('collapsed'))card._open(false);
   card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('flash');setTimeout(()=>card.classList.remove('flash'),900);}
 for(const [sel,id,tip] of [['#dims','canvas','The size the loop comes out at – click for Canvas'],['#countChip','media','Click for Media']]){
   const e=$(sel);if(!e)continue;e.classList.add('typable');e.tabIndex=0;e.setAttribute('role','button');e.dataset.tip=tip;
@@ -6106,9 +6130,15 @@ let fontBox;
 /* a section's on and off, in its head: the box beside its name */
 function headSwitch(body,k,label){const sec=body.closest('section'),h=sec.querySelector(':scope>h2'),b=el('button','toggle head-sw');b.type='button';b.setAttribute('role','switch');
   b.setAttribute('aria-label',label);b.dataset.tip=`${label} on or off`;b.append(el('span','box'));h.prepend(b);sec.classList.add('has-sw');
-  const t=h.querySelector('.card-toggle'),flip=e=>{e.stopPropagation();e.preventDefault();const on=!S[k];set(k,on);if(on===sec.classList.contains('collapsed'))fold0();};const fold0=t.onclick;
-  b.onclick=flip;t.onclick=flip;   /* 0.15: no arrow – on is open, off is shut, and the name does what the box does */
-  controls.push({d:{k,label,head:true},w:b,update(){b.setAttribute('aria-checked',!!S[k]);sec.classList.toggle('off',!S[k]);if(!!S[k]===sec.classList.contains('collapsed'))fold0();}});}
+  /* 1.4.1 (Steve: "Beat – I cannot collapse without turning off"): the box switches it, the name folds it, as every other
+     section. Switching on opens it (shutting the others, as a click on its name would); off shuts it. A preset that turns
+     it on or off does the same; the section is otherwise left as you put it. Off and open, its settings are greyed. */
+  let last;   /* the first look: a section starts open if it's on, shut if it's off (0.16); after that only a change of state opens or shuts it */
+  const flip=e=>{e.stopPropagation();e.preventDefault();const on=!S[k];last=on;set(k,on);if(on)sec._open(false);else if(!sec.classList.contains('collapsed'))sec._fold();};
+  b.onclick=flip;
+  controls.push({d:{k,label,head:true},w:b,update(){const on=!!S[k];b.setAttribute('aria-checked',on);sec.classList.toggle('off',!on);
+    if(last===undefined){last=on;if(on===sec.classList.contains('collapsed'))sec._fold();return;}
+    if(on!==last){last=on;if(on&&sec.classList.contains('collapsed'))sec._fold();else if(!on&&!sec.classList.contains('collapsed'))sec._fold();}}});}
 {const b=card('captions','Captions');headSwitch(b,'capOn','Captions');
   build(b,[{t:'seg',k:'capWhere',label:'Where',val:s=>E.capWhereOf(s),optsFn:()=>['columns','rows','frames','float','wall'].includes(S.layout)?WHERE.slice(0,3):S.layout==='one'&&S.oneFit==='bleed'?WHERE.slice(2):WHERE,show:s=>s.capOn},
     {t:'seg',k:'capV',label:'Sits',opts:[['top','Top'],['bottom','Bottom']],show:s=>s.capOn&&E.capWhereOf(s)==='fixed'},
@@ -6493,6 +6523,9 @@ trkInput.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addTrack(
   const so=fold(b,'sound','Sound',()=>!!TRK,false,s=>[`${Math.round(+s.trVol)}%`,s.trFade?'fades out':'',s.trOut==='timing'?'not in the MP4':'in the MP4'].filter(Boolean).join(' · '));
   build(so,[{t:'range',k:'trVol',label:'Volume',min:0,max:100,step:1,unit:'%'},{t:'toggle',k:'trFade',label:'Fade out'},
     {t:'seg',k:'trOut',label:'In the MP4',opts:[['include','Include the track'],['timing','Timing only']]}]);
+  /* the stretch as a WAV (1.4.1) – to add the same sound by hand in an editor, or where an MP4 can't carry it */
+  {const row=el('div','ctl btn-row'),w=el('button','pill small','Save the sound as a WAV');w.type='button';w.dataset.tip='The reel’s stretch of the track, at its volume and fade – one loop';
+    w.onclick=()=>{const b=soundWav();if(!b){toast('No track to save');return;}saveFile(`${(S.name||'Segue').trim().replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')||'Segue'}_sound.wav`,b);};row.append(w);addCustom(so,null,row);}
   addHint(b,'Beat times Slides. Choose Slides in Layout to use it.',s=>!isK('one')(s));
   SUMMARY.beat=()=>!S.beat?'Off':[`${+(+S.bpm).toFixed(2)} bpm`,`${fmtBeats(S.bStill)} a still`,TRK?TRK.name:''].filter(Boolean).join(' · ');}
 /* the cards in the order you work: Beat comes after Media (it groups the list) */
@@ -6882,7 +6915,7 @@ async function makeMP4(progress){
   if(kind==='vp9')toast('This browser has no H.264, so the MP4 uses VP9 – it plays in browsers but not QuickTime. Chrome or Safari on a Mac makes H.264.');
   else if(pick.honours===false)toast(isSafari?'Safari’s encoder keeps its own quality, so Quality makes no difference here – Chrome makes crisper MP4s on this Mac.':'This browser’s encoder doesn’t follow the Quality setting – the file may come out softer than asked.');
   /* 1.6 – the track, if there is one and it's to go in: AAC at 48 kHz, written alongside the picture */
-  let snd=null;try{snd=await soundPrep(P.T,loops);}catch(e){snd=null;}
+  let snd=null;try{snd=await soundPrep(P.T,loops);}catch(e){snd=null;lastSound='silent – '+(e.message||e);reportError(e,'export: sound');}
   const muxer=new Mp4Muxer.Muxer(Object.assign({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:W,height:H,frameRate:fps},fastStart:'in-memory'},snd?{audio:{codec:snd.mux,numberOfChannels:2,sampleRate:snd.sr}}:{}));
   let err=null;const enc=new VideoEncoder({output:(chunk,meta)=>{try{
       if(meta&&meta.decoderConfig){meta.decoderConfig.colorSpace=Object.assign({},MP4_COLOUR);if(kind==='avc'&&meta.decoderConfig.description){const f=avcCVideoRange(meta.decoderConfig.description);if(f)meta.decoderConfig.description=f;}}
@@ -6894,22 +6927,68 @@ async function makeMP4(progress){
     const f=new VideoFrame(buf,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),colorSpace:MP4_COLOUR});enc.encode(f,{keyFrame:i%fps===0});f.close();
     stall=0;while(enc.encodeQueueSize>4){await new Promise(r=>setTimeout(r,2));if((stall+=2)>15000)throw new Error('the video encoder stopped responding');}},progress,P.T*loops,k);
   await enc.flush();enc.close();if(err)throw err;
-  if(snd)await soundEncode(snd,muxer);
+  if(snd){try{await soundEncode(snd,muxer);}catch(e){reportError(e,'export: sound');if(!/^silent/.test(lastSound))lastSound='silent – '+(e.message||e);throw new Error('the sound wouldn’t go in ('+(e.message||e)+') – try again with In the MP4 › Timing only, and Save the sound as a WAV');}}
   muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});}
-/* the reel's stretch of the track at 48 kHz (resampled by the browser if it isn't), and an encoder that takes it */
-async function soundPrep(T,loops){const d=soundForExport(T,loops,XS);if(!d)return null;
-  const want=XS.xAudio==='opus'?[['opus','opus']]:[['mp4a.40.2','aac']];let cfg=null;
-  if(window.AudioEncoder)for(const [codec,mux] of want){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:192000};try{const r=await AudioEncoder.isConfigSupported(c);if(r&&r.supported){cfg={c,mux};break;}}catch(e){}}
-  if(!cfg){toast('This browser can’t write sound into an MP4 – Chrome, or Safari 26 and later, can. This one comes out silent.');return null;}
-  let ch=d.ch;if(d.sampleRate!==48000){const n=ch[0].length,m=Math.ceil(n*48000/d.sampleRate),off=new OfflineAudioContext(2,m,48000),b=off.createBuffer(2,n,d.sampleRate);
-    b.copyToChannel(ch[0],0);b.copyToChannel(ch[1],1);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();const r=await off.startRendering();ch=[r.getChannelData(0),r.getChannelData(1)];}
-  return{ch,sr:48000,cfg:cfg.c,mux:cfg.mux};}
-async function soundEncode(snd,muxer){let aerr=null;const enc=new AudioEncoder({output:(chunk,meta)=>{try{muxer.addAudioChunk(chunk,meta);}catch(e){aerr=e;}},error:e=>{aerr=e;}});
+/* 1.4.1 – the MP4's sound, made to hold up in every browser that can encode it. Steve's Safari export (1 Dec) came out
+   silent with the track set to go in. Found in WebKit here: its encoder stamps every chunk with its input's time and length
+   (all 0 µs, 85 ms each, for 21 ms of sound) – so the container's timing came out wrong. So:
+   - an encoder is only used after a short trial – encode an impulse, decode it back – which also measures its delay (AAC
+     encoders put ~1,000–2,100 samples of lead-in before the sound, and mp4-muxer writes no edit list: the sound came out
+     33–45 ms late). The input skips that many samples, so the sound lands where it should;
+   - each chunk is written with its time worked out here (an AAC frame is 1,024 samples), its description made up if the
+     encoder didn't give one, and any ADTS header taken off;
+   - several settings are tried (48 or 44.1 kHz, 192 or 128 kbps, the encoder's own bitrate);
+   - and whatever happens is said – "with the track", or silent and why – and a failure goes to the tool's own report. */
+let lastSound='';
+const SOUND_TRY=[[48000,192000],[48000,128000],[44100,192000],[44100,128000],[48000,0],[44100,0]];
+const SKIT=new Map();
+function ascOf(sr){const idx=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000].indexOf(sr);return new Uint8Array([(2<<3)|(idx>>1),((idx&1)<<7)|(2<<3)]);}
+const adts=d=>d.length>7&&d[0]===0xFF&&(d[1]&0xF0)===0xF0;
+const unAdts=d=>adts(d)?d.subarray((d[1]&1)?7:9):d;
+async function soundTrial(c){const sr=c.sampleRate,n=Math.round(sr*.6),k0=Math.round(sr*.25),L=new Float32Array(n);for(let i=0;i<96;i++)L[k0+i]=(i%2?-1:1)*.9*Math.exp(-i/30);
+  const out=[];let meta=null,err=null;const enc=new AudioEncoder({output:(ch,m)=>{const d=new Uint8Array(ch.byteLength);ch.copyTo(d);out.push({d,type:ch.type});if(m&&m.decoderConfig)meta=m.decoderConfig;},error:e=>{err=e;}});
+  enc.configure(c);for(let i=0;i<n;i+=1024){const m=Math.min(1024,n-i),data=new Float32Array(m*2);data.set(L.subarray(i,i+m),0);data.set(L.subarray(i,i+m),m);
+    const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i*1e6/sr),data});enc.encode(ad);ad.close();}
+  await Promise.race([enc.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('the encoder stalled')),6000))]);try{enc.close();}catch(e){}
+  if(err)throw err;if(!out.length)throw new Error('the encoder gave nothing back');
+  const aac=c.codec.startsWith('mp4a'),desc=meta&&meta.description?new Uint8Array(meta.description.buffer?meta.description.buffer.slice(meta.description.byteOffset||0,(meta.description.byteOffset||0)+meta.description.byteLength):meta.description):aac?ascOf(sr):null;
+  let delay=aac?2112:0;
+  /* the delay, measured: decode the trial and find the impulse */
+  if(aac&&window.AudioDecoder){try{const got=[];let derr=null;const dec=new AudioDecoder({output:ad=>{const f=new Float32Array(ad.numberOfFrames);try{ad.copyTo(f,{planeIndex:0,format:'f32-planar'});}catch(e){ad.copyTo(f,{planeIndex:0});}got.push(f);ad.close();},error:e=>{derr=e;}});
+      dec.configure({codec:c.codec,sampleRate:sr,numberOfChannels:2,description:desc});let t=0;for(const o of out){dec.decode(new EncodedAudioChunk({type:'key',timestamp:t,data:unAdts(o.d)}));t+=Math.round(1024*1e6/sr);}
+      await Promise.race([dec.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('decoder stalled')),6000))]);try{dec.close();}catch(e){}
+      if(!derr){let at=0,best=0,i=0;for(const f of got)for(const v of f){if(Math.abs(v)>best){best=Math.abs(v);at=i;}i++;}if(best>.2){const d=at-k0;if(d>=0&&d<=4096)delay=d;}}}catch(e){}}
+  return{c,sr,mux:aac?'aac':'opus',desc,delay:aac?delay:0};}
+async function soundKit(){const want=XS.xAudio==='opus'?'opus':'mp4a.40.2',key=want;if(SKIT.has(key))return SKIT.get(key);if(!window.AudioEncoder||!window.AudioData){SKIT.set(key,null);return null;}
+  const tried=[];for(const [sr,br] of (want==='opus'?[[48000,128000]]:SOUND_TRY)){const c=Object.assign({codec:want,sampleRate:sr,numberOfChannels:2},br?{bitrate:br}:{});
+    try{const r=await AudioEncoder.isConfigSupported(c);if(!r||!r.supported){tried.push(`${sr}/${br||'own'}: not supported`);continue;}const k=await soundTrial(c);k.tried=tried;SKIT.set(key,k);return k;}
+    catch(e){tried.push(`${sr}/${br||'own'}: ${e.message||e}`);}}
+  const k={none:true,tried};SKIT.set(key,k);return k;}
+async function soundPrep(T,loops){lastSound='';const d=soundForExport(T,loops,XS);if(!d)return null;
+  let kit=null;try{kit=await soundKit();}catch(e){kit={none:true,tried:[String(e&&e.message||e)]};}
+  if(!kit||kit.none){lastSound='silent – this browser can’t write sound into an MP4';
+    reportError(new Error('MP4 sound: no encoder that works – '+((kit&&kit.tried)||['no AudioEncoder']).join('; ')),'export: sound');return null;}
+  let ch=d.ch;if(d.sampleRate!==kit.sr){const n=ch[0].length,m=Math.ceil(n*kit.sr/d.sampleRate),off=new OfflineAudioContext(2,m,kit.sr),b=off.createBuffer(2,n,d.sampleRate);
+    b.getChannelData(0).set(ch[0]);b.getChannelData(1).set(ch[1]);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();const r=await off.startRendering();ch=[r.getChannelData(0).slice(),r.getChannelData(1).slice()];}
+  /* the encoder's lead-in is taken off the front: the sound starts that many samples in, so it lands on the picture */
+  if(kit.delay){const n=ch[0].length;ch=ch.map(x=>{const y=new Float32Array(n);y.set(x.subarray(kit.delay));return y;});}
+  return{ch,sr:kit.sr,cfg:kit.c,mux:kit.mux,kit};}
+async function soundEncode(snd,muxer){let aerr=null,k=0;const kit=snd.kit,frame=kit.mux==='aac'?1024:960,meta={decoderConfig:Object.assign({codec:snd.cfg.codec,sampleRate:snd.sr,numberOfChannels:2},kit.desc?{description:kit.desc}:{})};
+  const enc=new AudioEncoder({output:(chunk,m)=>{try{const d=new Uint8Array(chunk.byteLength);chunk.copyTo(d);
+      if(kit.mux==='aac'){const ts=Math.round(k*frame*1e6/snd.sr),du=Math.round(frame*1e6/snd.sr);muxer.addAudioChunkRaw(unAdts(d),'key',ts,du,k===0?meta:undefined);}
+      else muxer.addAudioChunk(chunk,m);k++;}catch(e){aerr=e;}},error:e=>{aerr=e;}});
   enc.configure(snd.cfg);const n=snd.ch[0].length,F=4096;
   for(let i=0;i<n;i+=F){if(aerr)throw aerr;const m=Math.min(F,n-i),data=new Float32Array(m*2);data.set(snd.ch[0].subarray(i,i+m),0);data.set(snd.ch[1].subarray(i,i+m),m);
     const ad=new AudioData({format:'f32-planar',sampleRate:snd.sr,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i*1e6/snd.sr),data});enc.encode(ad);ad.close();
     while(enc.encodeQueueSize>16)await new Promise(r=>setTimeout(r,2));}
-  await enc.flush();enc.close();if(aerr)throw aerr;}
+  await enc.flush();enc.close();if(aerr)throw aerr;
+  const want=n/frame;if(k<want*.9){lastSound='silent – the encoder only gave back part of the sound';throw new Error(`MP4 sound: ${k} frames for ${Math.round(want)}`);}
+  lastSound='with the track';}
+/* the reel's stretch of the track, as a WAV – for adding the same sound by hand, wherever the MP4 can't carry it */
+function soundWav(){const d=soundForExport(planNow().T,1,Object.assign({},S,{trOut:'include'}));if(!d)return null;const n=d.ch[0].length,sr=d.sampleRate,buf=new ArrayBuffer(44+n*4),v=new DataView(buf);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+  for(let i=0,o=44;i<n;i++)for(let c=0;c<2;c++,o+=2)v.setInt16(o,Math.max(-32767,Math.min(32767,Math.round(d.ch[c][i]*32767))),true);return new Blob([buf],{type:'audio/wav'});}
 /* ---------------- GIF ---------------- */
 /* Made for showcase GIFs, which are usually Photoshop's job. A frame that doesn't change isn't
    written again – the one before it is simply held for longer, as Photoshop's frame delays do –
@@ -7007,7 +7086,8 @@ let xInfo,xGo,xStop;
       const blob=f==='gif'?await makeGIF(prog):f==='png'?await makePNG():await makeMP4(prog);const L=xPlan().T*(f==='mp4'?xLoopsOf(XS):1);
       await saveFile(name,blob);lastSize[f]=blob.size;const rate=f==='mp4'?` at ${(blob.size*8/L/1e6).toFixed(1)} Mbps`:'';
       /* done: said in the island if the sheet's open; if you'd shut it and carried on, a note top right */
-      if(SHEETS.export&&!SHEETS.export.el.hidden)toast(`Saved ${name} – ${mb(blob.size)}${rate}`);else notice('Saved',`${name} · ${mb(blob.size)}`);
+      const snd=f==='mp4'&&lastSound?` · ${lastSound}`:'';
+      if(SHEETS.export&&!SHEETS.export.el.hidden)toast(`Saved ${name} – ${mb(blob.size)}${rate}${snd}`);else notice('Saved',`${name} · ${mb(blob.size)}${snd}`);
       if(f==='mp4'&&encUsed)console.log('segue: encoder',encUsed.cfg.hardwareAcceleration,encUsed.cfg.bitrateMode,'honours bitrate:',encUsed.honours,encUsed.full,encUsed.third);console.log(`segue: ${f} in ${((performance.now()-t0)/1000).toFixed(1)} s, ${(blob.size/1e6).toFixed(2)} MB`);}
     catch(e){const m=e.message==='stopped'?'Stopped':`Couldn’t make it – ${e.message||e}`;if(SHEETS.export&&!SHEETS.export.el.hidden)toast(m);else notice(m==='Stopped'?'Export stopped':'Export failed',m==='Stopped'?name:String(e.message||e),true);if(e.message!=='stopped')console.error(e);}
     finally{xEnd();busy=false;stopFlag=false;show(false);dirty=true;}};

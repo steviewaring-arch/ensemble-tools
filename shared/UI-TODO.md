@@ -470,6 +470,7 @@ Every suite green against the baselines on main, `tests/corner_check.py` include
 
 ## History
 
+- **1 Dec (evening):** Segue 1.4.1 – one section open at a time, with a pin to keep any open (and ⌘/Ctrl/Shift for one click); a section with a switch folds by its name, the box switches it. Tried in Segue first – to take to Tutti, Rubato and Tempo once Steve has used it (`card()` in their `core.js`, the pin's CSS).
 - **1 Dec:** one tile for the house. Rubato and Tempo both wrote `.thumb` – same
   name, same component, drifted. Rubato was on a literal 12px corner (rounder than
   the 10px card holding it, which the nesting rule has backwards) and a real 1px

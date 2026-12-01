@@ -252,7 +252,18 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .slot .layer-sw>.q{position:static;margin:0 0 0 4px}
 
 /* 0.15 – Captions and Overlay: the box (or the name) turns it on and opens it; no arrow */
-.card.has-sw>h2 .chev{display:none}
+/* 1.4.1 – a section with a switch folds by its name like the rest (the chevron's back); off and open, its settings are greyed */
+.card.has-sw.off>.card-anim .card-body{opacity:.42;transition:opacity var(--t-smooth) var(--e-smooth)}
+/* the pin: keep a section open when another opens. Shown on hover, focus, or while it's kept */
+.card>h2>.pin{all:unset;box-sizing:border-box;position:absolute;right:38px;top:50%;margin-top:-12px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--muted);cursor:pointer;opacity:0;transition:opacity var(--t-quick,.15s),color var(--t-quick,.15s),background var(--t-quick,.15s)}
+.card>h2>.pin svg{width:14px;height:14px}
+.card>h2:hover>.pin,.card>h2>.pin:focus-visible,.card.pinned>h2>.pin{opacity:1}
+.card>h2>.pin:hover{color:var(--ink);background:var(--well)}
+.card.pinned>h2>.pin{color:var(--ink)}
+.card>h2>.pin:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.card>h2>.pill.reset{right:68px}
+.card>h2:hover>.card-toggle .sum,.card.pinned>h2>.card-toggle .sum{padding-right:30px}
+@media (pointer:coarse){.card>h2>.pin{opacity:1}}
 
 /* ---------------- 0.17: the export as one control, chips of one family, a note when something finishes ---------------- */
 /* one family of chips: the ones over the canvas and the ones in the export sheet – same height, shape, type and

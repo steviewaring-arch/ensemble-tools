@@ -412,7 +412,7 @@ function setHover(o){const id=o&&o.item?o.item.id:null,was=hoverOp&&hoverOp.item
   const a=rowOf(was);if(a)a.classList.remove('hover');const b=rowOf(id);if(b)b.classList.add('hover');dirty=true;}
 /* select a piece: outline it; open its row and bring it into view */
 function selectItem(id,open){if(id!==selId)selKey=null;selId=id;dirty=true;if(!id||!open)return;openRows.clear();openRows.add(id);paintMedia();
-  const c=document.querySelector('section.card[data-id="media"]');if(c&&c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();
+  const c=document.querySelector('section.card[data-id="media"]');if(c&&c.classList.contains('collapsed'))c._open(false);
   const r=rowOf(id);if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'auto':'smooth'}));}
 /* the guides: margins, columns and rows between them, and the centre */
 /* guides (0.11): the margin and a grid of square cells inside it – Grid is how many across; the rows are as many as
@@ -619,7 +619,7 @@ function fitLoop(T){T=clamp(+T||0,.5,600);const L0=planNow().L;if(!(L0>0)||Math.
 /* 0.17 – everything up there you can act on says so when you point at it: the loop types a new length,
    the size and the count take you to the section that sets them. Nothing up there is decoration. */
 function jumpTo(id,tip){const card=$(`#panel section.card[data-id=${id}]`);if(!card)return;
-  if(card.classList.contains('collapsed'))card.querySelector('.card-toggle').click();
+  if(card.classList.contains('collapsed'))card._open(false);
   card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('flash');setTimeout(()=>card.classList.remove('flash'),900);}
 for(const [sel,id,tip] of [['#dims','canvas','The size the loop comes out at – click for Canvas'],['#countChip','media','Click for Media']]){
   const e=$(sel);if(!e)continue;e.classList.add('typable');e.tabIndex=0;e.setAttribute('role','button');e.dataset.tip=tip;
@@ -1243,9 +1243,15 @@ let fontBox;
 /* a section's on and off, in its head: the box beside its name */
 function headSwitch(body,k,label){const sec=body.closest('section'),h=sec.querySelector(':scope>h2'),b=el('button','toggle head-sw');b.type='button';b.setAttribute('role','switch');
   b.setAttribute('aria-label',label);b.dataset.tip=`${label} on or off`;b.append(el('span','box'));h.prepend(b);sec.classList.add('has-sw');
-  const t=h.querySelector('.card-toggle'),flip=e=>{e.stopPropagation();e.preventDefault();const on=!S[k];set(k,on);if(on===sec.classList.contains('collapsed'))fold0();};const fold0=t.onclick;
-  b.onclick=flip;t.onclick=flip;   /* 0.15: no arrow – on is open, off is shut, and the name does what the box does */
-  controls.push({d:{k,label,head:true},w:b,update(){b.setAttribute('aria-checked',!!S[k]);sec.classList.toggle('off',!S[k]);if(!!S[k]===sec.classList.contains('collapsed'))fold0();}});}
+  /* 1.4.1 (Steve: "Beat – I cannot collapse without turning off"): the box switches it, the name folds it, as every other
+     section. Switching on opens it (shutting the others, as a click on its name would); off shuts it. A preset that turns
+     it on or off does the same; the section is otherwise left as you put it. Off and open, its settings are greyed. */
+  let last;   /* the first look: a section starts open if it's on, shut if it's off (0.16); after that only a change of state opens or shuts it */
+  const flip=e=>{e.stopPropagation();e.preventDefault();const on=!S[k];last=on;set(k,on);if(on)sec._open(false);else if(!sec.classList.contains('collapsed'))sec._fold();};
+  b.onclick=flip;
+  controls.push({d:{k,label,head:true},w:b,update(){const on=!!S[k];b.setAttribute('aria-checked',on);sec.classList.toggle('off',!on);
+    if(last===undefined){last=on;if(on===sec.classList.contains('collapsed'))sec._fold();return;}
+    if(on!==last){last=on;if(on&&sec.classList.contains('collapsed'))sec._fold();else if(!on&&!sec.classList.contains('collapsed'))sec._fold();}}});}
 {const b=card('captions','Captions');headSwitch(b,'capOn','Captions');
   build(b,[{t:'seg',k:'capWhere',label:'Where',val:s=>E.capWhereOf(s),optsFn:()=>['columns','rows','frames','float','wall'].includes(S.layout)?WHERE.slice(0,3):S.layout==='one'&&S.oneFit==='bleed'?WHERE.slice(2):WHERE,show:s=>s.capOn},
     {t:'seg',k:'capV',label:'Sits',opts:[['top','Top'],['bottom','Bottom']],show:s=>s.capOn&&E.capWhereOf(s)==='fixed'},

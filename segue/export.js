@@ -208,7 +208,7 @@ async function makeMP4(progress){
   if(kind==='vp9')toast('This browser has no H.264, so the MP4 uses VP9 – it plays in browsers but not QuickTime. Chrome or Safari on a Mac makes H.264.');
   else if(pick.honours===false)toast(isSafari?'Safari’s encoder keeps its own quality, so Quality makes no difference here – Chrome makes crisper MP4s on this Mac.':'This browser’s encoder doesn’t follow the Quality setting – the file may come out softer than asked.');
   /* 1.6 – the track, if there is one and it's to go in: AAC at 48 kHz, written alongside the picture */
-  let snd=null;try{snd=await soundPrep(P.T,loops);}catch(e){snd=null;}
+  let snd=null;try{snd=await soundPrep(P.T,loops);}catch(e){snd=null;lastSound='silent – '+(e.message||e);reportError(e,'export: sound');}
   const muxer=new Mp4Muxer.Muxer(Object.assign({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:W,height:H,frameRate:fps},fastStart:'in-memory'},snd?{audio:{codec:snd.mux,numberOfChannels:2,sampleRate:snd.sr}}:{}));
   let err=null;const enc=new VideoEncoder({output:(chunk,meta)=>{try{
       if(meta&&meta.decoderConfig){meta.decoderConfig.colorSpace=Object.assign({},MP4_COLOUR);if(kind==='avc'&&meta.decoderConfig.description){const f=avcCVideoRange(meta.decoderConfig.description);if(f)meta.decoderConfig.description=f;}}
@@ -220,22 +220,68 @@ async function makeMP4(progress){
     const f=new VideoFrame(buf,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),colorSpace:MP4_COLOUR});enc.encode(f,{keyFrame:i%fps===0});f.close();
     stall=0;while(enc.encodeQueueSize>4){await new Promise(r=>setTimeout(r,2));if((stall+=2)>15000)throw new Error('the video encoder stopped responding');}},progress,P.T*loops,k);
   await enc.flush();enc.close();if(err)throw err;
-  if(snd)await soundEncode(snd,muxer);
+  if(snd){try{await soundEncode(snd,muxer);}catch(e){reportError(e,'export: sound');if(!/^silent/.test(lastSound))lastSound='silent – '+(e.message||e);throw new Error('the sound wouldn’t go in ('+(e.message||e)+') – try again with In the MP4 › Timing only, and Save the sound as a WAV');}}
   muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});}
-/* the reel's stretch of the track at 48 kHz (resampled by the browser if it isn't), and an encoder that takes it */
-async function soundPrep(T,loops){const d=soundForExport(T,loops,XS);if(!d)return null;
-  const want=XS.xAudio==='opus'?[['opus','opus']]:[['mp4a.40.2','aac']];let cfg=null;
-  if(window.AudioEncoder)for(const [codec,mux] of want){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:192000};try{const r=await AudioEncoder.isConfigSupported(c);if(r&&r.supported){cfg={c,mux};break;}}catch(e){}}
-  if(!cfg){toast('This browser can’t write sound into an MP4 – Chrome, or Safari 26 and later, can. This one comes out silent.');return null;}
-  let ch=d.ch;if(d.sampleRate!==48000){const n=ch[0].length,m=Math.ceil(n*48000/d.sampleRate),off=new OfflineAudioContext(2,m,48000),b=off.createBuffer(2,n,d.sampleRate);
-    b.copyToChannel(ch[0],0);b.copyToChannel(ch[1],1);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();const r=await off.startRendering();ch=[r.getChannelData(0),r.getChannelData(1)];}
-  return{ch,sr:48000,cfg:cfg.c,mux:cfg.mux};}
-async function soundEncode(snd,muxer){let aerr=null;const enc=new AudioEncoder({output:(chunk,meta)=>{try{muxer.addAudioChunk(chunk,meta);}catch(e){aerr=e;}},error:e=>{aerr=e;}});
+/* 1.4.1 – the MP4's sound, made to hold up in every browser that can encode it. Steve's Safari export (1 Dec) came out
+   silent with the track set to go in. Found in WebKit here: its encoder stamps every chunk with its input's time and length
+   (all 0 µs, 85 ms each, for 21 ms of sound) – so the container's timing came out wrong. So:
+   - an encoder is only used after a short trial – encode an impulse, decode it back – which also measures its delay (AAC
+     encoders put ~1,000–2,100 samples of lead-in before the sound, and mp4-muxer writes no edit list: the sound came out
+     33–45 ms late). The input skips that many samples, so the sound lands where it should;
+   - each chunk is written with its time worked out here (an AAC frame is 1,024 samples), its description made up if the
+     encoder didn't give one, and any ADTS header taken off;
+   - several settings are tried (48 or 44.1 kHz, 192 or 128 kbps, the encoder's own bitrate);
+   - and whatever happens is said – "with the track", or silent and why – and a failure goes to the tool's own report. */
+let lastSound='';
+const SOUND_TRY=[[48000,192000],[48000,128000],[44100,192000],[44100,128000],[48000,0],[44100,0]];
+const SKIT=new Map();
+function ascOf(sr){const idx=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000].indexOf(sr);return new Uint8Array([(2<<3)|(idx>>1),((idx&1)<<7)|(2<<3)]);}
+const adts=d=>d.length>7&&d[0]===0xFF&&(d[1]&0xF0)===0xF0;
+const unAdts=d=>adts(d)?d.subarray((d[1]&1)?7:9):d;
+async function soundTrial(c){const sr=c.sampleRate,n=Math.round(sr*.6),k0=Math.round(sr*.25),L=new Float32Array(n);for(let i=0;i<96;i++)L[k0+i]=(i%2?-1:1)*.9*Math.exp(-i/30);
+  const out=[];let meta=null,err=null;const enc=new AudioEncoder({output:(ch,m)=>{const d=new Uint8Array(ch.byteLength);ch.copyTo(d);out.push({d,type:ch.type});if(m&&m.decoderConfig)meta=m.decoderConfig;},error:e=>{err=e;}});
+  enc.configure(c);for(let i=0;i<n;i+=1024){const m=Math.min(1024,n-i),data=new Float32Array(m*2);data.set(L.subarray(i,i+m),0);data.set(L.subarray(i,i+m),m);
+    const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i*1e6/sr),data});enc.encode(ad);ad.close();}
+  await Promise.race([enc.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('the encoder stalled')),6000))]);try{enc.close();}catch(e){}
+  if(err)throw err;if(!out.length)throw new Error('the encoder gave nothing back');
+  const aac=c.codec.startsWith('mp4a'),desc=meta&&meta.description?new Uint8Array(meta.description.buffer?meta.description.buffer.slice(meta.description.byteOffset||0,(meta.description.byteOffset||0)+meta.description.byteLength):meta.description):aac?ascOf(sr):null;
+  let delay=aac?2112:0;
+  /* the delay, measured: decode the trial and find the impulse */
+  if(aac&&window.AudioDecoder){try{const got=[];let derr=null;const dec=new AudioDecoder({output:ad=>{const f=new Float32Array(ad.numberOfFrames);try{ad.copyTo(f,{planeIndex:0,format:'f32-planar'});}catch(e){ad.copyTo(f,{planeIndex:0});}got.push(f);ad.close();},error:e=>{derr=e;}});
+      dec.configure({codec:c.codec,sampleRate:sr,numberOfChannels:2,description:desc});let t=0;for(const o of out){dec.decode(new EncodedAudioChunk({type:'key',timestamp:t,data:unAdts(o.d)}));t+=Math.round(1024*1e6/sr);}
+      await Promise.race([dec.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('decoder stalled')),6000))]);try{dec.close();}catch(e){}
+      if(!derr){let at=0,best=0,i=0;for(const f of got)for(const v of f){if(Math.abs(v)>best){best=Math.abs(v);at=i;}i++;}if(best>.2){const d=at-k0;if(d>=0&&d<=4096)delay=d;}}}catch(e){}}
+  return{c,sr,mux:aac?'aac':'opus',desc,delay:aac?delay:0};}
+async function soundKit(){const want=XS.xAudio==='opus'?'opus':'mp4a.40.2',key=want;if(SKIT.has(key))return SKIT.get(key);if(!window.AudioEncoder||!window.AudioData){SKIT.set(key,null);return null;}
+  const tried=[];for(const [sr,br] of (want==='opus'?[[48000,128000]]:SOUND_TRY)){const c=Object.assign({codec:want,sampleRate:sr,numberOfChannels:2},br?{bitrate:br}:{});
+    try{const r=await AudioEncoder.isConfigSupported(c);if(!r||!r.supported){tried.push(`${sr}/${br||'own'}: not supported`);continue;}const k=await soundTrial(c);k.tried=tried;SKIT.set(key,k);return k;}
+    catch(e){tried.push(`${sr}/${br||'own'}: ${e.message||e}`);}}
+  const k={none:true,tried};SKIT.set(key,k);return k;}
+async function soundPrep(T,loops){lastSound='';const d=soundForExport(T,loops,XS);if(!d)return null;
+  let kit=null;try{kit=await soundKit();}catch(e){kit={none:true,tried:[String(e&&e.message||e)]};}
+  if(!kit||kit.none){lastSound='silent – this browser can’t write sound into an MP4';
+    reportError(new Error('MP4 sound: no encoder that works – '+((kit&&kit.tried)||['no AudioEncoder']).join('; ')),'export: sound');return null;}
+  let ch=d.ch;if(d.sampleRate!==kit.sr){const n=ch[0].length,m=Math.ceil(n*kit.sr/d.sampleRate),off=new OfflineAudioContext(2,m,kit.sr),b=off.createBuffer(2,n,d.sampleRate);
+    b.getChannelData(0).set(ch[0]);b.getChannelData(1).set(ch[1]);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();const r=await off.startRendering();ch=[r.getChannelData(0).slice(),r.getChannelData(1).slice()];}
+  /* the encoder's lead-in is taken off the front: the sound starts that many samples in, so it lands on the picture */
+  if(kit.delay){const n=ch[0].length;ch=ch.map(x=>{const y=new Float32Array(n);y.set(x.subarray(kit.delay));return y;});}
+  return{ch,sr:kit.sr,cfg:kit.c,mux:kit.mux,kit};}
+async function soundEncode(snd,muxer){let aerr=null,k=0;const kit=snd.kit,frame=kit.mux==='aac'?1024:960,meta={decoderConfig:Object.assign({codec:snd.cfg.codec,sampleRate:snd.sr,numberOfChannels:2},kit.desc?{description:kit.desc}:{})};
+  const enc=new AudioEncoder({output:(chunk,m)=>{try{const d=new Uint8Array(chunk.byteLength);chunk.copyTo(d);
+      if(kit.mux==='aac'){const ts=Math.round(k*frame*1e6/snd.sr),du=Math.round(frame*1e6/snd.sr);muxer.addAudioChunkRaw(unAdts(d),'key',ts,du,k===0?meta:undefined);}
+      else muxer.addAudioChunk(chunk,m);k++;}catch(e){aerr=e;}},error:e=>{aerr=e;}});
   enc.configure(snd.cfg);const n=snd.ch[0].length,F=4096;
   for(let i=0;i<n;i+=F){if(aerr)throw aerr;const m=Math.min(F,n-i),data=new Float32Array(m*2);data.set(snd.ch[0].subarray(i,i+m),0);data.set(snd.ch[1].subarray(i,i+m),m);
     const ad=new AudioData({format:'f32-planar',sampleRate:snd.sr,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i*1e6/snd.sr),data});enc.encode(ad);ad.close();
     while(enc.encodeQueueSize>16)await new Promise(r=>setTimeout(r,2));}
-  await enc.flush();enc.close();if(aerr)throw aerr;}
+  await enc.flush();enc.close();if(aerr)throw aerr;
+  const want=n/frame;if(k<want*.9){lastSound='silent – the encoder only gave back part of the sound';throw new Error(`MP4 sound: ${k} frames for ${Math.round(want)}`);}
+  lastSound='with the track';}
+/* the reel's stretch of the track, as a WAV – for adding the same sound by hand, wherever the MP4 can't carry it */
+function soundWav(){const d=soundForExport(planNow().T,1,Object.assign({},S,{trOut:'include'}));if(!d)return null;const n=d.ch[0].length,sr=d.sampleRate,buf=new ArrayBuffer(44+n*4),v=new DataView(buf);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+  for(let i=0,o=44;i<n;i++)for(let c=0;c<2;c++,o+=2)v.setInt16(o,Math.max(-32767,Math.min(32767,Math.round(d.ch[c][i]*32767))),true);return new Blob([buf],{type:'audio/wav'});}
 /* ---------------- GIF ---------------- */
 /* Made for showcase GIFs, which are usually Photoshop's job. A frame that doesn't change isn't
    written again – the one before it is simply held for longer, as Photoshop's frame delays do –
@@ -333,7 +379,8 @@ let xInfo,xGo,xStop;
       const blob=f==='gif'?await makeGIF(prog):f==='png'?await makePNG():await makeMP4(prog);const L=xPlan().T*(f==='mp4'?xLoopsOf(XS):1);
       await saveFile(name,blob);lastSize[f]=blob.size;const rate=f==='mp4'?` at ${(blob.size*8/L/1e6).toFixed(1)} Mbps`:'';
       /* done: said in the island if the sheet's open; if you'd shut it and carried on, a note top right */
-      if(SHEETS.export&&!SHEETS.export.el.hidden)toast(`Saved ${name} – ${mb(blob.size)}${rate}`);else notice('Saved',`${name} · ${mb(blob.size)}`);
+      const snd=f==='mp4'&&lastSound?` · ${lastSound}`:'';
+      if(SHEETS.export&&!SHEETS.export.el.hidden)toast(`Saved ${name} – ${mb(blob.size)}${rate}${snd}`);else notice('Saved',`${name} · ${mb(blob.size)}${snd}`);
       if(f==='mp4'&&encUsed)console.log('segue: encoder',encUsed.cfg.hardwareAcceleration,encUsed.cfg.bitrateMode,'honours bitrate:',encUsed.honours,encUsed.full,encUsed.third);console.log(`segue: ${f} in ${((performance.now()-t0)/1000).toFixed(1)} s, ${(blob.size/1e6).toFixed(2)} MB`);}
     catch(e){const m=e.message==='stopped'?'Stopped':`Couldn’t make it – ${e.message||e}`;if(SHEETS.export&&!SHEETS.export.el.hidden)toast(m);else notice(m==='Stopped'?'Export stopped':'Export failed',m==='Stopped'?name:String(e.message||e),true);if(e.message!=='stopped')console.error(e);}
     finally{xEnd();busy=false;stopFlag=false;show(false);dirty=true;}};

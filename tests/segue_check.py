@@ -77,6 +77,9 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
     # 0.14: a piece's Timing, Look and Plays are shut at first – the checks below work with them open
     ctx.add_init_script("try{if(!localStorage.getItem('segue:folds'))localStorage.setItem('segue:folds',JSON.stringify({'piece:timing':true,'piece:look':true,'piece:plays':true}))}catch(e){}")
+    # 1.4.1: one section open at a time – these checks work across sections, so every section is kept open with its pin (as before 1.4.1).
+    # The one-at-a-time behaviour itself is checked in segue_beat_check.py.
+    ctx.add_init_script("try{if(!localStorage.getItem('segue:pinned'))localStorage.setItem('segue:pinned',JSON.stringify(['canvas','media','beat','layout','motion','captions','overlay']))}catch(e){}")
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.goto(url); time.sleep(1.2)
