@@ -2,6 +2,8 @@
   /* 1.0 – moving a row: the one in hand fades; where it will land is a slim line in the gap above, the full width,
      in the focus colour – not a black edge on half the row */
   .media-list .slot{position:relative}
+  /* 1.4 – with a hundred pieces the list is long: rows off screen aren't laid out or drawn until they're scrolled to */
+  .media-list .slot:not(.open){content-visibility:auto;contain-intrinsic-size:auto 64px}
   .media-list .slot.dragging{opacity:.35}
   .media-list .slot.over,.media-list .slot.open.over{box-shadow:none}
   .media-list .slot.over::after{content:'';position:absolute;left:2px;right:2px;top:-4px;height:2px;border-radius:1px;background:var(--focus);pointer-events:none}
@@ -282,3 +284,27 @@ body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
 .ctl.off input[type=range]{pointer-events:none}
 .toggle-row.off{opacity:.45}
 .toggle-row.off .toggle{cursor:default}
+/* 1.5 – the beat: runs of stills in Media, each with its bars and how many it holds */
+.media-list .run-head{display:flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:28px}
+.media-list .run-head:first-child{margin-top:0}
+.run-tog{flex:1;display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:2px 0;font:inherit;font-size:var(--fs-small);color:var(--ink);cursor:pointer;text-align:left}
+.run-tog .chev{margin-left:0;transform:none}
+.run-head.shut .run-tog .chev{transform:rotate(-90deg)}
+.run-bars{font-weight:600;white-space:nowrap}
+.run-n{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.run-size{display:flex;gap:4px;flex:none}
+.run-size .pill{min-width:32px;justify-content:center}
+.run-size .pill[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.slot-meta .beats{color:var(--ink)}
+/* 1.6 – the track: the whole song, its bars, and the reel's stretch on it */
+.trk-ico{display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.trk-ico svg{width:20px;height:20px}
+.wave{margin:2px 0 4px}
+.wave canvas{display:block;width:100%;height:48px;border-radius:var(--r-sw,4px);background:var(--well);cursor:ew-resize;touch-action:none}
+.wave canvas:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wave-lab{font-size:var(--fs-small);color:var(--muted);margin-top:4px}
+.beat-fit{display:flex;gap:8px;align-items:flex-start}
+.beat-fit .hint{flex:1;margin:0}
+.beat-fit .pill{flex:none}
+.chip-lab{font-size:var(--fs-small);color:var(--muted);align-self:center;margin-right:2px}
+#ticks.bars i{opacity:.55}

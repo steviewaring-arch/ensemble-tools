@@ -15,7 +15,7 @@
 const SegueEngine=(()=>{
 'use strict';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
-const mod=(a,n)=>((a%n)+n)%n;
+const mod=(a,n)=>{const r=a%n;return r<0?r+n:r;};   /* 1.5: (a % n + n) % n lost a hair – 3.6 % 3.2 is 0.3999…, a frame before the cut on the beat */
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 
 /* ---------------- feels ---------------- */
@@ -153,7 +153,27 @@ function clipTime(it,d){const st=+it.start||0,en=+it.end||0;if(en>st+.05)return 
    timeBy 'fit' – on screen for the time set, and In to Out sped up or slowed down to fill exactly that, once.
    Otherwise (as before) it stays for the time set and loops between In and Out. */
 const clipLen=it=>{const st=+it.start||0,en=+it.end>st+.05?+it.end:(+it.dur||1);return Math.max(.05,en-st);};
-function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>arrivalOf(S,items,k)==='cut'?0:dur;
+/* 1.5 – the beat (Slides). Every slide's time is a number of beats, so each one lands on a beat. A still takes Each
+   still (½ a beat to start), a clip Each clip (a bar to start) or its own length to the nearest beat, and a piece can have
+   its own. Stills in a row between clips are a run; with Runs end on the bar, a run that doesn't fill whole bars holds its
+   last still to the bar line, so whatever comes next starts on a bar. A transition takes its time out of the end of the
+   slide before it, so the next slide lands on its beat (and is cut short if it would take longer than that slide). */
+const beatOn=S=>!!S.beat&&(S.layout||'one')==='one';
+const ns=v=>Math.round(v*1e9)/1e9;
+const beatSec=S=>60/clamp(+S.bpm||120,30,300);
+function beatSlots(S,items){const sec=beatSec(S),N=items.length,beats=new Array(N).fill(1),runs=[],still=clamp(+S.bStill||.5,.125,8),clip=+S.bClip;let run=null,cum=0;
+  const close=()=>{if(!run)return;if(S.bFill!==false){const over=cum%4,pad=over>1e-6&&4-over>1e-6?4-over:0;if(pad){beats[run.b-1]+=pad;cum+=pad;run.pad=pad;}}run.end=cum;runs.push(run);run=null;};
+  for(let i=0;i<N;i++){const it=items[i]||{},vid=it.kind==='video',own=+it.beats>0?+it.beats:0;
+    let b=own||(vid?(clip>0?clip:Math.max(1,Math.round(clipLen(it)/sec))):still);beats[i]=b;
+    if(vid){close();}else{if(!run)run={a:i,b:i,start:cum,n:0};run.b=i+1;run.n++;}
+    cum+=b;}
+  close();
+  const at=[];let t=0;for(let i=0;i<N;i++){at.push(t);t+=beats[i];}
+  return{sec,beats,runs,at,total:t};}
+/* the move into slide k: its transition's time – but never longer than the slide before it, on the beat */
+function moveInto(S,items,k,dur){const d=arrivalOf(S,items,k)==='cut'?0:dur;if(!beatOn(S)||!items.length)return d;const B=beatSlots(S,items);return Math.min(d,B.beats[mod(k-1,items.length)]*B.sec);}
+function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>moveInto(S,items,k,dur);
+  if(beatOn(S)&&N&&!(items[0]&&items[0].placeholder)){const B=beatSlots(S,items);return Math.max(0,B.beats[mod(s,N)]*B.sec-(N>1?mv(s+1):0));}
   if(S.layout==='one'&&it&&it.kind==='video'&&it.timeBy==='clip')return Math.max(.2,clipLen(it)-mv(s)-(N>1?mv(s+1):0));
   return it&&+it.hold>0?+it.hold:hold;}
 const opaOf=it=>it&&it.opa!=null&&it.opa!==''?clamp(+it.opa/100,0,1):1;
@@ -227,16 +247,18 @@ function plan0(S,items){
   const stops=stopsOf(S,N);
   if(mv==='still')return{kind:'still',L:still(),stops,N};
   /* a single slide has nothing to change to: it just stays, its movement going in and back out */
-  if(lay==='one'&&items.length===1&&!items[0].placeholder){const h=holdFor(S,items,0,hold,dur);return{kind:'still',L:Math.max(.5,h+dur),stops,N};}
+  if(lay==='one'&&items.length===1&&!items[0].placeholder){const h=holdFor(S,items,0,hold,dur);return{kind:'still',L:beatOn(S)?Math.max(.05,h):Math.max(.5,h+dur),stops,N};}
   if(mv==='drift')return{kind:'drift',L:Math.max(.2,stops*(+S.spsh||2.5)),stops,N};
   if(lay==='one'&&S.pile&&S.oneFit!=='bleed'&&stops>1)return pilePlan(S,items,stops,hold,dur);
   const pull=S.after==='pull'&&S.layout!=='grid'&&N>1;
   const segs=[];let t=0;
-  const moveLen=s=>arrivalOf(S,items,s)==='cut'?0:dur;
+  const moveLen=s=>moveInto(S,items,s,dur);
   const one=S.layout==='one',holdOf=s=>one?holdFor(S,items,s,hold,dur):hold;
   for(let s=0;s<stops;s++){
-    const hs=holdOf(s),h={k:'hold',s,t0:t,t1:t+hs};segs.push(h);t+=hs;
-    if(s<stops-1||!pull){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:t+d,i0:h.t0});t+=d;}
+    /* times kept to the nanosecond (1.5): on the beat, 0.2 + 0.2 + 0.2 must be 0.6, or a frame that falls exactly on a cut
+       (12/30 s at 150 bpm) shows the slide before it */
+    const hs=holdOf(s),h={k:'hold',s,t0:t,t1:ns(t+hs)};segs.push(h);t=ns(t+hs);
+    if(s<stops-1||!pull){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:ns(t+d),i0:h.t0});t=ns(t+d);}
     else{const zo=Math.max(.05,+S.zOut||1),gh=Math.max(0,+S.gHold||0),zi=Math.max(.05,+S.zIn||1);
       segs.push({k:'out',s,t0:t,t1:t+zo});t+=zo;segs.push({k:'grid',s,t0:t,t1:t+gh});t+=gh;segs.push({k:'in',s:stops,t0:t,t1:t+zi});t+=zi;}}
   if(t<=0){segs.length=0;segs.push({k:'hold',s:0,t0:0,t1:1});t=1;}
@@ -251,10 +273,10 @@ function plan0(S,items){
    comes in; Unbuild: they leave last first, each going back the way it came, faster by Unbuild speed, with a short rest
    between (a rest is 'rest', so the play bar's ticks are only the slides building). */
 function pilePlan(S,items,stops,hold,dur){
-  const N=items.length,holdOf=s=>holdFor(S,items,s,hold,dur),moveLen=s=>arrivalOf(S,items,s)==='cut'?0:dur;
+  const N=items.length,holdOf=s=>holdFor(S,items,s,hold,dur),moveLen=s=>moveInto(S,items,s,dur);
   const end=['cover','clear','unbuild'].includes(S.pileEnd)?S.pileEnd:'cover',segs=[];let t=0;
-  for(let s=0;s<stops;s++){const hs=holdOf(s),h={k:'hold',s,t0:t,t1:t+hs};segs.push(h);t+=hs;
-    if(s<stops-1){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:t+d,i0:h.t0});t+=d;}}
+  for(let s=0;s<stops;s++){const hs=holdOf(s),h={k:'hold',s,t0:t,t1:ns(t+hs)};segs.push(h);t=ns(t+hs);
+    if(s<stops-1){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:ns(t+d),i0:h.t0});t=ns(t+d);}}
   const arrive=new Array(stops).fill(0),gone=new Array(stops).fill(0);
   if(end==='unbuild'){const sp=clamp(+S.pileBack||2,1,12);
     for(let s=stops-1;s>=1;s--){const d=moveLen(s)/sp;segs.push({k:'unmove',s,how:arrivalOf(S,items,s),t0:t,t1:t+d});t+=d;
@@ -827,5 +849,5 @@ function drawBlock(ctx,S,b,x0,y0,sc,alpha,rev,seed,tt){
       draw(c.glyphs,cx+c.padX*sc,by,st.colour);}});
   ctx.restore();}
 
-return{clipLen,holdFor,cutsOf,endOf,frameSeqs,stripSeqs,stripWay,stripSpeed,stripBase,stripsOf,FEEL,feel,SIZES,RATIOS,slidesOf,clipTime,BLEND,canvasSize,ratioOf,unitOf,dirOf,moveOf,kindOf,capWhereOf,moveKind,plan,cameraAt,wallCamera,wallMoves,geometry,scene,paint,capBlock,overlayBlock,parseRich,parsePairs,layLine,resetMeasure,even,clamp};
+return{clipLen,holdFor,beatOn,beatSec,beatSlots,moveInto,cutsOf,endOf,frameSeqs,stripSeqs,stripWay,stripSpeed,stripBase,stripsOf,FEEL,feel,SIZES,RATIOS,slidesOf,clipTime,BLEND,canvasSize,ratioOf,unitOf,dirOf,moveOf,kindOf,capWhereOf,moveKind,plan,cameraAt,wallCamera,wallMoves,geometry,scene,paint,capBlock,overlayBlock,parseRich,parsePairs,layLine,resetMeasure,even,clamp};
 })();

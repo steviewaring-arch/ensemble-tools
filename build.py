@@ -69,11 +69,11 @@ APPS = {
 # does: the shared core is still tied to Rubato's settings and type engine. It takes the
 # shared GIF encoder and Tempo's copy of mp4-muxer (MIT).
 SEGUE = dict(
-    title='Segue – by Ensemble', version='1.3.6',
+    title='Segue – by Ensemble', version='1.4',
     body='segue/app.html', css='segue/app.css',
-    tagged=[('segue-engine', 'segue/engine.js'), ('segue-mp4', 'tempo/vendor/mp4-muxer.js')],
+    tagged=[('segue-engine', 'segue/engine.js'), ('segue-mp4', 'tempo/vendor/mp4-muxer.js'), ('segue-beatread', 'segue/beatread.js')],
     before='shared/gif.js',
-    parts=['segue/frame.js', 'segue/app.js', 'segue/export.js'],
+    parts=['segue/frame.js', 'segue/app.js', 'segue/beat.js', 'segue/sound.js', 'segue/tone.js', 'segue/export.js'],
 )
 
 def build_segue(cfg):

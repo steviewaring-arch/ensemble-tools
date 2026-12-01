@@ -264,7 +264,7 @@ with sync_playwright() as p:
     nums = pg.evaluate("[...document.querySelectorAll('#panel section.card:not([hidden])>h2 .num')].map(e=>e.textContent)")
     titles = pg.evaluate("[...document.querySelectorAll('#panel section.card>h2 .card-toggle>span:first-child')].map(e=>e.textContent)")
     shown_nums = pg.evaluate("[...document.querySelectorAll('#panel section.card>h2 .num')].filter(e=>e.offsetWidth).length")
-    check('sections: titles as they were (Captions, Overlay and Position under Additionals), no numbers shown', shown_nums == 0 and titles == ['Canvas', 'Media', 'Layout', 'Motion', 'Captions', 'Overlay'], f'{shown_nums} numbers showing, {titles}')
+    check('sections: titles as they were (Captions, Overlay and Position under Additionals), no numbers shown', shown_nums == 0 and titles == ['Canvas', 'Media', 'Beat', 'Layout', 'Motion', 'Captions', 'Overlay'], f'{shown_nums} numbers showing, {titles}')   # Beat from 1.5
 
     # ---- sections open and shut, smoothly, and stay as left ----
     sec = pg.locator('#panel section.card[data-id=layout]')

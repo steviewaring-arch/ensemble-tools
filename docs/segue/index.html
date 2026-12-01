@@ -977,6 +977,8 @@
   /* 1.0 – moving a row: the one in hand fades; where it will land is a slim line in the gap above, the full width,
      in the focus colour – not a black edge on half the row */
   .media-list .slot{position:relative}
+  /* 1.4 – with a hundred pieces the list is long: rows off screen aren't laid out or drawn until they're scrolled to */
+  .media-list .slot:not(.open){content-visibility:auto;contain-intrinsic-size:auto 64px}
   .media-list .slot.dragging{opacity:.35}
   .media-list .slot.over,.media-list .slot.open.over{box-shadow:none}
   .media-list .slot.over::after{content:'';position:absolute;left:2px;right:2px;top:-4px;height:2px;border-radius:1px;background:var(--focus);pointer-events:none}
@@ -1257,6 +1259,30 @@ body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
 .ctl.off input[type=range]{pointer-events:none}
 .toggle-row.off{opacity:.45}
 .toggle-row.off .toggle{cursor:default}
+/* 1.5 – the beat: runs of stills in Media, each with its bars and how many it holds */
+.media-list .run-head{display:flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:28px}
+.media-list .run-head:first-child{margin-top:0}
+.run-tog{flex:1;display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:2px 0;font:inherit;font-size:var(--fs-small);color:var(--ink);cursor:pointer;text-align:left}
+.run-tog .chev{margin-left:0;transform:none}
+.run-head.shut .run-tog .chev{transform:rotate(-90deg)}
+.run-bars{font-weight:600;white-space:nowrap}
+.run-n{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.run-size{display:flex;gap:4px;flex:none}
+.run-size .pill{min-width:32px;justify-content:center}
+.run-size .pill[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.slot-meta .beats{color:var(--ink)}
+/* 1.6 – the track: the whole song, its bars, and the reel's stretch on it */
+.trk-ico{display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.trk-ico svg{width:20px;height:20px}
+.wave{margin:2px 0 4px}
+.wave canvas{display:block;width:100%;height:48px;border-radius:var(--r-sw,4px);background:var(--well);cursor:ew-resize;touch-action:none}
+.wave canvas:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wave-lab{font-size:var(--fs-small);color:var(--muted);margin-top:4px}
+.beat-fit{display:flex;gap:8px;align-items:flex-start}
+.beat-fit .hint{flex:1;margin:0}
+.beat-fit .pill{flex:none}
+.chip-lab{font-size:var(--fs-small);color:var(--muted);align-self:center;margin-right:2px}
+#ticks.bars i{opacity:.55}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/opentype.js@2.0.0/dist/opentype.min.js"></script>
 </head>
@@ -1269,7 +1295,7 @@ body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
   </main>
   <aside class="panel" id="panelBox">
     <div class="brand">
-      <div class="bline"><span class="mark">Segue</span><span class="ver">1.3.6</span></div>
+      <div class="bline"><span class="mark">Segue</span><span class="ver">1.4</span></div>
       <div class="bline caps">By ENSEMBLE</div>
     </div>
     <div class="scroll" id="panel" aria-label="Controls"></div>
@@ -1309,7 +1335,7 @@ body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
     <div class="sheets"><div id="islandSheets"></div></div>
     <div class="island-row"><div class="island-in">
       <div class="isl-main" id="islandMain">
-        <button class="ebtn icon" id="stepBack" type="button" aria-label="The slide before" data-tip="The slide before – , "><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.6 2.4 4 6l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ebtn" id="play" type="button" aria-label="Pause">Pause</button><button class="ebtn icon" id="stepOn" type="button" aria-label="The next slide" data-tip="The next slide – ."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.4 2.4 8 6l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="ebtn icon" id="stepBack" type="button" aria-label="The slide before" data-tip="The slide before – , "><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.6 2.4 4 6l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ebtn" id="play" type="button" aria-label="Play">Play</button><button class="ebtn icon" id="stepOn" type="button" aria-label="The next slide" data-tip="The next slide – ."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.4 2.4 8 6l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="scrubw"><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in loop"><span class="ticks" id="ticks" aria-hidden="true"></span></span>
         <span class="act-main" id="time">0.0 / 0.0 s</span>
       </div><span class="ep-div"></span>
@@ -1349,7 +1375,7 @@ body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
 const SegueEngine=(()=>{
 'use strict';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
-const mod=(a,n)=>((a%n)+n)%n;
+const mod=(a,n)=>{const r=a%n;return r<0?r+n:r;};   /* 1.5: (a % n + n) % n lost a hair – 3.6 % 3.2 is 0.3999…, a frame before the cut on the beat */
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 
 /* ---------------- feels ---------------- */
@@ -1487,7 +1513,27 @@ function clipTime(it,d){const st=+it.start||0,en=+it.end||0;if(en>st+.05)return 
    timeBy 'fit' – on screen for the time set, and In to Out sped up or slowed down to fill exactly that, once.
    Otherwise (as before) it stays for the time set and loops between In and Out. */
 const clipLen=it=>{const st=+it.start||0,en=+it.end>st+.05?+it.end:(+it.dur||1);return Math.max(.05,en-st);};
-function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>arrivalOf(S,items,k)==='cut'?0:dur;
+/* 1.5 – the beat (Slides). Every slide's time is a number of beats, so each one lands on a beat. A still takes Each
+   still (½ a beat to start), a clip Each clip (a bar to start) or its own length to the nearest beat, and a piece can have
+   its own. Stills in a row between clips are a run; with Runs end on the bar, a run that doesn't fill whole bars holds its
+   last still to the bar line, so whatever comes next starts on a bar. A transition takes its time out of the end of the
+   slide before it, so the next slide lands on its beat (and is cut short if it would take longer than that slide). */
+const beatOn=S=>!!S.beat&&(S.layout||'one')==='one';
+const ns=v=>Math.round(v*1e9)/1e9;
+const beatSec=S=>60/clamp(+S.bpm||120,30,300);
+function beatSlots(S,items){const sec=beatSec(S),N=items.length,beats=new Array(N).fill(1),runs=[],still=clamp(+S.bStill||.5,.125,8),clip=+S.bClip;let run=null,cum=0;
+  const close=()=>{if(!run)return;if(S.bFill!==false){const over=cum%4,pad=over>1e-6&&4-over>1e-6?4-over:0;if(pad){beats[run.b-1]+=pad;cum+=pad;run.pad=pad;}}run.end=cum;runs.push(run);run=null;};
+  for(let i=0;i<N;i++){const it=items[i]||{},vid=it.kind==='video',own=+it.beats>0?+it.beats:0;
+    let b=own||(vid?(clip>0?clip:Math.max(1,Math.round(clipLen(it)/sec))):still);beats[i]=b;
+    if(vid){close();}else{if(!run)run={a:i,b:i,start:cum,n:0};run.b=i+1;run.n++;}
+    cum+=b;}
+  close();
+  const at=[];let t=0;for(let i=0;i<N;i++){at.push(t);t+=beats[i];}
+  return{sec,beats,runs,at,total:t};}
+/* the move into slide k: its transition's time – but never longer than the slide before it, on the beat */
+function moveInto(S,items,k,dur){const d=arrivalOf(S,items,k)==='cut'?0:dur;if(!beatOn(S)||!items.length)return d;const B=beatSlots(S,items);return Math.min(d,B.beats[mod(k-1,items.length)]*B.sec);}
+function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>moveInto(S,items,k,dur);
+  if(beatOn(S)&&N&&!(items[0]&&items[0].placeholder)){const B=beatSlots(S,items);return Math.max(0,B.beats[mod(s,N)]*B.sec-(N>1?mv(s+1):0));}
   if(S.layout==='one'&&it&&it.kind==='video'&&it.timeBy==='clip')return Math.max(.2,clipLen(it)-mv(s)-(N>1?mv(s+1):0));
   return it&&+it.hold>0?+it.hold:hold;}
 const opaOf=it=>it&&it.opa!=null&&it.opa!==''?clamp(+it.opa/100,0,1):1;
@@ -1561,16 +1607,18 @@ function plan0(S,items){
   const stops=stopsOf(S,N);
   if(mv==='still')return{kind:'still',L:still(),stops,N};
   /* a single slide has nothing to change to: it just stays, its movement going in and back out */
-  if(lay==='one'&&items.length===1&&!items[0].placeholder){const h=holdFor(S,items,0,hold,dur);return{kind:'still',L:Math.max(.5,h+dur),stops,N};}
+  if(lay==='one'&&items.length===1&&!items[0].placeholder){const h=holdFor(S,items,0,hold,dur);return{kind:'still',L:beatOn(S)?Math.max(.05,h):Math.max(.5,h+dur),stops,N};}
   if(mv==='drift')return{kind:'drift',L:Math.max(.2,stops*(+S.spsh||2.5)),stops,N};
   if(lay==='one'&&S.pile&&S.oneFit!=='bleed'&&stops>1)return pilePlan(S,items,stops,hold,dur);
   const pull=S.after==='pull'&&S.layout!=='grid'&&N>1;
   const segs=[];let t=0;
-  const moveLen=s=>arrivalOf(S,items,s)==='cut'?0:dur;
+  const moveLen=s=>moveInto(S,items,s,dur);
   const one=S.layout==='one',holdOf=s=>one?holdFor(S,items,s,hold,dur):hold;
   for(let s=0;s<stops;s++){
-    const hs=holdOf(s),h={k:'hold',s,t0:t,t1:t+hs};segs.push(h);t+=hs;
-    if(s<stops-1||!pull){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:t+d,i0:h.t0});t+=d;}
+    /* times kept to the nanosecond (1.5): on the beat, 0.2 + 0.2 + 0.2 must be 0.6, or a frame that falls exactly on a cut
+       (12/30 s at 150 bpm) shows the slide before it */
+    const hs=holdOf(s),h={k:'hold',s,t0:t,t1:ns(t+hs)};segs.push(h);t=ns(t+hs);
+    if(s<stops-1||!pull){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:ns(t+d),i0:h.t0});t=ns(t+d);}
     else{const zo=Math.max(.05,+S.zOut||1),gh=Math.max(0,+S.gHold||0),zi=Math.max(.05,+S.zIn||1);
       segs.push({k:'out',s,t0:t,t1:t+zo});t+=zo;segs.push({k:'grid',s,t0:t,t1:t+gh});t+=gh;segs.push({k:'in',s:stops,t0:t,t1:t+zi});t+=zi;}}
   if(t<=0){segs.length=0;segs.push({k:'hold',s:0,t0:0,t1:1});t=1;}
@@ -1585,10 +1633,10 @@ function plan0(S,items){
    comes in; Unbuild: they leave last first, each going back the way it came, faster by Unbuild speed, with a short rest
    between (a rest is 'rest', so the play bar's ticks are only the slides building). */
 function pilePlan(S,items,stops,hold,dur){
-  const N=items.length,holdOf=s=>holdFor(S,items,s,hold,dur),moveLen=s=>arrivalOf(S,items,s)==='cut'?0:dur;
+  const N=items.length,holdOf=s=>holdFor(S,items,s,hold,dur),moveLen=s=>moveInto(S,items,s,dur);
   const end=['cover','clear','unbuild'].includes(S.pileEnd)?S.pileEnd:'cover',segs=[];let t=0;
-  for(let s=0;s<stops;s++){const hs=holdOf(s),h={k:'hold',s,t0:t,t1:t+hs};segs.push(h);t+=hs;
-    if(s<stops-1){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:t+d,i0:h.t0});t+=d;}}
+  for(let s=0;s<stops;s++){const hs=holdOf(s),h={k:'hold',s,t0:t,t1:ns(t+hs)};segs.push(h);t=ns(t+hs);
+    if(s<stops-1){const d=moveLen(s+1);h.next=true;segs.push({k:'move',s,to:s+1,how:arrivalOf(S,items,s+1),t0:t,t1:ns(t+d),i0:h.t0});t=ns(t+d);}}
   const arrive=new Array(stops).fill(0),gone=new Array(stops).fill(0);
   if(end==='unbuild'){const sp=clamp(+S.pileBack||2,1,12);
     for(let s=stops-1;s>=1;s--){const d=moveLen(s)/sp;segs.push({k:'unmove',s,how:arrivalOf(S,items,s),t0:t,t1:t+d});t+=d;
@@ -2161,7 +2209,7 @@ function drawBlock(ctx,S,b,x0,y0,sc,alpha,rev,seed,tt){
       draw(c.glyphs,cx+c.padX*sc,by,st.colour);}});
   ctx.restore();}
 
-return{clipLen,holdFor,cutsOf,endOf,frameSeqs,stripSeqs,stripWay,stripSpeed,stripBase,stripsOf,FEEL,feel,SIZES,RATIOS,slidesOf,clipTime,BLEND,canvasSize,ratioOf,unitOf,dirOf,moveOf,kindOf,capWhereOf,moveKind,plan,cameraAt,wallCamera,wallMoves,geometry,scene,paint,capBlock,overlayBlock,parseRich,parsePairs,layLine,resetMeasure,even,clamp};
+return{clipLen,holdFor,beatOn,beatSec,beatSlots,moveInto,cutsOf,endOf,frameSeqs,stripSeqs,stripWay,stripSpeed,stripBase,stripsOf,FEEL,feel,SIZES,RATIOS,slidesOf,clipTime,BLEND,canvasSize,ratioOf,unitOf,dirOf,moveOf,kindOf,capWhereOf,moveKind,plan,cameraAt,wallCamera,wallMoves,geometry,scene,paint,capBlock,overlayBlock,parseRich,parsePairs,layLine,resetMeasure,even,clamp};
 })();
 </script>
 <script id="segue-mp4">
@@ -4071,6 +4119,64 @@ If you want to offset all timestamps of a track such that the first one is zero,
 })();
 if (typeof module === "object" && typeof module.exports === "object") Object.assign(module.exports, Mp4Muxer)
 </script>
+<script id="segue-beatread">
+/* Segue – reading a track's beat (1.6). No DOM: runs in the page, a worker, or node (tests/beat_check.js).
+   analyse(mono, sr) → the track's onset envelope (how much the sound hits, every ~11.6 ms), a low-band one (the kick),
+   and a first guess at the tempo. fit(an, t0, t1, bpm) → the steady grid that best fits a stretch: tempo, where a beat
+   falls, which beat starts a bar, and how sure it is. */
+const SegueBeat=(()=>{
+const SR=11025,N=512,HOP=128,DT=HOP/SR;
+function fftMag(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const u=i+j,v=u+len/2,xr=re[v]*cr-im[v]*ci,xi=re[v]*ci+im[v]*cr;re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}}
+/* to 11025 Hz: a box average over each step (enough for onsets – nothing above 5.5 kHz is needed) */
+function down(x,sr){const k=sr/SR,n=Math.floor(x.length/k),y=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*k),b=Math.max(a+1,Math.floor((i+1)*k));let s=0;for(let j=a;j<b;j++)s+=x[j];y[i]=s/(b-a);}return y;}
+function analyse(x,sr,maxSec){if(maxSec&&x.length>maxSec*sr)x=x.subarray(0,Math.floor(maxSec*sr));const y=sr===SR?x:down(x,sr),F=Math.max(0,Math.floor((y.length-N)/HOP)+1);
+  const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+  const H=N/2+1,prev=new Float32Array(H),env=new Float32Array(F),low=new Float32Array(F),re=new Float64Array(N),im=new Float64Array(N),lowB=Math.max(2,Math.round(160/(SR/N)));
+  for(let f=0;f<F;f++){const o=f*HOP;for(let i=0;i<N;i++){re[i]=y[o+i]*win[i];im[i]=0;}fftMag(re,im);let s=0,l=0;
+    for(let b=1;b<H;b++){const m=Math.log1p(100*Math.hypot(re[b],im[b])),d=m-prev[b];prev[b]=m;if(d>0){s+=d;if(b<=lowB)l+=d;}}env[f]=s;low[f]=l;}
+  /* take away the slow swell (a moving mean over ~0.5 s) so loud passages don't outweigh quiet ones */
+  const hp=(e)=>{const w=Math.round(.5/DT),out=new Float32Array(e.length);let acc=0;const q=[];for(let i=0;i<e.length;i++){acc+=e[i];q.push(e[i]);if(q.length>w)acc-=q.shift();out[i]=Math.max(0,e[i]-acc/q.length);}
+    let mx=0;for(const v of out)mx=Math.max(mx,v);if(mx>0)for(let i=0;i<out.length;i++)out[i]/=mx;return out;};
+  const an={env:hp(env),low:hp(low),dt:DT,dur:F*DT};an.bpm=guess(an.env,0,an.env.length);return an;}
+/* tempo by autocorrelation of the envelope, 60–200 a minute, leaning towards 120 (as a person would hear it) */
+function guess(e,a,b){const lo=Math.floor(60/200/DT),hi=Math.ceil(60/60/DT),n=b-a;if(n<hi*4)return 120;const ac=new Float64Array(hi+2);
+  for(let L=lo;L<=hi+1;L++){let s=0;for(let i=a;i+L<b;i++)s+=e[i]*e[i+L];ac[L]=s/(n-L);}
+  let best=0,bl=lo;for(let L=lo+1;L<=hi;L++){const bpm=60/(L*DT),w=Math.exp(-.5*Math.pow(Math.log2(bpm/120)/.9,2)),v=ac[L]*w;if(v>best&&ac[L]>=ac[L-1]&&ac[L]>=ac[L+1]){best=v;bl=L;}}
+  const y0=ac[bl-1],y1=ac[bl],y2=ac[bl+1],den=y0-2*y1+y2,p=den?.5*(y0-y2)/den:0;return 60/((bl+Math.max(-.5,Math.min(.5,p)))*DT);}
+/* the steady pulse in a stretch: how strongly the hits line up with a beat of P seconds, and where it falls
+   (the envelope's own component at that rate – one number for the strength, its angle for the phase) */
+const T0=N/2/SR;   /* a frame's time is its window's middle */
+function coh(e,dt,a,b,P){let re=0,im=0,s=0;const w=2*Math.PI*dt/P;for(let i=a;i<b;i++){const v=e[i];if(!v)continue;const q=w*i;re+=v*Math.cos(q);im+=v*Math.sin(q);s+=v;}
+  return{r:s?Math.hypot(re,im)/s:0,ph:(((Math.atan2(im,re)/(2*Math.PI))%1+1)%1)*P+T0};}
+const prior=b=>Math.exp(-.5*Math.pow(Math.log2(b/118)/.8,2));
+function fit(an,t0,t1,bpm,keep){t0=Math.max(0,t0||0);t1=Math.min(an.dur,t1||an.dur);const e=an.env,dt=an.dt,a=Math.floor(t0/dt),b=Math.min(e.length,Math.ceil(t1/dt));
+  const R=x=>coh(e,dt,a,b,60/x).r;
+  if(keep&&bpm){/* a stretch of a track whose tempo is known: only a hair either way (a live take drifts), and the phase here */
+    let bx=bpm,br=R(bpm);for(const st of [.02,.005]){for(let k=-6;k<=6;k++){const y=bx+k*st,r=R(y);if(r>br){br=r;bx=y;}}}return place(an,a,b,t0,bx,br,null,null);}
+  /* every tempo from 70 to 180, coarse, then the best few finer */
+  const cand=[];for(let x=70;x<=180;x+=.25)cand.push([x,R(x)]);
+  const rs=cand.map(c=>c[1]).sort((p,q)=>p-q),med=rs[rs.length>>1]||1e-9;
+  const peaks=cand.filter((c,i)=>i>0&&i<cand.length-1&&c[1]>=cand[i-1][1]&&c[1]>=cand[i+1][1]).sort((p,q)=>q[1]-p[1]).slice(0,6);
+  if(bpm)peaks.unshift([bpm,R(bpm)]);
+  const refine=x=>{let bx=x,br=R(x);for(const st of [.05,.01,.002]){for(let k=-6;k<=6;k++){const y=bx+k*st,r=R(y);if(r>br){br=r;bx=y;}}}return[bx,br];};
+  let ref=peaks.map(p=>refine(p[0]));
+  /* a person hears the pulse nearest 118; a strong pulse elsewhere still wins */
+  ref.sort((p,q)=>q[1]*prior(q[0])-p[1]*prior(p[0]));
+  let [B,Rb]=ref[0];if(bpm&&Math.abs(B-bpm)>bpm*.03){const kept=ref.find(r=>Math.abs(r[0]-bpm)<=bpm*.03);if(kept&&kept[1]>Rb*.6)[B,Rb]=kept;}
+  const second=ref.find(r=>Math.abs(r[0]-B)>2&&Math.abs(r[0]/B-2)>.03&&Math.abs(B/r[0]-2)>.03);
+  return place(an,a,b,t0,B,Rb,med,second);}
+function place(an,a,b,t0,B,Rb,med,second){const e=an.env,dt=an.dt,P=60/B,ph=coh(e,dt,a,b,P).ph;
+  /* the bar: the kick's own pulse at a bar's rate, put on the nearest beat */
+  const lb=coh(an.low,dt,a,b,4*P).ph;let k=Math.round((lb-ph)/P);let bar=ph+k*P;
+  bar=bar-Math.floor((bar-t0)/(4*P))*4*P;if(bar<t0)bar+=4*P;
+  let beat=ph-Math.floor((ph-t0)/P)*P;if(beat<t0)beat+=P;
+  if(med==null){const rs=[];for(let x=70;x<=180;x+=2.5)rs.push(coh(e,dt,a,b,60/x).r);rs.sort((p,q)=>p-q);med=rs[rs.length>>1]||1e-9;}
+  const clear=Math.min(1,Math.max(0,(Rb/med-2)/10)),apart=second?Math.min(1,Math.max(0,(Rb/second[1]-1)/1.5)):1;
+  return{bpm:Math.round(B*100)/100,beat,bar,conf:Math.round(Math.min(clear,.4+apart*.6)*100)/100,r:Rb,med};}
+return{analyse,fit,guess,SR,DT};})();
+if(typeof module!=='undefined')module.exports=SegueBeat;
+</script>
 <script>
 // ---- GIF encoder (tested standalone) ----
 function ByteBuf(){this.a=new Uint8Array(1<<16);this.n=0;}
@@ -4621,7 +4727,9 @@ function addRange(parent,d){
   const show=()=>{const v=+S[d.k];return d.fmt?d.fmt(v):(roundTo(v,d.step)===v?fmt(v):+v.toFixed(4)+(d.unit||''));};
   typable(val,{label:d.label,get:()=>S[d.k],put:v=>{const b=w.querySelector('.rng-box');if(b)ease(b);set(d.k,v);},min:+d.min,max:+d.max,show});
   hd.append(lb);const q=qMark(d);if(q)hd.append(q);hd.append(val);w.append(hd,inp);parent.append(w);
-  const c={d,w,update(){const v=+S[d.k];if(document.activeElement!==inp||!inp.closest('.drag'))inp.value=v;if(!val.classList.contains('editing'))roll(val,show(),v-(c._v==null?v:c._v));c._v=v;}};controls.push(c);addCx(c,w);return c;}
+  const c={d,w,update(){const v=+S[d.k];if(document.activeElement!==inp||!inp.closest('.drag'))inp.value=v;if(!val.classList.contains('editing'))roll(val,show(),v-(c._v==null?v:c._v));c._v=v;
+    /* off (1.5, as toggles have had since 1.3): shown, but set by something else just now – greyed, and says why */
+    if(d.off){const o=!!d.off(S);w.classList.toggle('off',o);inp.disabled=o;if(d.offTip)w.dataset.tip=o?d.offTip:'';}}};controls.push(c);addCx(c,w);return c;}
 function addSeg(parent,d){
   const w=el('div','ctl');d.group=d.group||curGroup;let hd=null;if(d.label){hd=el('div','ctl-head');hd.append(el('span',null,d.label));const q=qMark(d);if(q)hd.append(q);w.append(hd);}
   const g=el('div','seg');g.setAttribute('role','group');if(d.label)g.setAttribute('aria-label',d.label);w.append(g);
@@ -4778,10 +4886,12 @@ const D={
   GF:'plex',GS:13,GTr:20,GLd:1.2,GC:'#111111',GCase:'as',
   ovOn:false,ovKind:'text',ovText:'',OF:'inter8',OS:120,OTr:-20,OLd:.95,OC:'#111111',OCase:'as',ovPos:'mc',ovM:64,ovX:0,ovY:0,ovBlend:'normal',ovA:100,ovW:40,ovZ:'top',ovFrost:false,ovBlur:36,ovTint:20,
   name:'Segue',xFormat:'mp4',xLoops:1,xGifScale:.5,xGifFps:20,xDither:false,xCrisp:true,xQ:'high',xScale:1,
-  guides:false,guM:64,guN:6,guSnap:true,guDots:true};
+  guides:false,guM:64,guN:6,guSnap:true,guDots:true,
+  /* 1.5 the beat, 1.6 a track (neither is carried by presets – they're this reel's) */
+  beat:false,bpm:150,bStill:.5,bClip:4,bFill:true,trStartBar:0,trShift:0,trNudge:0,trVol:100,trFade:true,trOut:'include'};
 /* the look: what a preset carries. Size, frame rate, the file name and what's over the top
    (it's content, like the captions) stay as they are. */
-const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots'];
+const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots','beat','bpm','bStill','bClip','bFill','trStartBar','trShift','trNudge','trVol','trFade','trOut'];
 const LOOK=Object.keys(D).filter(k=>!NOT_LOOK.includes(k));
 /* px values: presets keep them for a 1080 short side and scale them to the canvas they land on */
 const PX=['gap','radius','edgeW','nudgeX','nudgeY','gGap','capSpace','capX','capY','capMargin','capGapL','TS','LS','GS','mat','matR','OS','ovM','ovX','ovY','ovBlur'];
@@ -4825,11 +4935,11 @@ const DB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=i
     all:st=>tx(st,'readonly',s=>s.getAll()),keys:st=>tx(st,'readonly',s=>s.getAllKeys())};})();
 /* ---------------- media ---------------- */
 let items=[];
-const META=['id','ref','name','kind','w','h','dur','start','end','title','line','tags','arrive','timeBy','levels','fixed','hold','moves','px','py','zm','fz','ox','oy','rot','prot','slot','join','place','lfit','blend','opa','lin','lafter','lover'];
+const META=['id','ref','name','kind','w','h','dur','start','end','title','line','tags','arrive','timeBy','levels','fixed','hold','moves','px','py','zm','fz','ox','oy','rot','prot','slot','join','place','lfit','blend','opa','lin','lafter','lover','beats','col'];
 function saveItems(){LS.set('items',items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))));itemSteps();if(typeof projTouch==='function')projTouch();}
 /* undo for a piece's own settings (0.9): each save is compared with the one before, and what changed becomes a step –
    the same piece and setting within 0.8 s, or in one drag, join up. Adding, removing and reordering have their own. */
-const ITEM_KEYS=META.filter(k=>!['id','ref','name','kind','w','h','dur','fixed'].includes(k));
+const ITEM_KEYS=META.filter(k=>!['id','ref','name','kind','w','h','dur','fixed','col'].includes(k));
 const ITEM_LABEL={blend:'Blend',opa:'Opacity',px:'Crop',py:'Crop',zm:'Size',fz:'Size',rot:'Turn',prot:'Turn',slot:'Frame',ox:'Position',oy:'Position',start:'Start at',end:'End at',hold:'On screen',arrive:'Transition',moves:'Movement',
   join:'Layer',place:'Order',lfit:'Fit',title:'Title',line:'Line',tags:'Tags',levels:'Lift washed-out colours',timeBy:'The clip',lin:'Arrives',lafter:'After',lover:'Over'};
 let itemSnap=null,itemReplay=false,itemFold=false;   /* itemFold: what follows is part of the step just taken */
@@ -4856,8 +4966,8 @@ function loadVideo(blob){return new Promise((res,rej)=>{const v=document.createE
   v.onloadeddata=()=>{if(done)return;done=true;res(v);};v.onerror=fail;setTimeout(()=>{if(!done&&v.readyState<1)fail();},15000);v.src=url;v.load();});}
 async function mediaFrom(blob,meta){
   if(meta.kind==='video'){const v=await loadVideo(blob);meta.w=v.videoWidth;meta.h=v.videoHeight;meta.dur=v.duration||1;meta.src=v;meta.el=v;
-    v.addEventListener('seeked',()=>{dirty=true;});return meta;}
-  const im=await loadImage(blob);meta.w=im.width||im.naturalWidth;meta.h=im.height||im.naturalHeight;meta.full=im;meta.src=proxyOf(im,meta.w,meta.h);return meta;}
+    v.addEventListener('seeked',()=>{dirty=true;});toneLater(meta);return meta;}
+  const im=await loadImage(blob);meta.w=im.width||im.naturalWidth;meta.h=im.height||im.naturalHeight;meta.full=im;meta.src=proxyOf(im,meta.w,meta.h);toneNow(meta);return meta;}
 /* 1.1 – a lot of big pictures (Steve, 12 Nov: "a lot of images … very laggy"). Safari doesn't keep big pictures
    decoded once there are many of them, so every frame decoded one again – 15 frames a second with 120. Each picture now
    has a stand-in for the moving preview, no more than 1,280 px on its long side, kept as a canvas (which is never
@@ -4951,20 +5061,30 @@ const protOf=(o,mode)=>mode==='cover'&&!o.whole?(+o.item.prot||0)*Math.PI/180:0;
 const turnBox=(r,th)=>{const c=Math.abs(Math.cos(th)),s=Math.abs(Math.sin(th)),w=r.w*c+r.h*s,h=r.w*s+r.h*c;return{x:-w/2,y:-h/2,w,h};};
 function drawMedia(ctx,o,r,mode){const th=protOf(o,mode);if(!th)return drawMedia0(ctx,o,r,mode);
   ctx.save();ctx.translate(r.x+r.w/2,r.y+r.h/2);ctx.rotate(th);try{drawMedia0(ctx,o,turnBox(r,th),mode);}finally{ctx.restore();}}
-function drawMedia0(ctx,o,r,mode){const it=o.item,src=(crispNow||fullNow)&&it.full?it.full:it.src;if(!src||!it.w||!it.h)return;if(it.kind==='video'&&src.readyState<2)return;
+function drawMedia0(ctx,o,r,mode){const it=o.item;
+  /* 1.4 – in the preview, a piece is only made crisp within the frame's budget: past it, it's drawn from its stand-in this
+     frame and made crisp in a later one (a change is drawn quick, and the crisp pieces follow a few at a time). Anything
+     already crisp at this size is reused whatever the budget. */
+  const may=!previewCrisp||performance.now()<crispBudget;
+  const src=(crispNow||fullNow)&&it.full?it.full:it.src;if(!src||!it.w||!it.h)return;if(it.kind==='video'&&src.readyState<2)return;
   /* cropped: its own zoom, and which part shows (−100…100% of what's to spare each way) */
   const crop=mode==='cover'&&!o.whole,z=crop?Math.max(1,(+it.zm||100)/100):1;
   const s=(mode==='cover'?Math.max(r.w/it.w,r.h/it.h):Math.min(r.w/it.w,r.h/it.h))*z,dw=it.w*s,dh=it.h*s,sx=(dw-r.w)/2,sy=(dh-r.h)/2;
   const dx=r.x-sx+(crop?clamp(+it.px||0,-100,100)/100*sx:0),dy=r.y-sy+(crop?clamp(+it.py||0,-100,100)/100*sy:0);
   /* crisp: export (and the paused preview) draw it on the pixel grid, resampled once, properly */
-  if(crispNow&&drawCrisp(ctx,src,it,dx,dy,dw,dh))return;
-  if(crispNow){const T=ctx.getTransform(),kx=Math.hypot(T.a,T.b),ky=Math.hypot(T.c,T.d),tw=Math.round(dw*kx),th=Math.round(dh*ky);
-    if(tw>1&&th>1&&tw<it.w*.95&&th<it.h*.95&&tw*th<=16e6){const c=crispOf(src,it.w,it.h,tw,th,!!it.levels,it.kind==='video'?null:`${it.id}|${tw}|${th}|${+!!it.levels}`);ctx.drawImage(c,0,0,tw,th,dx,dy,dw,dh);return;}}
-  if(!it.levels){ctx.drawImage(src,dx,dy,dw,dh);return;}
+  let plain=src;
+  if(crispNow){const k=drawCrisp(ctx,src,it,dx,dy,dw,dh,may);if(k===true)return;
+    if(k==='skip'){crispPending=true;plain=it.src;}
+    else{const T=ctx.getTransform(),kx=Math.hypot(T.a,T.b),ky=Math.hypot(T.c,T.d),tw=Math.round(dw*kx),th=Math.round(dh*ky);
+      if(tw>1&&th>1&&tw<it.w*.95&&th<it.h*.95&&tw*th<=16e6){const key=it.kind==='video'?(previewCrisp?`${it.id}|t${(+src.currentTime||0).toFixed(3)}|${tw}|${th}|${+!!it.levels}`:null):`${it.id}|${tw}|${th}|${+!!it.levels}`;
+        if(may||(key&&crCache.has(key))){const c=crispOf(src,it.w,it.h,tw,th,!!it.levels,key);ctx.drawImage(c,0,0,tw,th,dx,dy,dw,dh);return;}
+        crispPending=true;plain=it.src;}}}
+  if(!plain)return;
+  if(!it.levels){ctx.drawImage(plain,dx,dy,dw,dh);return;}
   /* lift washed-out colours: video that says it's full range but is video range, read as video range */
   const k=ctx.getTransform().a||1,pw=Math.max(1,Math.ceil(dw*k)),ph=Math.max(1,Math.ceil(dh*k));
   if(lvCanvas.width!==pw||lvCanvas.height!==ph){lvCanvas.width=pw;lvCanvas.height=ph;}
-  lvCtx.drawImage(src,0,0,pw,ph);const id=lvCtx.getImageData(0,0,pw,ph),d=id.data;for(let j=0;j<d.length;j+=4){d[j]=LV[d[j]];d[j+1]=LV[d[j+1]];d[j+2]=LV[d[j+2]];}
+  lvCtx.drawImage(plain,0,0,pw,ph);const id=lvCtx.getImageData(0,0,pw,ph),d=id.data;for(let j=0;j<d.length;j+=4){d[j]=LV[d[j]];d[j+1]=LV[d[j+1]];d[j+2]=LV[d[j+2]];}
   lvCtx.putImageData(id,0,0);ctx.drawImage(lvCanvas,dx,dy,dw,dh);}
 /* Crisp drawing. Measured 5 Nov (0.4.3): fine type in a card kept only 55–70% of a Lanczos
    resample's edge detail, even after 0.4.1's stepped downscale – because the result was then
@@ -4979,11 +5099,16 @@ function drawMedia0(ctx,o,r,mode){const it=o.item,src=(crispNow||fullNow)&&it.fu
    Stills at rest are kept, so a slide that sits still costs nothing after its first frame. */
 let crispNow=false,fullNow=false;   /* fullNow: an export frame – the picture itself, never its stand-in, crisp or not */
 const CR=[document.createElement('canvas'),document.createElement('canvas'),document.createElement('canvas')],crCache=new Map(),halfCache=new Map(),onGrid=new Map();
+/* 1.4 – the crisp results are kept for 100 pieces and more, up to a total of pixels (about 240 MB), oldest first out */
+let previewCrisp=false,crispPending=false,crispBudget=0;
+const pxOf=c=>c&&c.width?c.width*c.height:0;
+function keep(map,key,val,cap){map.delete(key);map.set(key,val);let tot=0;for(const v of map.values())tot+=pxOf(v&&v.c||v);for(const [k,v] of map){if(tot<=(cap||30e6)||map.size<=2)break;tot-=pxOf(v&&v.c||v);map.delete(k);}}
+
 function halved(src,it,DW,DH){let cur=src,w=it.w,h=it.h,flip=0,n=0;while(w/2>=DW&&h/2>=DH){w=Math.max(1,Math.round(w/2));h=Math.max(1,Math.round(h/2));n++;}
   if(!n)return src;const key=it.kind==='video'?null:`${it.id}|${n}`;if(key&&halfCache.has(key))return halfCache.get(key);
   w=it.w;h=it.h;for(let i=0;i<n;i++){const t=key&&i===n-1?document.createElement('canvas'):CR[flip];flip^=1;const nw=Math.max(1,Math.round(w/2)),nh=Math.max(1,Math.round(h/2));if(t.width!==nw||t.height!==nh){t.width=nw;t.height=nh;}
     const tx=t.getContext('2d');tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality='high';tx.clearRect(0,0,nw,nh);tx.drawImage(cur,0,0,nw,nh);cur=t;w=nw;h=nh;}
-  if(key){halfCache.set(key,cur);if(halfCache.size>24)halfCache.delete(halfCache.keys().next().value);}
+  if(key)keep(halfCache,key,cur,40e6);
   return cur;}
 function sharpenOn(d,w,h,amt,levels){const o=new Uint8ClampedArray(d),W4=w*4;
   if(amt>0&&w>4&&h>4){/* unsharp against a 1-2-1 blur, done as two passes; the outer two pixels (part-covered at a fractional edge) are left */
@@ -4995,15 +5120,15 @@ function sharpenOn(d,w,h,amt,levels){const o=new Uint8ClampedArray(d),W4=w*4;
       o[i]=d[i]+amt*(d[i]-(t[i-W4]+2*t[i]+t[i+W4])/16);o[i+1]=d[i+1]+amt*(d[i+1]-(t[i-W4+1]+2*t[i+1]+t[i+W4+1])/16);o[i+2]=d[i+2]+amt*(d[i+2]-(t[i-W4+2]+2*t[i+2]+t[i+W4+2])/16);}}
   if(levels)for(let j=0;j<o.length;j+=4){o[j]=LV[o[j]];o[j+1]=LV[o[j+1]];o[j+2]=LV[o[j+2]];}
   return o;}
-function drawCrisp(ctx,src,it,dx,dy,dw,dh){
+function drawCrisp(ctx,src,it,dx,dy,dw,dh,may){
   const T=ctx.getTransform();if(Math.abs(T.b)>1e-6||Math.abs(T.c)>1e-6||T.a<=0||T.d<=0)return false;
   const X=T.a*dx+T.e,Y=T.d*dy+T.f,DW=dw*T.a,DH=dh*T.d;if(DW<2||DH<2||DW*DH>16e6)return false;
   const one=Math.abs(DW-it.w)<.5&&Math.abs(DH-it.h)<.5,levels=!!it.levels;
   if(one&&!levels){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(src,Math.round(X),Math.round(Y));ctx.restore();return true;}
   const ix=Math.floor(X),iy=Math.floor(Y),fx=one?Math.round(X)-ix:X-ix,fy=one?Math.round(Y)-iy:Y-iy,ew=one?it.w:DW,eh=one?it.h:DH;
   const amt=one?0:(DW<it.w*.95||DH<it.h*.95)?.5:(DW>it.w*1.02||DH>it.h*1.02)?.33:0;
-  const ow=Math.ceil(fx+ew),oh=Math.ceil(fy+eh),key=it.kind==='video'?null:`${fx.toFixed(3)}|${fy.toFixed(3)}|${ew.toFixed(2)}|${eh.toFixed(2)}|${+levels}`;
-  let g=onGrid.get(it.id);if(!g){g={key:null,c:document.createElement('canvas')};onGrid.set(it.id,g);if(onGrid.size>64)onGrid.delete(onGrid.keys().next().value);}
+  const vt=it.kind==='video'?(previewCrisp?`t${(+src.currentTime||0).toFixed(3)}|`:null):'',ow=Math.ceil(fx+ew),oh=Math.ceil(fy+eh),key=vt===null?null:`${vt}${fx.toFixed(3)}|${fy.toFixed(3)}|${ew.toFixed(2)}|${eh.toFixed(2)}|${+levels}`;
+  let g=onGrid.get(it.id);if((!key||!g||g.key!==key)&&may===false)return 'skip';if(!g){g={key:null,c:document.createElement('canvas')};}keep(onGrid,it.id,g,60e6);
   if(!key||g.key!==key){const c=g.c;if(c.width!==ow||c.height!==oh){c.width=ow;c.height=oh;}
     const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.clearRect(0,0,ow,oh);
     x.drawImage(one?src:halved(src,it,DW,DH),fx,fy,ew,eh);
@@ -5019,11 +5144,11 @@ function crispOf(src,sw,sh,tw,th,levels,key){
   const out=key?document.createElement('canvas'):CR[2];if(out.width!==tw||out.height!==th){out.width=tw;out.height=th;}
   const ox=out.getContext('2d',{willReadFrequently:true});ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.clearRect(0,0,tw,th);ox.drawImage(cur,0,0,tw,th);
   const id=ox.getImageData(0,0,tw,th);id.data.set(sharpenOn(id.data,tw,th,.5,levels));ox.putImageData(id,0,0);
-  if(key){crCache.set(key,out);if(crCache.size>48)crCache.delete(crCache.keys().next().value);}
+  if(key)keep(crCache,key,out,20e6);
   return out;}
 /* ---------------- the preview ---------------- */
 const cv=$('#cv'),ctx=cv.getContext('2d');
-let playing=true,clock=0,lastT=0,busy=false,cur=null;
+let playing=false,clock=0,lastT=0,busy=false,cur=null;   /* 1.4: still until you press Play (Steve: never playing before you click Play) */
 const size=()=>E.canvasSize(S);
 /* zoom (0.10): Fit, or a set size – screen px for each canvas px (100% is actual size). Bigger than the view, it scrolls;
    Space and drag, or a scroll, moves round it; pinch or ⌘ and scroll zooms where the pointer is. */
@@ -5050,12 +5175,14 @@ function fitCanvas(){
   if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}
   $('#dims').textContent=`${W} × ${H}`;dirty=true;}
 function planNow(){return E.plan(S,items.length?items:Array.from({length:6},()=>({})));}
-function render(){
-  const [W,H]=size(),P=planNow(),t=((clock%P.T)+P.T)%P.T;
+function render(quick){
+  const [W,H]=size(),P=planNow(),t=(r=>r<0?r+P.T:r)(clock%P.T);
   document.body.classList.toggle('no-dots',S.guDots===false);
   const sc=E.scene(S,items,ctx,FONTS,W,H,t);cur=sc;
   syncVideos(sc);syncBg(t);
-  crispNow=!playing&&S.xCrisp!==false;try{E.paint(ctx,sc,S,FONTS,{scale:cv.width/W,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});}finally{crispNow=false;}
+  crispNow=!playing&&S.xCrisp!==false;previewCrisp=crispNow;crispPending=false;crispBudget=quick?0:performance.now()+14;
+  try{E.paint(ctx,sc,S,FONTS,{scale:cv.width/W,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});}finally{crispNow=false;previewCrisp=false;}
+  if(crispPending)crispWant=true;
   drawUI();
   for(const tr of trims){const o=sc.ops.find(q=>q.item===tr.it&&q.time!=null);tr.head.hidden=!o;if(o){const d=Math.max(.01,+tr.it.dur||1);tr.head.style.left=(((o.time%d)+d)%d/d*100)+'%';}}
   if(document.activeElement!==$('#scrub'))$('#scrub').value=Math.round(t/P.T*1000);
@@ -5071,9 +5198,14 @@ function syncVideos(sc){const want=new Map();for(const o of sc.ops)if(o.item.kin
     const d=Math.max(.01,it.dur||v.duration||1),tt=((t%d)+d)%d;
     if(playing){if(v.paused)v.play().catch(()=>{});if(wrapD(v.currentTime,tt,d)>.25&&!v.seeking)v.currentTime=tt;}
     else{if(!v.paused)v.pause();if(wrapD(v.currentTime,tt,d)>.02&&!v.seeking)v.currentTime=tt;}}}
+/* 1.4 – a change while paused is drawn at once from the quick stand-ins (anything already crisp stays crisp); once nothing
+   has changed for a moment the rest is made crisp, a few pieces a frame – so a drag, a click or opening a row never waits */
+let crispWant=false,lastChange=0;const SETTLE=180;
 function tick(now){const dt=lastT?Math.min(100,now-lastT):0;lastT=now;
-  if(playing){clock+=dt/1000;dirty=true;}
-  if(dirty){dirty=false;try{render();}catch(e){console.error(e);}}
+  if(playing){clock=typeof soundClock==='function'?soundClock(clock,dt):clock+dt/1000;dirty=true;}
+  try{syncSound();}catch(e){}
+  if(dirty){dirty=false;if(!playing){lastChange=now;crispWant=true;}try{render(!playing);}catch(e){console.error(e);}}
+  else if(!playing&&crispWant&&now-lastChange>SETTLE){crispWant=false;try{render(false);}catch(e){console.error(e);}}
   requestAnimationFrame(tick);}
 /* The canvas (0.6). Hover a piece and it's outlined, and its row in Media lights up; click it to
    select it – its row opens – and drag it: inside its frame where it's cropped (the rest of the
@@ -5324,13 +5456,14 @@ function stepBy(d){const P=planNow(),ms=stepMoments();if(ms.length<2)return;cons
   stepBtns();}
 function stepBtns(){const on=stepMoments().length>1,a=$('#stepBack'),b2=$('#stepOn');if(a)a.hidden=!on;if(b2)b2.hidden=!on;}
 $('#stepBack').onclick=()=>stepBy(-1);$('#stepOn').onclick=()=>stepBy(1);
-function setPlaying(v){playing=v;const b=$('#play');b.textContent=v?'Pause':'Play';b.setAttribute('aria-label',v?'Pause':'Play');dirty=true;}
+function setPlaying(v){playing=v;if(v)soundWake();const b=$('#play');b.textContent=v?'Pause':'Play';b.setAttribute('aria-label',v?'Pause':'Play');dirty=true;}
 $('#play').onclick=()=>setPlaying(!playing);
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
   if(e.key===','||(e.altKey&&e.key==='ArrowLeft')){e.preventDefault();stepBy(-1);}
   else if(e.key==='.'||(e.altKey&&e.key==='ArrowRight')){e.preventDefault();stepBy(1);}});
 $('#scrub').addEventListener('input',()=>{setPlaying(false);const P=planNow();clock=Math.min(P.T-1e-4,$('#scrub').value/1000*P.T);dirty=true;});
-function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(k==='guDots')document.body.classList.toggle('no-dots',S.guDots===false);if(/^gu[MN]$/.test(k)&&!S.guides)set('guides',true,true);if(openRows.size&&['layout','capOn','oneFit','oneMove','kb','hold','dur'].includes(k))paintMedia();if(['cSize','cW','cH'].includes(k))fitCanvas();if(current&&LOOK.includes(k)&&!edited){edited=true;LS.set('presetEdited',true);}if(['TF','LF','GF','OF','TS','LS','GS','OS','pairs','kern'].includes(k))E.resetMeasure();if(k==='OF'&&FONTS[S.OF]&&document.fonts)document.fonts.load(fontStr(FONTS[S.OF])).then(fontsSettled).catch(()=>{});}
+function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(['beat','bStill','bClip','bFill','layout'].includes(k))paintMedia();   /* 1.5: the list groups itself into runs with the beat on */
+  if(k==='guDots')document.body.classList.toggle('no-dots',S.guDots===false);if(/^gu[MN]$/.test(k)&&!S.guides)set('guides',true,true);if(openRows.size&&['layout','capOn','oneFit','oneMove'].includes(k))paintMedia();else if(openRows.size&&['kb','hold','dur','bpm'].includes(k))paintOpenRow();if(['cSize','cW','cH'].includes(k))fitCanvas();if(current&&LOOK.includes(k)&&!edited){edited=true;LS.set('presetEdited',true);}if(['TF','LF','GF','OF','TS','LS','GS','OS','pairs','kern'].includes(k))E.resetMeasure();if(k==='OF'&&FONTS[S.OF]&&document.fonts)document.fonts.load(fontStr(FONTS[S.OF])).then(fontsSettled).catch(()=>{});}
 /* the loop's length, typed (0.9): click the chip and type a length – every time in the loop (rests, moves, each shape,
    the pull back, lags, each slide's own time) is scaled by the same amount, so it lasts that long and still joins up.
    Video plays at its own speed, as ever. One step to undo. */
@@ -5356,7 +5489,7 @@ for(const [sel,id,tip] of [['#dims','canvas','The size the loop comes out at –
   e.onclick=()=>jumpTo(id);e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();jumpTo(id);}};}
 /* the play bar (0.11): a faint tick where each slide (or stop) begins its time on screen */
 let tickSig='';
-function paintTicks(P){const box=$('#ticks');if(!box)return;const at=[];for(let k=0;k*P.L<P.T-1e-6&&k<40;k++)for(const g of (P.segs||[]))if(g.k==='hold'||g.k==='grid'){const x=(g.t0+k*P.L)/P.T;if(x>=0&&x<1-1e-6)at.push(x);}
+function paintTicks(P){const box=$('#ticks');if(!box)return;const bt=beatTicks(P);if(bt){const sig='b'+P.T.toFixed(3)+':'+bt.length;if(sig===tickSig)return;tickSig=sig;box.textContent='';box.classList.add('bars');for(const x of bt){const i=el('i');i.style.left=(x*100).toFixed(3)+'%';box.append(i);}return;}box.classList.remove('bars');const at=[];for(let k=0;k*P.L<P.T-1e-6&&k<40;k++)for(const g of (P.segs||[]))if(g.k==='hold'||g.k==='grid'){const x=(g.t0+k*P.L)/P.T;if(x>=0&&x<1-1e-6)at.push(x);}
   const sig=P.T.toFixed(3)+':'+at.map(x=>x.toFixed(4)).join();if(sig===tickSig)return;tickSig=sig;box.textContent='';if(at.length<2||at.length>80)return;
   for(const x of at){const i=el('i');i.style.left=(x*100).toFixed(3)+'%';box.append(i);}}
 function appRefresh(){const P=planNow(),lc=$('#loopChip');paintTicks(P);stepBtns();if(!lc.classList.contains('editing'))lc.textContent=loopText();
@@ -5439,19 +5572,28 @@ const BLENDS=[['normal','Normal'],['multiply','Multiply'],['screen','Screen'],['
 let enlSig='',enlMap=new Map();
 function enlargeMap(){const sig=JSON.stringify([S,items.map(it=>META.map(k=>it[k]))]);if(sig===enlSig)return enlMap;enlSig=sig;enlMap=new Map();
   if(!items.length)return enlMap;const P=planNow(),[W,H]=size(),xk=outSize()[2]||1,fitIn=S.fit==='fit'&&!(S.layout==='one'&&S.oneFit==='bleed');
-  for(let j=0;j<24;j++){let sc;try{sc=E.scene(S,items,ctx,FONTS,W,H,P.L*(j+.5)/24);}catch(e){break;}
+  const when=Array.from({length:24},(_,j)=>P.L*(j+.5)/24);if(P.segs)for(const g of P.segs)if(g.k==='hold'&&when.length<240)when.push((g.t0+g.t1)/2);   /* 1.5: each slide at rest too – a 0.2 s cut slipped between 24 even moments */
+  for(const tw of when){let sc;try{sc=E.scene(S,items,ctx,FONTS,W,H,tw);}catch(e){break;}
     for(const o of sc.ops){const it=o.item,r=o.rect;if(!it||it.placeholder||!it.w||!it.h||!r||o.alpha<=.05)continue;
       let k=o.whole||o.layer?Math.max(r.w/it.w,r.h/it.h):(fitIn?Math.min(r.w/it.w,r.h/it.h):Math.max(r.w/it.w,r.h/it.h)*Math.max(1,(+it.zm||100)/100));
       if(o.inner&&o.inner.s)k*=o.inner.s;k*=xk;if(k>(enlMap.get(it)||0))enlMap.set(it,k);}}
   return enlMap;}
 function paintMedia(){
-  mediaBox.textContent='';trims=[];
+  mediaBox.textContent='';trims=[];const enl=enlargeMap();
   if(!items.length){mediaBox.append(el('div','media-empty','Drop images or video here, or anywhere on the page'));return;}
+  const BR=beatListInfo();
   items.forEach((it,i)=>{
+    if(BR){const h=BR.head.get(i);if(h)mediaBox.append(h);if(BR.hide.has(i))return;}
+    mediaBox.append(rowOf_(it,i,enl,BR));});}
+/* 1.4 – with a row open, a slider in Motion (its time, transition, movement) changes what that row says: only it is made again */
+function paintOpenRow(){const id=[...openRows][0],i=items.findIndex(x=>x.id===id),old=id&&mediaBox.querySelector(`.slot[data-id="${id}"]`);if(i<0||!old){paintMedia();return;}
+  trims=trims.filter(t=>t.it!==items[i]);const BR=beatListInfo(),n=rowOf_(items[i],i,enlargeMap(),BR);old.replaceWith(n);}
+function rowOf_(it,i,enl,BR){
     const row=el('div','slot'),top=el('div','slot-top'),th=el('span','mthumb'),main=el('div','slot-main'),nm=el('div','slot-name',it.title?it.title.split('\n')[0].replace(/[*{}]|#[0-9a-f]{3,8}:/gi,''):it.name),meta=el('div','slot-meta');
     const lay=isLayer(it,i),trimmed=it.kind==='video'&&(+it.start>0||+it.end>0);
     th.append(thumbOf(it));meta.textContent=(lay?'Layer'+(it.place==='behind'?', behind':'')+' · ':'')+(it.kind==='video'?`Video · ${(+it.dur||0).toFixed(1)} s`+(trimmed?` · plays ${(+it.start||0).toFixed(1)}–${(+it.end>(+it.start||0)?+it.end:+it.dur||0).toFixed(1)} s`:'')+(it.fixed?' · range put right':''):`Image · ${it.w} × ${it.h}`)+(it.blend&&it.blend!=='normal'?` · ${optLabel(BLENDS,it.blend)}`:'')+(it.opa!=null&&+it.opa<100?` · ${Math.round(+it.opa)}%`:'')+(!lay&&S.layout==='one'&&+it.hold>0?` · on for ${+(+it.hold).toFixed(2)} s`:'')+(it.title?` · ${it.name}`:'');if(it.fixed)meta.title='Its stream said full range while the file said video range – Segue made them agree, so the colours come out as they should';
-    {const k=enlargeMap().get(it);if(k>1.08){const e=el('span','enl',` · shown at ${Math.round(k*100)}%`);e.dataset.tip=`Drawn bigger than its own pixels – up to ${k.toFixed(2)}× – so it can’t be fully crisp. For a crisp export it would need ${Math.ceil(it.w*k)} × ${Math.ceil(it.h*k)} px.`;meta.append(e);}}
+    if(BR&&BR.note.has(i))meta.append(el('span','beats',BR.note.get(i)));
+    {const k=enl.get(it);if(k>1.08){const e=el('span','enl',` · shown at ${Math.round(k*100)}%`);e.dataset.tip=`Drawn bigger than its own pixels – up to ${k.toFixed(2)}× – so it can’t be fully crisp. For a crisp export it would need ${Math.ceil(it.w*k)} × ${Math.ceil(it.h*k)} px.`;meta.append(e);}}
     main.append(nm,meta);main.setAttribute('role','button');main.tabIndex=0;main.setAttribute('aria-expanded',openRows.has(it.id));main.setAttribute('aria-label',`${i+1}. ${it.name} – details`);
     /* opening a row selects the piece and takes the playhead to it (0.6) */
     const tog=()=>{if(openRows.has(it.id)){openRows.delete(it.id);if(selId===it.id)selId=null;}else{openRows.clear();openRows.add(it.id);selId=it.id;}seekTo(it);paintMedia();dirty=true;};main.onclick=tog;   /* one piece open at a time (0.18) */
@@ -5467,7 +5609,7 @@ function paintMedia(){
     row.ondragover=e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();row.classList.add('over');};row.ondragleave=e=>{if(!row.contains(e.relatedTarget))row.classList.remove('over');};
     row.ondrop=e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();row.classList.remove('over');moveItem(dragId,i);};
     if(openRows.has(it.id))row.append(itemDetail(it,i));
-    mediaBox.append(row);});}
+    return row;}
 /* a slider for one slide's own value – typeable, double-click its name to reset */
 function itemRange(det,it,o){const w=el('div','ctl'),hd=el('div','ctl-head'),lb=el('label',null,o.label),val=el('span','val'),inp=el('input');
   inp.type='range';inp.min=o.min;inp.max=o.max;inp.step=o.step;inp.id=`i_${o.key}_${it.id}`;lb.htmlFor=inp.id;
@@ -5531,7 +5673,16 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
     hint('Or drag it on the canvas – its corners size it, just outside a corner turns it; the arrow keys nudge it.');resetRow();}
   else{
     /* Slides: this slide's own time, transition and movement – each says what it falls back to */
-    if(one){const vid=it.kind==='video',by=vid?(it.timeBy||'loop'):'loop',ownHold=()=>{const k=items.filter(x=>!isLayer(x,items.indexOf(x)));return E.holdFor(S,k,Math.max(0,k.indexOf(it)),+S.hold||0,+S.dur||0);};
+    /* 1.5 – with the beat on, a slide's own time is in beats (and a clip loops or fits in it) */
+    if(one&&E.beatOn(S)){const vid=it.kind==='video',ks=items.filter(x=>!isLayer(x,items.indexOf(x))),B=E.beatSlots(S,ks),s0=Math.max(0,ks.indexOf(it)),nb=B.beats[s0]||1,
+        dflt=vid?(+S.bClip>0?fmtBeats(+S.bClip):'its own length'):fmtBeats(S.bStill),held=B.runs.some(r=>r.pad&&r.b-1===s0),after=()=>{paintMediaKeepFocus();refreshAll();};
+      G('timing','Timing',null,()=>[+it.beats>0?fmtBeats(it.beats):'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):'',it.moves&&it.moves!=='default'?optLabel(KB,it.moves):''].filter(Boolean).join(' · ')||'As set');
+      pick('On screen','beats',[['',`As set · ${dflt}`],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars'],['16','4 bars']],'','This piece’s own time on screen, in beats – a bar is four. As set: Each still or Each clip, in Beat.',after);
+      hint(`${fmtBeats(nb)} – ${(nb*B.sec).toFixed(2)} s at ${+(+S.bpm).toFixed(2)} bpm${held?', held to the bar line':''}.`);
+      if(vid){pick('The clip','timeBy',[['loop','Loops in its time'],['fit','Fits its time']],'loop','Loops: plays from In, going round between In and Out for as long as it’s on. Fits: sped up or slowed so In to Out fills its time exactly, once.',after);trimBlock(cur,it,()=>{});}
+      pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());
+      pick('Movement','moves',[['default',`As set · ${optLabel(KB,S.kb)}`]].concat(KB.filter(o=>o[0]!=='vary'&&!(S.oneFit==='bleed'&&o[0]==='parallax')).map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
+    else if(one){const vid=it.kind==='video',by=vid?(it.timeBy||'loop'):'loop',ownHold=()=>{const k=items.filter(x=>!isLayer(x,items.indexOf(x)));return E.holdFor(S,k,Math.max(0,k.indexOf(it)),+S.hold||0,+S.dur||0);};
       G('timing','Timing',null,()=>[vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:vid&&by==='fit'?`${(+it.hold>0?+it.hold:+S.hold).toFixed(2)} s · fitted`:+it.hold>0?`${+(+it.hold).toFixed(2)} s`:'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):'',it.moves&&it.moves!=='default'?optLabel(KB,it.moves):''].filter(Boolean).join(' · ')||'As set');
       /* 1.3 – a clip's time and its In and Out are one thing (Steve, 13 Nov: "'plays' … should better link to timing on
          screen … an option to slow or speed to a specific time set"). The clip either sets the time (at its own speed –
@@ -5898,14 +6049,14 @@ const ownFit=s=>isK('one')(s)&&s.oneFit==='own';
   addHint(b,'Nothing to change to yet – each frame has one piece. Add media, or give a frame more than one piece (open a piece in Media and choose its Frame).',s=>isK('frames')(s)&&framesStatic(s));
   /* Timing: how long things take */
   const TIMING=[
-    {t:'range',k:'hold',id:'hold1',label:'On screen',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s),tip:'How long each slide stays before the next transition. Give any slide its own time in Media.'},
+    {t:'range',k:'hold',id:'hold1',label:'On screen',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s),tip:'How long each slide stays before the next transition. Give any slide its own time in Media.',off:s=>E.beatOn(s),offTip:'Set by the beat – see Beat',fmt:v=>E.beatOn(S)?'Set by the beat':`${+(+v).toFixed(2)} s`},
     {t:'range',k:'dur',id:'dur1',label:'Transition time',min:.1,max:3,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s)&&s.oneMove!=='cut'},
     {t:'range',k:'hold',label:'Rest',min:0,max:6,step:.05,unit:' s',show:s=>stepping(s)&&!isK('one')(s)},
     {t:'range',k:'dur',label:'Move time',min:.1,max:4,step:.05,unit:' s',show:s=>stepping(s)&&!isK('one')(s)&&!(isK('frames')(s)&&s.fMove==='cut')},
     {t:'range',k:'spsh',label:'Each shape',min:.5,max:12,step:.05,unit:' s',show:s=>mv(s)==='drift'&&!isK('frames','wall')(s)},
     {t:'range',k:'spsh',id:'spsh2',label:'Each move',min:.5,max:12,step:.05,unit:' s',show:s=>mv(s)==='drift'&&isK('wall')(s)},
     {t:'range',k:'still',label:'Length',min:1,max:60,step:.5,unit:' s',show:s=>mv(s)==='still'||(isK('frames')(s)&&framesStatic(s))}];
-  const tm=fold(b,'timing','Timing',groupShow(TIMING),false,s=>stepping(s)?(isK('one')(s)?fmtS(s.hold)+' on screen'+(s.oneMove!=='cut'?' · '+fmtS(s.dur):''):`${fmtS(s.hold)} rest · ${fmtS(s.dur)} move`):mv(s)==='drift'?`${fmtS(s.spsh)} a shape`:fmtS(s.still));
+  const tm=fold(b,'timing','Timing',groupShow(TIMING),false,s=>stepping(s)?(isK('one')(s)?(E.beatOn(s)?'by the beat':fmtS(s.hold)+' on screen')+(s.oneMove!=='cut'?' · '+fmtS(s.dur):''):`${fmtS(s.hold)} rest · ${fmtS(s.dur)} move`):mv(s)==='drift'?`${fmtS(s.spsh)} a shape`:fmtS(s.still));
   build(tm,TIMING);
   /* Character: how a move feels */
   const FEELROW={t:'seg',k:'feel',label:'Feel',opts:FEELS,show:s=>stepping(s)&&(isK('one')(s)?oneFeels(s):!(isK('frames')(s)&&s.fMove==='cut'))};
@@ -6073,7 +6224,8 @@ if(RENAMED[current]&&!mine.some(p=>p.name===current)){current=RENAMED[current];L
 const presetName=()=>current?current+(edited?' – changed':''):'';
 const unit=()=>{const [W,H]=size();return E.unitOf(W,H);};
 /* where a setting started: the preset in use (scaled to this canvas), else the default */
-function baseOf(k){const p=current&&BUILTIN.concat(RETIRED,mine).find(x=>x.name===current);if(!p)return D[k];
+function baseOf(k){if(k==='bpm'&&TRK&&TRK.fit)return TRK.fit.bpm;   /* 1.6: with a track, its tempo is where Tempo starts */
+  const p=current&&BUILTIN.concat(RETIRED,mine).find(x=>x.name===current);if(!p)return D[k];
   if(LOOK.includes(k)){const v=k in p.s?p.s[k]:D[k];return PX.includes(k)&&typeof v==='number'?+(v*unit()).toFixed(2):v;}
   return p.x&&k in p.x?p.x[k]:D[k];}
 function lookNow(){const u=unit(),o={};for(const k of LOOK)o[k]=PX.includes(k)?+(S[k]/u).toFixed(2):S[k];return o;}
@@ -6133,7 +6285,7 @@ function projTouch(){if(!projReady||!PROJ)return;clearTimeout(projT);paintProjSt
 function projThumb(){try{const [W,H]=size(),k=Math.min(96/W,120/H),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));
   const x=c.getContext('2d'),P=planNow(),t=((clock%P.T)+P.T)%P.T,sc=E.scene(S,items,x,FONTS,W,H,t);E.paint(x,sc,S,FONTS,{scale:k,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});return c.toDataURL('image/jpeg',.78);}catch(e){return null;}}
 function projRecord(thumb){return{id:PROJ.id,name:PROJ.name,created:PROJ.created||Date.now(),updated:Date.now(),ver:SEGUE_VER,
-  settings:Object.assign({},S),items:items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))),pics:{bg:LS.get('pic:bg'),ov:LS.get('pic:ov')},
+  settings:Object.assign({},S),items:items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))),pics:{bg:LS.get('pic:bg'),ov:LS.get('pic:ov'),trk:LS.get('pic:trk')},
   preset:{current,edited},thumb:thumb||PROJ.thumb||null,n:items.length,L:+planNow().T.toFixed(2)};}
 async function saveProject(force){clearTimeout(projT);if(!PROJ)return;projSaving=true;
   if(force||!PROJ.thumb||performance.now()-projThumbT>4000){const t=projThumb();if(t){PROJ.thumb=t;projThumbT=performance.now();}}
@@ -6147,11 +6299,11 @@ function untitled(list){const taken=new Set(list.map(r=>r.name));if(!taken.has('
 async function loadProject(rec){
   for(const it of items){if(it.el){try{it.el.pause();URL.revokeObjectURL(it.el.src);}catch(e){}}}items.splice(0);openRows.clear();selId=null;hoverOp=null;crCache.clear();
   for(const k of Object.keys(S))delete S[k];Object.assign(S,D,sanitise(rec.settings));LS.set('settings',S);
-  LS.set('items',Array.isArray(rec.items)?rec.items:[]);LS.set('pic:bg',rec.pics&&rec.pics.bg||null);LS.set('pic:ov',rec.pics&&rec.pics.ov||null);PICS.bg=PICS.ov=null;
+  LS.set('items',Array.isArray(rec.items)?rec.items:[]);LS.set('pic:bg',rec.pics&&rec.pics.bg||null);LS.set('pic:ov',rec.pics&&rec.pics.ov||null);LS.set('pic:trk',rec.pics&&rec.pics.trk||null);PICS.bg=PICS.ov=null;stopSrc();srcSig='';
   current=rec.preset&&rec.preset.current||'';edited=!!(rec.preset&&rec.preset.edited);LS.set('preset',current);LS.set('presetEdited',edited);
   PROJ={id:rec.id,name:rec.name||'Untitled',created:rec.created||Date.now(),thumb:rec.thumb||null};LS.set('project',PROJ.id);
   UNDO.length=0;REDO.length=0;itemSnap=null;clock=0;viewZoom=null;E.resetMeasure();
-  await restoreMedia();await restorePics();paintMedia();paintPresets();refreshAll();fitCanvas();paintProject();dirty=true;}
+  await restoreMedia();await restorePics();await restoreTrack();paintMedia();paintPresets();refreshAll();fitCanvas();paintProject();dirty=true;}
 async function openProject(id){if(busy){toast('Wait for the export to finish');return;}if(PROJ&&id===PROJ.id){closeProjPop();return;}
   let rec=null;try{rec=await DB.get('projects',id);}catch(e){}if(!rec){toast('Couldn’t find that project');return;}
   projReady=false;await saveProject(true);try{await loadProject(rec);}finally{projReady=true;}await saveProject(true);closeProjPop();toast(`Opened ${PROJ.name}`);}
@@ -6178,8 +6330,8 @@ async function projectsStart(){let rec=null;const id=LS.get('project');
   }catch(e){PROJ={id:id||newPid(),name:'Untitled',created:Date.now(),thumb:null};}   /* a browser that won't keep projects still gets one to work in */
   paintProject();projReady=true;if(!$('#projPop').hidden)paintProjPop();await saveProject(true);gcFiles();}
 async function gcFiles(){try{const used=new Set(),add=list=>{for(const m of list||[])if(m&&(m.ref||m.id))used.add(m.ref||m.id);},pic=m=>{if(m)used.add(m.ref||'');};
-    add(LS.get('items'));pic(LS.get('pic:bg'));for(const w of ['bg','ov'])if(LS.get('pic:'+w)&&!LS.get('pic:'+w).ref)used.add('pic:'+w);pic(LS.get('pic:ov'));
-    const list=await DB.all('projects');for(const r of list){add(r.items);if(r.pics){for(const w of ['bg','ov']){const m=r.pics[w];if(m)used.add(m.ref||'pic:'+w);}}}
+    add(LS.get('items'));pic(LS.get('pic:bg'));for(const w of ['bg','ov'])if(LS.get('pic:'+w)&&!LS.get('pic:'+w).ref)used.add('pic:'+w);pic(LS.get('pic:ov'));pic(LS.get('pic:trk'));
+    const list=await DB.all('projects');for(const r of list){add(r.items);if(r.pics){for(const w of ['bg','ov','trk']){const m=r.pics[w];if(m)used.add(m.ref||'pic:'+w);}}}
     for(const k of await DB.keys('media'))if(!used.has(k))await DB.del('media',k);}catch(e){}}
 /* the Projects panel: the name, what you can do, and every project kept in this browser */
 const ICON_DUP='<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4 1.5h5a1.5 1.5 0 0 1 1.5 1.5v5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
@@ -6236,8 +6388,8 @@ const safeName=n=>String(n||'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').s
 async function projectFile(){if(!PROJ)throw new Error('the project isn’t ready yet');await saveProject(true);const r=projRecord(PROJ.thumb),files=[],seen=new Set(),media={},pics={},fonts=[];
   for(const m of r.items){const ref=m.ref||m.id;if(seen.has(ref))continue;seen.add(ref);let b=null;try{b=await DB.get('media',ref);}catch(e){}if(!b)continue;
     const path=`media/${ref}/${safeName(m.name)}`;media[ref]={path,type:b.type||''};files.push({name:path,blob:b});}
-  for(const w of ['bg','ov']){const m=r.pics[w];if(!m)continue;const ref=m.ref||'pic:'+w;let b=null;try{b=await DB.get('media',ref);}catch(e){}if(!b)continue;
-    const path=`pictures/${w}/${safeName(m.name)}`;pics[w]={path,type:b.type||''};files.push({name:path,blob:b});}
+  for(const w of ['bg','ov','trk']){const m=r.pics[w];if(!m)continue;const ref=m.ref||'pic:'+w;let b=null;try{b=await DB.get('media',ref);}catch(e){}if(!b)continue;
+    const path=w==='trk'?`sound/${safeName(m.name)}`:`pictures/${w}/${safeName(m.name)}`;pics[w]={path,type:b.type||''};files.push({name:path,blob:b});}
   for(const k of ['TF','LF','GF','OF']){const id=S[k],f=FONTS[id];if(!f||!f.own||fonts.some(x=>x.id===id))continue;let rec=null;try{rec=await DB.get('fonts',id);}catch(e){}if(!rec)continue;
     const path=`fonts/${safeName(rec.name)}`;fonts.push({id,name:rec.name,type:rec.type||'',path});files.push({name:path,blob:new Blob([rec.data],{type:rec.type||''})});}
   delete r.thumb;const json={segue:SEGUE_VER,format:1,project:r,media,pics,fonts};
@@ -6251,14 +6403,275 @@ async function openProjectFile(file){if(busy){toast('Wait for the export to fini
     for(const [ref,m] of Object.entries(j.media||{})){const b=z.get(m.path);if(!b)continue;let use=ref,have=null;try{have=await DB.get('media',ref);}catch(e){}
       if(have&&have.size!==b.size)use=newId();if(!have||use!==ref)await DB.put('media',use,new File([b],m.path.split('/').pop(),{type:m.type||b.type||''}));remap[ref]=use;}
     r.items=r.items.map(m=>{const ref=m.ref||m.id,o=Object.assign({},m);if(remap[ref])o.ref=remap[ref];else o.ref=ref;return o;});
-    const pics={};for(const w of ['bg','ov']){const m=(j.pics||{})[w],meta=(r.pics||{})[w];if(!m||!meta)continue;const b=z.get(m.path);if(!b)continue;const ref='pic:'+newId();
-      await DB.put('media',ref,new File([b],meta.name||'picture',{type:m.type||''}));pics[w]={name:meta.name,ref};}
+    const pics={};for(const w of ['bg','ov','trk']){const m=(j.pics||{})[w],meta=(r.pics||{})[w];if(!m||!meta)continue;const b=z.get(m.path);if(!b)continue;const ref=(w==='trk'?'trk:':'pic:')+newId();
+      await DB.put('media',ref,new File([b],meta.name||'picture',{type:m.type||''}));pics[w]=Object.assign({name:meta.name,ref},w==='trk'?{kind:'audio'}:{});}
     for(const f of j.fonts||[]){if(FONTS[f.id])continue;const b=z.get(f.path);if(b)try{await addFont(new File([b],f.name,{type:f.type||''}),f.id);}catch(e){}}
     const list=await allProjects(),taken=new Set(list.map(x=>x.name));let name=r.name||file.name.replace(/\.(segue|zip)$/i,'');if(taken.has(name)){let k=2;while(taken.has(`${name} ${k}`))k++;name=`${name} ${k}`;}
     const rec=Object.assign({},r,{id:newPid(),name,pics,created:r.created||Date.now(),updated:Date.now()});await DB.put('projects',rec.id,rec);paintFonts();
     projReady=false;await saveProject(true);try{await loadProject(rec);}finally{projReady=true;}await saveProject(true);closeProjPop();toast(`Opened ${name}`);}
   catch(e){toast(`${file.name} isn’t a Segue project file`);}}
 $('#projfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProjectFile(f);};
+/* ---------------- 1.5 – the beat (Slides) ----------------
+   Steve, 1 Dec: "a whole top level parameter option … which then groups the images or motion pieces into 'beats'".
+   Beat is a card with its own switch, like Captions. On, every slide's time is a number of beats (engine: beatSlots), so
+   nothing lands off the grid; the Media list groups itself into runs of stills between clips – what you see is what plays –
+   and a run's head says which bars it takes and can make it 8 or 16 stills by moving the clip after it. Off, nothing
+   changes: the times are seconds, as before. A track (sound.js) sets the tempo and plays along. */
+let TRK=null,WAVE=null;   /* the track (sound.js): {name, ref, buf (AudioBuffer), an (the envelope), fit ({bpm, beat, bar, conf}), peaks, busy}; its strip */
+Object.assign(TIPS,{
+  beat:'Time everything to a beat – a track’s, or a tempo you set. Each slide lands on a beat.',
+  bpm:'Beats a minute. Type it, tap it – or add a track and it’s read from that.',
+  bStill:'How long each still stays, in beats. A bar is four beats.',
+  bClip:'How long each clip stays – a bar or more, or its own length to the nearest beat. Open a piece in Media to give it its own.',
+  bFill:'When a run of stills between clips doesn’t fill whole bars, its last still stays until the bar line – so the next piece starts on a bar.',
+  trNudge:'Moves every beat a few thousandths of a second earlier or later – if the cuts feel a touch ahead of the music, or behind it.',
+  trVol:'How loud the track is – in the preview and in the MP4',
+  trFade:'The track fades out over the last bar of the reel – off, it stops dead at the end (or, as a loop, goes straight round)',
+  trOut:'Include the track in the MP4 – or leave the MP4 silent, cut to the music, and add the music where you post it. Instagram mutes reels carrying music it hasn’t cleared.'});
+const beatOnNow=()=>E.beatOn(S);
+const fmtBeats=b=>{b=+b;if(b===.25)return '¼ beat';if(b===.5)return '½ beat';if(b===1)return '1 beat';if(b>=4&&b%4===0)return b===4?'1 bar':`${b/4} bars`;return `${+b.toFixed(2)} beats`;};
+const fmtSecs=v=>`${(+v).toFixed(2)} s`;
+const STILLS=[[2,'2 beats'],[1,'1 beat'],[.5,'½ beat'],[.25,'¼ beat']],CLIPS=[[4,'1 bar'],[8,'2 bars'],[16,'4 bars'],[0,'Its own']];
+/* the bases (slides) in the list, and which item each is – layers ride with the slide before them */
+function basesNow(){const b=[],at=[];items.forEach((it,i)=>{if(!isLayer(it,i)){b.push(it);at.push(i);}});return{b,at};}
+/* the frame rates where a still is a whole number of frames */
+const FPS=[24,25,30,60];
+function framesFit(){const st=(+S.bStill||.5)*E.beatSec(S),f=+S.fps||30,n=st*f,whole=x=>Math.abs(x-Math.round(x))<.02;
+  return{st,f,n,ok:whole(n),fits:FPS.filter(r=>whole(st*r))};}
+/* ---- order, undoable (1.5): a run's size and Sort by colour move pieces about as one step ---- */
+function orderOf(){return items.map(it=>it.id);}
+function putOrder(ids){const by=new Map(items.map(it=>[it.id,it])),next=ids.map(id=>by.get(id)).filter(Boolean);for(const it of items)if(!next.includes(it))next.push(it);items.splice(0,items.length,...next);saveItems();mediaChanged();}
+function reorder(ids,label){const was=orderOf();if(was.join()===ids.join()){toast(label+' – already in that order');return false;}putOrder(ids);
+  pushUndo({label,fn:w=>putOrder(w?ids:was)});toastUndo(label);return true;}
+/* units: a slide and its layers move together */
+function unitsOf(){const u=[];items.forEach((it,i)=>{if(isLayer(it,i)&&u.length)u[u.length-1].push(it.id);else u.push([it.id]);});return u;}
+/* a run of n stills: the clip after the run moves down (taking stills from the run after it) or up (giving its last stills away) */
+function setRunSize(r,n){const U=unitsOf(),byId=new Map(items.map(it=>[it.id,it])),isClip=u=>byId.get(u[0]).kind==='video';
+  const a=r.a,b=r.b;if(!U[b]||!isClip(U[b]))return;const c=b-a;if(n===c)return;
+  let next=U.slice();
+  if(n>c){let take=n-c;const after=[];let j=b+1;while(take>0&&j<next.length&&!isClip(next[j])){after.push(j);take--;j++;}
+    if(!after.length){toast('No stills after the clip to add to this run');return;}
+    const moved=after.map(k=>next[k]);next=next.filter((_,k)=>!after.includes(k));next.splice(b,0,...moved);}
+  else{const give=next.slice(a+n,b);next.splice(a+n,c-n);const at=next.indexOf(U[b]);next.splice(at+1,0,...give);}
+  reorder(next.flat(),`Run of ${n}`);}
+/* ---- the Beat card ---- */
+const trkInput=el('input');trkInput.type='file';trkInput.id='trkfile';trkInput.accept='audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff';trkInput.hidden=true;document.body.append(trkInput);
+trkInput.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addTrack(f);};
+{const b=card('beat','Beat',isK('one'));headSwitch(b,'beat','Beat');
+  /* the track: a row like the background's – a file, or none (set the tempo yourself) */
+  {const row=el('div','img-row trk-row'),th=el('span','mthumb trk-ico'),nm=el('div','slot-name'),add=el('button','pill small'),rm=el('button','pill small icon');
+    add.type=rm.type='button';th.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
+    rm.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';rm.dataset.tip='Remove the track';rm.setAttribute('aria-label','Remove the track');
+    add.onclick=()=>trkInput.click();rm.onclick=()=>removeTrack();row.append(th,nm,add,rm);
+    const c=addCustom(b,null,row);let had;
+    c.update=()=>{const k=TRK?(TRK.name+(TRK.busy?'…':'')):null;if(k===had)return;had=k;nm.textContent=TRK?TRK.name:'No track – set the tempo below';nm.classList.toggle('muted',!TRK);
+      add.textContent=TRK?'Replace':'+ Add a track';add.setAttribute('aria-label',TRK?'Replace the track':'Add a track');rm.hidden=!TRK;};}
+  waveRow(b);
+  /* what was read from the track, and how sure */
+  {const p=el('p','hint');const c=addCustom(b,()=>!!TRK,p);c.update=()=>{if(!TRK)return;if(TRK.busy){p.textContent='Reading the beat…';return;}
+      if(!TRK.fit){p.textContent='Couldn’t read a beat from this track – set the tempo yourself, or tap it.';return;}
+      const f=TRK.fit,sure=f.conf>=.5?'a steady beat':f.conf>=.3?'fairly sure':'not sure – check it, or tap it';
+      p.textContent=`Read from the track: ${+f.bpm.toFixed(2)} bpm · ${sure}.`+(Math.abs(+S.bpm-f.bpm)>.005?` Tempo is set to ${+(+S.bpm).toFixed(2)}.`:'');};}
+  build(b,[{t:'range',k:'bpm',label:'Tempo',min:40,max:240,step:.01,fmt:v=>`${+(+v).toFixed(2)} bpm`}]);
+  tempoChips(b);
+  build(b,[{t:'seg',k:'bStill',label:'Each still',opts:STILLS},{t:'seg',k:'bClip',label:'Each clip',opts:CLIPS},{t:'toggle',k:'bFill',label:'Fill to the bar'}]);
+  /* the still in seconds and frames – and a frame rate that fits it exactly, if this one doesn't */
+  {const p=el('p','hint'),use=el('button','pill small');use.type='button';const wrap=el('div','beat-fit');wrap.append(p,use);
+    const c=addCustom(b,null,wrap);c.update=()=>{const F=framesFit(),bar=4*E.beatSec(S);
+      let t=`A still is ${fmtSecs(F.st)}, a bar ${fmtSecs(bar)}.`;
+      /* a track's tempo is the track's: each cut lands on the frame nearest its beat, and that's all there is to say. Without
+         one, a tempo that gives whole frames keeps every still the same length – worth a word, and a press to fix */
+      if(F.ok)t+=` At ${F.f} fps that’s ${Math.round(F.n)} frames a still, exactly.`;
+      else if(TRK)t+=` At ${F.f} fps each cut lands on the frame nearest its beat – never more than ${Math.round(500/F.f)} ms out.`;
+      else t+=` At ${F.f} fps a still is ${+F.n.toFixed(2)} frames, so they alternate ${Math.floor(F.n)} and ${Math.ceil(F.n)}.`+(F.fits.length?` ${F.fits.join(' or ')} fps fits exactly.`:'');
+      p.textContent=t;const r=!F.ok&&!TRK&&F.fits.length?(F.fits.includes(25)?25:F.fits.includes(30)?30:F.fits[0]):null;use.hidden=!r;if(r){use.textContent=`Use ${r} fps`;use.onclick=()=>set('fps',r);}};}
+  const lu=fold(b,'lineup','Line up with the track',()=>!!TRK,true,s=>[+s.trNudge?`${+s.trNudge>0?'+':''}${+s.trNudge} ms`:'',(+s.trShift||0)%4?`bar ${(+s.trShift%4+4)%4} later`:''].filter(Boolean).join(' · ')||'As read');
+  build(lu,[{t:'range',k:'trNudge',label:'Nudge the beat',min:-250,max:250,step:1,unit:' ms'}]);
+  {const row=el('div','ctl btn-row'),lab=el('span','chip-lab','Bar starts'),e=el('button','pill small','A beat earlier'),l=el('button','pill small','A beat later');e.type=l.type='button';
+    e.onclick=()=>set('trShift',((+S.trShift||0)+3)%4);l.onclick=()=>set('trShift',((+S.trShift||0)+1)%4);row.append(lab,e,l);addCustom(lu,null,row);
+    addHint(lu,'If the cuts land on the wrong beat of the bar – on the snare rather than the kick, say – move the bar a beat at a time.',null);}
+  const so=fold(b,'sound','Sound',()=>!!TRK,false,s=>[`${Math.round(+s.trVol)}%`,s.trFade?'fades out':'',s.trOut==='timing'?'not in the MP4':'in the MP4'].filter(Boolean).join(' · '));
+  build(so,[{t:'range',k:'trVol',label:'Volume',min:0,max:100,step:1,unit:'%'},{t:'toggle',k:'trFade',label:'Fade out'},
+    {t:'seg',k:'trOut',label:'In the MP4',opts:[['include','Include the track'],['timing','Timing only']]}]);
+  addHint(b,'Beat times Slides. Choose Slides in Layout to use it.',s=>!isK('one')(s));
+  SUMMARY.beat=()=>!S.beat?'Off':[`${+(+S.bpm).toFixed(2)} bpm`,`${fmtBeats(S.bStill)} a still`,TRK?TRK.name:''].filter(Boolean).join(' · ');}
+/* the cards in the order you work: Beat comes after Media (it groups the list) */
+for(const id of ['canvas','media','beat','layout','motion','captions','overlay']){const c=panel.querySelector(`:scope>section.card[data-id=${id}]`);if(c)panel.append(c);}
+/* tempo: tap it, double it, halve it – or back to what the track says */
+function tempoChips(parent){const row=el('div','ctl btn-row'),tap=el('button','pill small','Tap'),dbl=el('button','pill small','×2'),hlf=el('button','pill small','÷2'),back=el('button','pill small','From the track');
+  for(const x of [tap,dbl,hlf,back])x.type='button';tap.dataset.tip='Tap along with the music – four taps or more';dbl.dataset.tip='Twice as fast';hlf.dataset.tip='Half as fast';back.dataset.tip='The tempo read from the track';
+  let taps=[];tap.onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);if(taps.length>9)taps.shift();tap.textContent=taps.length<4?`Tap (${taps.length})`:'Tap';
+    if(taps.length>=4){const d=[];for(let i=1;i<taps.length;i++)d.push(taps[i]-taps[i-1]);d.sort((p,q)=>p-q);const m=d[d.length>>1];set('bpm',Math.round(60000/m*10)/10);}};
+  dbl.onclick=()=>set('bpm',Math.min(240,+S.bpm*2));hlf.onclick=()=>set('bpm',Math.max(40,+S.bpm/2));back.onclick=()=>{if(TRK&&TRK.fit)set('bpm',TRK.fit.bpm);};
+  row.append(tap,dbl,hlf,back);const c=addCustom(parent,null,row);c.update=()=>{back.hidden=!(TRK&&TRK.fit&&Math.abs(+S.bpm-TRK.fit.bpm)>.005);};}
+/* ---- the Media list, grouped (paintMedia asks) ---- */
+const RUNFOLD=new Set(LS.get('runFold')||[]);
+function beatListInfo(){if(!beatOnNow()||!items.length)return null;const {b,at}=basesNow();if(!b.length)return null;
+  const B=E.beatSlots(S,b),head=new Map(),hide=new Set(),note=new Map(),per=Math.max(1,Math.round(4/(+S.bStill||.5)));
+  b.forEach((it,k)=>{const n=B.beats[k];if(it.kind==='video')note.set(at[k],` · ${fmtBeats(n)}`);else if(+it.beats>0)note.set(at[k],` · ${fmtBeats(n)}`);});
+  for(const r of B.runs){const first=b[r.a],i0=at[r.a],i1=r.b<b.length?at[r.b]:items.length,shut=RUNFOLD.has(first.id);
+    const bar0=Math.floor(r.start/4)+1,bar1=Math.max(bar0,Math.ceil(r.end/4));
+    const h=el('div','run-head'+(shut?' shut':'')),t=el('button','run-tog'),ch=el('span','chev');ch.innerHTML=CHEV;t.type='button';t.setAttribute('aria-expanded',!shut);
+    t.append(ch,el('span','run-bars',bar1>bar0?`Bars ${bar0}–${bar1}`:`Bar ${bar0}`),el('span','run-n',`${r.n} still${r.n===1?'':'s'}`+(r.pad?` · last held ${fmtBeats(r.pad)}`:'')));
+    t.onclick=()=>{if(RUNFOLD.has(first.id))RUNFOLD.delete(first.id);else RUNFOLD.add(first.id);LS.set('runFold',[...RUNFOLD]);paintMedia();};h.append(t);
+    if(r.b<b.length&&b[r.b].kind==='video'){const g=el('div','run-size');g.setAttribute('role','group');g.setAttribute('aria-label','Stills in this run');
+      for(const n of [per,per*2]){const x=el('button','pill small',String(n));x.type='button';x.setAttribute('aria-pressed',r.n===n);x.dataset.tip=`${n} stills – the clip after moves to make it so`;x.onclick=()=>setRunSize(r,n);g.append(x);}h.append(g);}
+    head.set(i0,h);if(r.pad){const last=at[r.b-1];note.set(last,` · held to the bar`);}
+    if(shut)for(let i=i0;i<i1;i++)hide.add(i);}
+  return{head,hide,note};}
+/* ---- the play bar: bar lines, when the beat is on ---- */
+function beatTicks(P){if(!beatOnNow())return null;const bar=4*E.beatSec(S),at=[];for(let t=0;t<P.T-1e-6&&at.length<=80;t+=bar)at.push(t/P.T);return at.length>80?[]:at;}
+/* ---------------- 1.6 – a track ----------------
+   A song in the Beat card: decoded once by the browser, its beat read in a worker (beatread.js – the tempo, where the
+   beats fall, which starts a bar, and how sure), drawn as a strip you choose the reel's stretch on (snapped to a bar).
+   The preview keeps time by the sound – so they can't drift – and the MP4 can carry it (export.js). Kept with the project
+   like the background picture (IndexedDB `media`, `pic:trk`), and in the .segue file under sound/. */
+let AC=null;
+function audioCtx(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C();}catch(e){return null;}}return AC;}
+const isAudio=f=>/^audio\//.test(f.type||'')||/\.(mp3|m4a|aac|wav|aiff?|ogg|flac)$/i.test(f.name||'');
+async function decodeTrack(blob){const ac=audioCtx();if(!ac)throw new Error('no Web Audio');const ab=await blob.arrayBuffer();
+  return await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no);});}
+/* the beat is read off the page's thread – a worker made from beatread.js's own text; if workers aren't allowed, here */
+function readBeat(buf){const n=buf.length,ch=buf.numberOfChannels,mono=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=d[i]/ch;}
+  const sr=buf.sampleRate,src=($('#segue-beatread')||{}).textContent||'';
+  const here=()=>{const an=SegueBeat.analyse(mono,sr,900);return{an,fit:SegueBeat.fit(an,0,an.dur)};};
+  if(!src||!window.Worker||!window.Blob)return Promise.resolve(here());
+  return new Promise(ok=>{let w=null;try{const url=URL.createObjectURL(new Blob([src+'\nonmessage=e=>{const an=SegueBeat.analyse(e.data.x,e.data.sr,900);postMessage({an,fit:SegueBeat.fit(an,0,an.dur)});};'],{type:'text/javascript'}));
+      w=new Worker(url);URL.revokeObjectURL(url);}catch(e){ok(here());return;}
+    w.onmessage=e=>{w.terminate();ok(e.data);};w.onerror=()=>{w.terminate();ok(here());};w.postMessage({x:mono,sr},[mono.buffer]);});}
+function peaksOf(buf,n){const d0=buf.getChannelData(0),d1=buf.numberOfChannels>1?buf.getChannelData(1):d0,L=buf.length,p=new Float32Array(n);
+  for(let i=0;i<n;i++){const a=Math.floor(i*L/n),b=Math.floor((i+1)*L/n),st=Math.max(1,Math.floor((b-a)/256));let m=0;for(let j=a;j<b;j+=st){const v=Math.abs(d0[j])+Math.abs(d1[j]);if(v>m)m=v;}p[i]=m/2;}return p;}
+async function trackFrom(blob,name,ref){const t={name,ref,busy:true,buf:null,an:null,fit:null,peaks:null};t.buf=await decodeTrack(blob);t.peaks=peaksOf(t.buf,1200);return t;}
+/* a new track: read its beat, set the tempo from it and start the reel on its first bar (one Undo puts it all back) */
+async function addTrack(file,quiet){if(!isAudio(file)){toast(`${file.name} isn’t a sound file Segue can read – try MP3, M4A or WAV`);return;}
+  toast(`Reading ${file.name}…`,true);let t;
+  try{t=await trackFrom(file,file.name,'trk:'+newId());}catch(e){toast(`This browser can’t play ${file.name} – try an MP3 or WAV`);return;}
+  const was=TRK,wasMeta=LS.get('pic:trk');
+  TRK=t;try{await DB.put('media',t.ref,file);}catch(e){}LS.set('pic:trk',{name:t.name,ref:t.ref,kind:'audio'});srcSig='';refreshAll();
+  const r=await readBeat(t.buf);if(TRK!==t)return;t.an=r.an;t.fit=r.fit&&r.fit.bpm?r.fit:null;t.busy=false;
+  const ch={bpm:t.fit?t.fit.bpm:S.bpm,trShift:0,trNudge:0,trStartBar:0,beat:true};
+  const extra=w=>{if(w){TRK=t;LS.set('pic:trk',{name:t.name,ref:t.ref,kind:'audio'});}else{TRK=was;LS.set('pic:trk',wasMeta);}srcSig='';projTouch();refreshAll();};
+  const g=group(`Track – ${t.name}`,()=>{for(const k in ch)set(k,ch[k],true);});if(Object.keys(g.ch).length)g.extra=extra;else pushUndo({label:`Track – ${t.name}`,extra});
+  projTouch();refreshAll();dirty=true;if(!quiet)toast(t.fit?`${t.name} – ${+t.fit.bpm.toFixed(2)} bpm`:`${t.name} added – set the tempo yourself`);}
+function removeTrack(){if(!TRK)return;const was=TRK,meta=LS.get('pic:trk');TRK=null;LS.set('pic:trk',null);stopSrc();srcSig='';projTouch();refreshAll();dirty=true;
+  pushUndo({label:'Track removed',fn:w=>{TRK=w?null:was;LS.set('pic:trk',w?null:meta);srcSig='';projTouch();refreshAll();}});toastUndo('Track removed');}
+async function restoreTrack(){const m=LS.get('pic:trk');TRK=null;if(!m||!m.ref){refreshAll();return;}
+  try{const b=await DB.get('media',m.ref);if(!b)return;const t=await trackFrom(b,m.name,m.ref);TRK=t;refreshAll();const r=await readBeat(t.buf);if(TRK!==t)return;t.an=r.an;t.fit=r.fit&&r.fit.bpm?r.fit:null;t.busy=false;}
+  catch(e){}refreshAll();dirty=true;}
+/* where the bars fall in the track: as read, nudged, the bar moved a beat or more; the reel starts on bar trStartBar */
+function trackGrid(s){s=s||S;const sec=E.beatSec(s),bar=4*sec,f=TRK&&TRK.fit;let b0=(f?f.bar:0)+(+s.trNudge||0)/1000+((+s.trShift||0)%4)*sec;
+  if(b0>=bar)b0-=Math.floor(b0/bar)*bar;return{sec,bar,b0,at:k=>b0+k*bar,last:TRK&&TRK.buf?Math.max(0,Math.floor((TRK.buf.duration-b0)/bar)-1):0};}
+function trackStart(s){s=s||S;const g=trackGrid(s);return g.at(clamp(Math.round(+s.trStartBar||0),0,g.last));}
+const soundOn=()=>!!(TRK&&TRK.buf&&S.beat&&isK('one')(S));
+/* ---- the strip: the whole track, its bars, the reel's stretch – drag or click to move the stretch ---- */
+function waveRow(parent){const box=el('div','wave'),cvW=el('canvas'),lab=el('div','wave-lab');box.append(cvW,lab);const c=addCustom(parent,()=>!!TRK,box);
+  cvW.setAttribute('role','slider');cvW.tabIndex=0;cvW.setAttribute('aria-label','Where the reel starts in the track');
+  const draw=()=>{if(!TRK||!TRK.buf)return;const w=Math.max(10,box.clientWidth),h=48,d=devicePixelRatio||1;if(cvW.width!==Math.round(w*d)){cvW.width=Math.round(w*d);cvW.height=h*d;cvW.style.height=h+'px';}
+    const x=cvW.getContext('2d'),D=TRK.buf.duration,P=planNow(),g=trackGrid(),st=trackStart(),T=P.T,cs=getComputedStyle(box);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+    const ink=cs.getPropertyValue('--ink').trim()||'#111',mute=cs.getPropertyValue('--muted').trim()||'#888',acc=cs.getPropertyValue('--accent').trim()||'#EA2631';
+    const X=t=>t/D*w;x.fillStyle=acc;x.globalAlpha=.14;x.fillRect(X(st),0,Math.max(2,X(T)),h);x.globalAlpha=1;
+    const pk=TRK.peaks,n=pk.length;x.fillStyle=mute;for(let i=0;i<w;i++){const v=pk[Math.min(n-1,Math.floor(i/w*n))]*h*.9;x.fillRect(i,(h-v)/2,1,Math.max(1,v));}
+    const step=g.bar/D*w<5?Math.ceil(5/(g.bar/D*w)):1;x.fillStyle=ink;x.globalAlpha=.25;for(let k=0;g.at(k)<D;k+=step){const px=Math.round(X(g.at(k)));x.fillRect(px,0,1,4);x.fillRect(px,h-4,1,4);}x.globalAlpha=1;
+    x.strokeStyle=acc;x.lineWidth=1.5;x.strokeRect(X(st)+.75,.75,Math.max(2,X(T))-1.5,h-1.5);
+    const ph=X(st+((clock%T)+T)%T);x.fillStyle=ink;x.fillRect(Math.round(ph),0,1.5,h);
+    const k=clamp(Math.round(+S.trStartBar||0),0,g.last),mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+    lab.textContent=`Starts on bar ${k+1} · ${mm(st)}`+(st+T>D?' – the track ends before the reel does':'');};
+  const barAt=e=>{const r=cvW.getBoundingClientRect(),g=trackGrid(),t=clamp((e.clientX-r.left)/r.width,0,1)*TRK.buf.duration;return clamp(Math.round((t-g.b0)/g.bar),0,g.last);};
+  let drag=null;cvW.onpointerdown=e=>{if(!TRK||!TRK.buf)return;e.preventDefault();cvW.setPointerCapture(e.pointerId);const k=barAt(e),k0=Math.round(+S.trStartBar||0),g=trackGrid(),st=trackStart(),T=planNow().T,r=cvW.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*TRK.buf.duration;
+    /* inside the stretch: drag it; outside: it starts at the bar clicked */
+    drag=t>=st&&t<=st+T?{from:k,k0}:{from:k,k0:k};gesture++;if(drag.k0!==k0)set('trStartBar',drag.k0);};
+  cvW.onpointermove=e=>{if(!drag)return;const k=barAt(e),v=clamp(drag.k0+(k-drag.from),0,trackGrid().last);if(v!==+S.trStartBar)set('trStartBar',v,true);c.update(true);};
+  cvW.onpointerup=cvW.onpointercancel=()=>{if(drag){drag=null;refreshAll();}};
+  cvW.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();set('trStartBar',clamp(Math.round(+S.trStartBar||0)+d*(e.shiftKey?4:1),0,trackGrid().last));};
+  c.update=()=>{if(TRK)requestAnimationFrame(draw);};c.paint=draw;WAVE=c;return c;}
+/* ---- the preview plays the track in time: the sound is the clock ---- */
+let SRC=null,GAIN=null,srcSig='',acT0=0,clk0=0,lastPh=0,srcLoop=false;
+function stopSrc(){if(SRC){try{SRC.stop();}catch(e){}try{SRC.disconnect();}catch(e){}}SRC=null;GAIN=null;}
+function soundWake(){if(soundOn()){const ac=audioCtx();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});}}
+function startSrc(st,T){const ac=audioCtx();if(!ac||ac.state!=='running')return false;stopSrc();const D=TRK.buf.duration;
+  SRC=ac.createBufferSource();SRC.buffer=TRK.buf;srcLoop=st+T<=D;if(srcLoop){SRC.loop=true;SRC.loopStart=st;SRC.loopEnd=st+T;}
+  GAIN=ac.createGain();GAIN.gain.value=gainAt(((clock%T)+T)%T,T);SRC.connect(GAIN).connect(ac.destination);
+  const ph=((clock%T)+T)%T,at=ac.currentTime+.03;SRC.start(at,st+ph);acT0=at;clk0=clock;lastPh=ph;return true;}
+const gainAt=(ph,T,s)=>{s=s||S;const v=clamp(+s.trVol,0,100)/100,bar=4*E.beatSec(s);if(!s.trFade||T<=bar*1.5)return v;return ph>T-bar?v*clamp((T-ph)/bar,0,1):v;};
+function soundClock(c,dt){if(!SRC||!AC||AC.state!=='running')return c+dt/1000;const lat=(AC.outputLatency||0)+(AC.baseLatency||0);return Math.max(clk0,clk0+(AC.currentTime-lat-acT0));}
+function syncSound(){const want=playing&&!busy&&soundOn();let T=0,st=0;if(want){T=planNow().T;st=trackStart();}
+  const sig=want?[T.toFixed(4),st.toFixed(4),TRK.ref].join('|'):'';
+  if(sig!==srcSig){stopSrc();srcSig=sig;if(want&&!startSrc(st,T))srcSig='';}
+  if(want&&SRC&&AC){const ph=((clock%T)+T)%T;
+    if(!srcLoop&&ph<lastPh-T/2){srcSig='';}   /* the track ends before the reel: start it again as the reel goes round */
+    lastPh=ph;GAIN.gain.setTargetAtTime(gainAt(ph,T),AC.currentTime,.015);}
+  if(WAVE&&TRK&&playing&&!WAVE.w.hidden)WAVE.paint();}
+/* ---- the export's sound: the reel's stretch of the track, at the volume and fade set, round as many loops ---- */
+function soundForExport(T,loops,s){s=s||S;if(!TRK||!TRK.buf||!s.beat||s.trOut==='timing'||(s.layout||'one')!=='one')return null;
+  const b=TRK.buf,sr=b.sampleRate,st=trackStart(s),n=Math.max(1,Math.round(T*loops*sr)),L=Math.round(T*sr),ch=[];
+  for(let c=0;c<2;c++){const src=b.getChannelData(Math.min(c,b.numberOfChannels-1)),out=new Float32Array(n);
+    for(let i=0;i<n;i++){const ph=i%L,j=Math.round(st*sr)+ph;out[i]=j<src.length?src[j]*gainAt(ph/sr,T,s):0;}ch.push(out);}
+  return{sampleRate:sr,ch};}
+/* ---------------- 1.7 – colour ----------------
+   Every piece's colour is read once, as it's added, from a small copy (48 px): its overall colour (the average look), its
+   main colour – the strongest colour that covers about a tenth of it or more (Steve, 1 Dec: an orange logo on white is
+   orange) – and how light it is. A clip is read from six frames between its In and Out, in the background. Kept with the
+   piece (`col`), so it's never read twice. Sort by colour is then a one-off reorder (one Undo), never a mode: Smooth (the
+   fewest jumps – each piece as near as can be to the one before), Rainbow (round the wheel, the greys after, light to
+   dark) or Light to dark. With the beat on it sorts within each run and leaves the clips where they are. Colours are
+   compared in OKLab, where equal distances look equally different. */
+const lin8=new Float32Array(256).map((_,i)=>{const v=i/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);});
+function okl(r,g,b){r=lin8[r];g=lin8[g];b=lin8[b];const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return[.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s];}
+const toneCv=document.createElement('canvas'),toneX=toneCv.getContext('2d',{willReadFrequently:true});
+const toneAcc=()=>({n:0,o:[0,0,0],bins:Array.from({length:12},()=>({w:0,n:0,s:[0,0,0]}))});
+function toneAdd(A,src,w,h){const k=Math.min(1,48/Math.max(w,h)),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));toneCv.width=cw;toneCv.height=ch;
+  toneX.clearRect(0,0,cw,ch);toneX.drawImage(src,0,0,cw,ch);const d=toneX.getImageData(0,0,cw,ch).data;
+  for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const q=okl(d[i],d[i+1],d[i+2]),C=Math.hypot(q[1],q[2]);A.n++;A.o[0]+=q[0];A.o[1]+=q[1];A.o[2]+=q[2];
+    if(C>.05){const h=(Math.atan2(q[2],q[1])/(2*Math.PI)+1)%1,b=A.bins[Math.floor(h*12)%12];b.w+=C*C;b.n++;b.s[0]+=q[0];b.s[1]+=q[1];b.s[2]+=q[2];}}}
+const r3=v=>Math.round(v*1000)/1000;
+function toneDone(A){if(!A.n)return null;const o=A.o.map(v=>r3(v/A.n));let best=-1,bi=0;
+  for(let i=0;i<12;i++){const w=A.bins[(i+11)%12].w*.5+A.bins[i].w+A.bins[(i+1)%12].w*.5;if(w>best){best=w;bi=i;}}
+  const near=[(bi+11)%12,bi,(bi+1)%12].map(i=>A.bins[i]),n=near.reduce((p,b)=>p+b.n,0),share=n/A.n;
+  const m=share>=.1?[0,1,2].map(j=>r3(near.reduce((p,b)=>p+b.s[j],0)/n)):null;return{o,m,s:r3(share)};}
+function toneNow(it){if(it.kind==='video'||it.col)return;try{const A=toneAcc();toneAdd(A,it.src||it.full,it.w,it.h);it.col=toneDone(A);}catch(e){}}
+/* clips: six frames each, one clip at a time, in the background */
+const toneQ=[];let toneBusy=false;
+function toneLater(it){if(it.kind!=='video'||it.col||toneQ.includes(it))return;toneQ.push(it);if(!toneBusy)setTimeout(toneNext,400);}
+async function toneNext(){const it=toneQ.shift();if(!it){toneBusy=false;paintToneNote();return;}toneBusy=true;
+  if(items.includes(it)&&!it.col&&it.el&&it.el.src){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=it.el.src;
+    try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(no,8000);});
+      const st=+it.start||0,en=+it.end>st+.05?+it.end:(v.duration||it.dur||1),A=toneAcc();
+      for(let k=0;k<6;k++){v.currentTime=st+(en-st)*(k+.5)/6;await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,3000);});toneAdd(A,v,v.videoWidth||it.w,v.videoHeight||it.h);}
+      it.col=toneDone(A);saveItems();}catch(e){}
+    try{v.removeAttribute('src');v.load();}catch(e){}}
+  paintToneNote();setTimeout(toneNext,60);}
+const keyOf=it=>it.col?(it.col.m||it.col.o):null;
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+const hueOf=c=>((Math.atan2(c[2],c[1])*180/Math.PI-15)%360+360)%360;   /* from red round to pink */
+function sortUnits(U,order,byId){const base=u=>byId.get(u[0]),k=u=>keyOf(base(u));
+  if(order==='light')return U.slice().sort((p,q)=>base(q).col.o[0]-base(p).col.o[0]);
+  if(order==='rainbow'){const col=U.filter(u=>base(u).col.m),grey=U.filter(u=>!base(u).col.m);
+    return col.sort((p,q)=>hueOf(k(p))-hueOf(k(q))).concat(grey.sort((p,q)=>base(q).col.o[0]-base(p).col.o[0]));}
+  /* smooth: from one end (the piece furthest from the rest's middle), always on to the nearest; then untangle (2-opt) */
+  const n=U.length;if(n<3)return U.slice();const mid=[0,1,2].map(j=>U.reduce((p,u)=>p+k(u)[j],0)/n);
+  let start=0,far=-1;U.forEach((u,i)=>{const d=dist(k(u),mid);if(d>far){far=d;start=i;}});
+  const left=new Set(U.map((_,i)=>i)),path=[start];left.delete(start);
+  while(left.size){const last=k(U[path[path.length-1]]);let bi=-1,bd=Infinity;for(const i of left){const d=dist(last,k(U[i]));if(d<bd){bd=d;bi=i;}}path.push(bi);left.delete(bi);}
+  const P=path.map(i=>k(U[i]));for(let pass=0;pass<4;pass++){let better=false;
+    for(let i=0;i<n-2;i++)for(let j=i+2;j<n;j++){const a=P[i],b=P[i+1],c=P[j],d=j+1<n?P[j+1]:null;const now=dist(a,b)+(d?dist(c,d):0),then=dist(a,c)+(d?dist(b,d):0);
+      if(then<now-1e-9){P.splice(i+1,j-i,...P.slice(i+1,j+1).reverse());path.splice(i+1,j-i,...path.slice(i+1,j+1).reverse());better=true;}}if(!better)break;}
+  return path.map(i=>U[i]);}
+function sortByColour(order){const U=unitsOf(),byId=new Map(items.map(it=>[it.id,it])),waiting=U.filter(u=>!byId.get(u[0]).col).length;
+  if(waiting){toast(`Still reading the colour of ${waiting} piece${waiting>1?'s':''} – a moment`);U.forEach(u=>{const it=byId.get(u[0]);toneNow(it);toneLater(it);});return;}
+  let out=[];const label=`Sorted by colour – ${({smooth:'smooth',rainbow:'rainbow',light:'light to dark'})[order]}`;
+  if(beatOnNow()){/* within each run of stills; clips stay where they are */let run=[];const flush=()=>{if(run.length)out.push(...sortUnits(run,order,byId));run=[];};
+    for(const u of U){if(byId.get(u[0]).kind==='video'){flush();out.push(u);}else run.push(u);}flush();}
+  else out=sortUnits(U,order,byId);
+  reorder(out.flat(),label);}
+/* the row, in Media */
+let toneNote=null;
+const toneWaiting=()=>items.filter(it=>it.kind==='video'&&!it.col).length;
+function paintToneNote(){if(!toneNote)return;const n=toneWaiting();toneNote.textContent=n?`Reading the colour of ${n} clip${n>1?'s':''}…`:'';refreshVis();}
+{const body=panel.querySelector('section.card[data-id=media] .card-body');if(body){
+  build(body,[{t:'seg',label:'Sort by colour',opts:[['smooth','Smooth','Each piece as near in colour as can be to the one before – the fewest jumps'],['rainbow','Rainbow','Round the colour wheel, then the greys, light to dark'],['light','Light to dark']],
+    val:()=>null,pick:v=>sortByColour(v),show:()=>items.length>2,tip:'Puts the pieces in order by their colour – once; move them by hand after if you like. With the beat on, it sorts within each run of stills and leaves the clips where they are. One Undo puts it back.'}]);
+  toneNote=el('p','hint');addCustom(body,()=>items.length>2&&toneWaiting()>0,toneNote);}}
 /* Segue – exports. Every frame is drawn at full size at its exact moment: each video is
    seeked to the frame the loop wants before the frame is drawn, so the file is the loop,
    frame for frame, however fast or slow the computer is. */
@@ -6296,7 +6709,8 @@ async function eachFrame(W,H,fps,n,fn,progress,len,k){
   for(const it of (XI||items))if(it.el)it.el.pause();
   /* hand the page back at least every 50 ms, so the progress shows and Stop is heard (a full-size GIF frame takes most of a second) */
   let breath=performance.now();
-  for(let i=0;i<n;i++){if(stopFlag)throw new Error('stopped');await frameAt(c,x,W,H,i*step,k);await fn(c,x,i);if(progress)progress((i+1)/n);
+  /* a frame's moment to the nanosecond (1.5): 12 × (3.2 ÷ 96) is 0.39999…, which on the beat is the slide before the cut */
+  for(let i=0;i<n;i++){if(stopFlag)throw new Error('stopped');await frameAt(c,x,W,H,Math.round(i*step*1e9)/1e9,k);await fn(c,x,i);if(progress)progress((i+1)/n);
     if(performance.now()-breath>50){await new Promise(r=>setTimeout(r,0));breath=performance.now();}}}
 /* ---------------- MP4 ---------------- */
 /* Colour (as Tempo 0.9.2): Segue turns each frame into video colours itself – BT.709, video
@@ -6467,7 +6881,9 @@ async function makeMP4(progress){
   const cfg=pick.cfg,codec=cfg.codec,kind=codec.startsWith('vp09')?'vp9':'avc';encUsed=pick;
   if(kind==='vp9')toast('This browser has no H.264, so the MP4 uses VP9 – it plays in browsers but not QuickTime. Chrome or Safari on a Mac makes H.264.');
   else if(pick.honours===false)toast(isSafari?'Safari’s encoder keeps its own quality, so Quality makes no difference here – Chrome makes crisper MP4s on this Mac.':'This browser’s encoder doesn’t follow the Quality setting – the file may come out softer than asked.');
-  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:W,height:H,frameRate:fps},fastStart:'in-memory'});
+  /* 1.6 – the track, if there is one and it's to go in: AAC at 48 kHz, written alongside the picture */
+  let snd=null;try{snd=await soundPrep(P.T,loops);}catch(e){snd=null;}
+  const muxer=new Mp4Muxer.Muxer(Object.assign({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:W,height:H,frameRate:fps},fastStart:'in-memory'},snd?{audio:{codec:snd.mux,numberOfChannels:2,sampleRate:snd.sr}}:{}));
   let err=null;const enc=new VideoEncoder({output:(chunk,meta)=>{try{
       if(meta&&meta.decoderConfig){meta.decoderConfig.colorSpace=Object.assign({},MP4_COLOUR);if(kind==='avc'&&meta.decoderConfig.description){const f=avcCVideoRange(meta.decoderConfig.description);if(f)meta.decoderConfig.description=f;}}
       if(kind==='avc'){const d=new Uint8Array(chunk.byteLength);chunk.copyTo(d);const f=chunkVideoRange(d);if(f){muxer.addVideoChunkRaw(f,chunk.type,chunk.timestamp,chunk.duration,meta);return;}}
@@ -6477,7 +6893,23 @@ async function makeMP4(progress){
   await eachFrame(W/k,H/k,fps,n,async(c,x,i)=>{if(err)throw err;const d=x.getImageData(0,0,W,H).data;toI420(d,W,H,Y,U,V);if(XS.xChroma!==false)sharpChroma(d,W,H,Y,U,V);buf.set(Y,0);buf.set(U,W*H);buf.set(V,W*H+U.length);
     const f=new VideoFrame(buf,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),colorSpace:MP4_COLOUR});enc.encode(f,{keyFrame:i%fps===0});f.close();
     stall=0;while(enc.encodeQueueSize>4){await new Promise(r=>setTimeout(r,2));if((stall+=2)>15000)throw new Error('the video encoder stopped responding');}},progress,P.T*loops,k);
-  await enc.flush();enc.close();if(err)throw err;muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});}
+  await enc.flush();enc.close();if(err)throw err;
+  if(snd)await soundEncode(snd,muxer);
+  muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});}
+/* the reel's stretch of the track at 48 kHz (resampled by the browser if it isn't), and an encoder that takes it */
+async function soundPrep(T,loops){const d=soundForExport(T,loops,XS);if(!d)return null;
+  const want=XS.xAudio==='opus'?[['opus','opus']]:[['mp4a.40.2','aac']];let cfg=null;
+  if(window.AudioEncoder)for(const [codec,mux] of want){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:192000};try{const r=await AudioEncoder.isConfigSupported(c);if(r&&r.supported){cfg={c,mux};break;}}catch(e){}}
+  if(!cfg){toast('This browser can’t write sound into an MP4 – Chrome, or Safari 26 and later, can. This one comes out silent.');return null;}
+  let ch=d.ch;if(d.sampleRate!==48000){const n=ch[0].length,m=Math.ceil(n*48000/d.sampleRate),off=new OfflineAudioContext(2,m,48000),b=off.createBuffer(2,n,d.sampleRate);
+    b.copyToChannel(ch[0],0);b.copyToChannel(ch[1],1);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();const r=await off.startRendering();ch=[r.getChannelData(0),r.getChannelData(1)];}
+  return{ch,sr:48000,cfg:cfg.c,mux:cfg.mux};}
+async function soundEncode(snd,muxer){let aerr=null;const enc=new AudioEncoder({output:(chunk,meta)=>{try{muxer.addAudioChunk(chunk,meta);}catch(e){aerr=e;}},error:e=>{aerr=e;}});
+  enc.configure(snd.cfg);const n=snd.ch[0].length,F=4096;
+  for(let i=0;i<n;i+=F){if(aerr)throw aerr;const m=Math.min(F,n-i),data=new Float32Array(m*2);data.set(snd.ch[0].subarray(i,i+m),0);data.set(snd.ch[1].subarray(i,i+m),m);
+    const ad=new AudioData({format:'f32-planar',sampleRate:snd.sr,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i*1e6/snd.sr),data});enc.encode(ad);ad.close();
+    while(enc.encodeQueueSize>16)await new Promise(r=>setTimeout(r,2));}
+  await enc.flush();enc.close();if(aerr)throw aerr;}
 /* ---------------- GIF ---------------- */
 /* Made for showcase GIFs, which are usually Photoshop's job. A frame that doesn't change isn't
    written again – the one before it is simply held for longer, as Photoshop's frame delays do –
@@ -6609,7 +7041,9 @@ $('#fontfile').onchange=e=>{const fs=[...e.target.files],k=fontFor,had=new Set(o
   window.addEventListener('drop',e=>{e.preventDefault();depth=0;drop.classList.remove('on');let fs=[...(e.dataTransfer?e.dataTransfer.files:[])];const pj=fs.find(f=>/\.segue$/i.test(f.name));if(pj){openProjectFile(pj);fs=fs.filter(f=>f!==pj);}if(fs.length)addFiles(fs).then(paintFonts);});}
 window.segue={E,S,outSize,sharpChroma,spsExport,get items(){return items;},fonts:FONTS,pics:PICS,setPic,clearPic,mp4Bitrate,pickEncoder,get encUsed(){return encUsed;},refresh(){saveItems();E.resetMeasure();paintMedia();refreshAll();dirty=true;},addFiles,set,plan:planNow,render,frameAt,makeMP4,makeGIF,makePNG,spsVideoRange,avcCVideoRange,fixSourceRange,applyPreset:n=>{const p=BUILTIN.concat(RETIRED,mine).find(x=>x.name===n);if(p)applyPreset(p);},
   projects:{list:allProjects,get current(){return PROJ;},open:openProject,make:newProject,duplicate:duplicateProject,remove:removeProject,rename:renameProject,save:saveProject,file:projectFile,openFile:openProjectFile,readZip,gc:gcFiles},duplicate:duplicateItem,setZoom,get zoom(){return viewZoom;},
-  setClock(t){clock=t;dirty=true;},setPlaying,get busy(){return busy;},get sel(){return selId;},momentOf,seekTo,guideLines,get clock(){return clock;},get playing(){return playing;},
+  setClock(t){clock=t;dirty=true;},setPlaying,
+  /* 1.5–1.7 */beat:{info:beatListInfo,runSize:setRunSize,ticks:beatTicks,framesFit},track:{add:addTrack,remove:removeTrack,get now(){return TRK;},grid:trackGrid,start:trackStart,forExport:soundForExport,get playingSound(){return !!SRC;}},
+  colour:{sort:sortByColour,now:toneNow,get waiting(){return toneWaiting();}},reorder,order:orderOf,crisp:{get want(){return crispWant;}},get busy(){return busy;},get sel(){return selId;},momentOf,seekTo,guideLines,get clock(){return clock;},get playing(){return playing;},
   /* the interface, for the checks: every control, the undo history, where each setting started */
   ui:{controls,undo,redo,get undoSteps(){return UNDO.length;},get redoSteps(){return REDO.length;},base,moved,get preset(){return current;},get edited(){return edited;}}};
 /* start-up: each step on its own, so one that fails (an odd saved setting, an older browser) can't stop the rest –
@@ -6618,7 +7052,7 @@ for(const [n,f] of [['frame',frameStart],['media',paintMedia],['fonts',paintFont
 requestAnimationFrame(()=>{layoutUI();syncRanges(document);fitCanvas();});
 loadBuiltinFonts();restoreFonts().then(paintFonts);
 /* 0.17.1 – the projects start even if restoring the media or the pictures went wrong, so the tool is never left without one */
-Promise.all([restoreMedia().catch(e=>reportError(e,'start-up: media')),restorePics().catch(e=>reportError(e,'start-up: pictures'))])
+Promise.all([restoreMedia().catch(e=>reportError(e,'start-up: media')),restorePics().catch(e=>reportError(e,'start-up: pictures')),restoreTrack().catch(e=>reportError(e,'start-up: track'))])
   .then(projectsStart).catch(e=>reportError(e,'start-up: projects'));
 requestAnimationFrame(tick);
 })();

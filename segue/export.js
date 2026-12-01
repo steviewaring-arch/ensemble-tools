@@ -35,7 +35,8 @@ async function eachFrame(W,H,fps,n,fn,progress,len,k){
   for(const it of (XI||items))if(it.el)it.el.pause();
   /* hand the page back at least every 50 ms, so the progress shows and Stop is heard (a full-size GIF frame takes most of a second) */
   let breath=performance.now();
-  for(let i=0;i<n;i++){if(stopFlag)throw new Error('stopped');await frameAt(c,x,W,H,i*step,k);await fn(c,x,i);if(progress)progress((i+1)/n);
+  /* a frame's moment to the nanosecond (1.5): 12 × (3.2 ÷ 96) is 0.39999…, which on the beat is the slide before the cut */
+  for(let i=0;i<n;i++){if(stopFlag)throw new Error('stopped');await frameAt(c,x,W,H,Math.round(i*step*1e9)/1e9,k);await fn(c,x,i);if(progress)progress((i+1)/n);
     if(performance.now()-breath>50){await new Promise(r=>setTimeout(r,0));breath=performance.now();}}}
 /* ---------------- MP4 ---------------- */
 /* Colour (as Tempo 0.9.2): Segue turns each frame into video colours itself – BT.709, video
@@ -206,7 +207,9 @@ async function makeMP4(progress){
   const cfg=pick.cfg,codec=cfg.codec,kind=codec.startsWith('vp09')?'vp9':'avc';encUsed=pick;
   if(kind==='vp9')toast('This browser has no H.264, so the MP4 uses VP9 – it plays in browsers but not QuickTime. Chrome or Safari on a Mac makes H.264.');
   else if(pick.honours===false)toast(isSafari?'Safari’s encoder keeps its own quality, so Quality makes no difference here – Chrome makes crisper MP4s on this Mac.':'This browser’s encoder doesn’t follow the Quality setting – the file may come out softer than asked.');
-  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:W,height:H,frameRate:fps},fastStart:'in-memory'});
+  /* 1.6 – the track, if there is one and it's to go in: AAC at 48 kHz, written alongside the picture */
+  let snd=null;try{snd=await soundPrep(P.T,loops);}catch(e){snd=null;}
+  const muxer=new Mp4Muxer.Muxer(Object.assign({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:W,height:H,frameRate:fps},fastStart:'in-memory'},snd?{audio:{codec:snd.mux,numberOfChannels:2,sampleRate:snd.sr}}:{}));
   let err=null;const enc=new VideoEncoder({output:(chunk,meta)=>{try{
       if(meta&&meta.decoderConfig){meta.decoderConfig.colorSpace=Object.assign({},MP4_COLOUR);if(kind==='avc'&&meta.decoderConfig.description){const f=avcCVideoRange(meta.decoderConfig.description);if(f)meta.decoderConfig.description=f;}}
       if(kind==='avc'){const d=new Uint8Array(chunk.byteLength);chunk.copyTo(d);const f=chunkVideoRange(d);if(f){muxer.addVideoChunkRaw(f,chunk.type,chunk.timestamp,chunk.duration,meta);return;}}
@@ -216,7 +219,23 @@ async function makeMP4(progress){
   await eachFrame(W/k,H/k,fps,n,async(c,x,i)=>{if(err)throw err;const d=x.getImageData(0,0,W,H).data;toI420(d,W,H,Y,U,V);if(XS.xChroma!==false)sharpChroma(d,W,H,Y,U,V);buf.set(Y,0);buf.set(U,W*H);buf.set(V,W*H+U.length);
     const f=new VideoFrame(buf,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),colorSpace:MP4_COLOUR});enc.encode(f,{keyFrame:i%fps===0});f.close();
     stall=0;while(enc.encodeQueueSize>4){await new Promise(r=>setTimeout(r,2));if((stall+=2)>15000)throw new Error('the video encoder stopped responding');}},progress,P.T*loops,k);
-  await enc.flush();enc.close();if(err)throw err;muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});}
+  await enc.flush();enc.close();if(err)throw err;
+  if(snd)await soundEncode(snd,muxer);
+  muxer.finalize();return new Blob([muxer.target.buffer],{type:'video/mp4'});}
+/* the reel's stretch of the track at 48 kHz (resampled by the browser if it isn't), and an encoder that takes it */
+async function soundPrep(T,loops){const d=soundForExport(T,loops,XS);if(!d)return null;
+  const want=XS.xAudio==='opus'?[['opus','opus']]:[['mp4a.40.2','aac']];let cfg=null;
+  if(window.AudioEncoder)for(const [codec,mux] of want){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:192000};try{const r=await AudioEncoder.isConfigSupported(c);if(r&&r.supported){cfg={c,mux};break;}}catch(e){}}
+  if(!cfg){toast('This browser can’t write sound into an MP4 – Chrome, or Safari 26 and later, can. This one comes out silent.');return null;}
+  let ch=d.ch;if(d.sampleRate!==48000){const n=ch[0].length,m=Math.ceil(n*48000/d.sampleRate),off=new OfflineAudioContext(2,m,48000),b=off.createBuffer(2,n,d.sampleRate);
+    b.copyToChannel(ch[0],0);b.copyToChannel(ch[1],1);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();const r=await off.startRendering();ch=[r.getChannelData(0),r.getChannelData(1)];}
+  return{ch,sr:48000,cfg:cfg.c,mux:cfg.mux};}
+async function soundEncode(snd,muxer){let aerr=null;const enc=new AudioEncoder({output:(chunk,meta)=>{try{muxer.addAudioChunk(chunk,meta);}catch(e){aerr=e;}},error:e=>{aerr=e;}});
+  enc.configure(snd.cfg);const n=snd.ch[0].length,F=4096;
+  for(let i=0;i<n;i+=F){if(aerr)throw aerr;const m=Math.min(F,n-i),data=new Float32Array(m*2);data.set(snd.ch[0].subarray(i,i+m),0);data.set(snd.ch[1].subarray(i,i+m),m);
+    const ad=new AudioData({format:'f32-planar',sampleRate:snd.sr,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i*1e6/snd.sr),data});enc.encode(ad);ad.close();
+    while(enc.encodeQueueSize>16)await new Promise(r=>setTimeout(r,2));}
+  await enc.flush();enc.close();if(aerr)throw aerr;}
 /* ---------------- GIF ---------------- */
 /* Made for showcase GIFs, which are usually Photoshop's job. A frame that doesn't change isn't
    written again – the one before it is simply held for longer, as Photoshop's frame delays do –
@@ -348,7 +367,9 @@ $('#fontfile').onchange=e=>{const fs=[...e.target.files],k=fontFor,had=new Set(o
   window.addEventListener('drop',e=>{e.preventDefault();depth=0;drop.classList.remove('on');let fs=[...(e.dataTransfer?e.dataTransfer.files:[])];const pj=fs.find(f=>/\.segue$/i.test(f.name));if(pj){openProjectFile(pj);fs=fs.filter(f=>f!==pj);}if(fs.length)addFiles(fs).then(paintFonts);});}
 window.segue={E,S,outSize,sharpChroma,spsExport,get items(){return items;},fonts:FONTS,pics:PICS,setPic,clearPic,mp4Bitrate,pickEncoder,get encUsed(){return encUsed;},refresh(){saveItems();E.resetMeasure();paintMedia();refreshAll();dirty=true;},addFiles,set,plan:planNow,render,frameAt,makeMP4,makeGIF,makePNG,spsVideoRange,avcCVideoRange,fixSourceRange,applyPreset:n=>{const p=BUILTIN.concat(RETIRED,mine).find(x=>x.name===n);if(p)applyPreset(p);},
   projects:{list:allProjects,get current(){return PROJ;},open:openProject,make:newProject,duplicate:duplicateProject,remove:removeProject,rename:renameProject,save:saveProject,file:projectFile,openFile:openProjectFile,readZip,gc:gcFiles},duplicate:duplicateItem,setZoom,get zoom(){return viewZoom;},
-  setClock(t){clock=t;dirty=true;},setPlaying,get busy(){return busy;},get sel(){return selId;},momentOf,seekTo,guideLines,get clock(){return clock;},get playing(){return playing;},
+  setClock(t){clock=t;dirty=true;},setPlaying,
+  /* 1.5–1.7 */beat:{info:beatListInfo,runSize:setRunSize,ticks:beatTicks,framesFit},track:{add:addTrack,remove:removeTrack,get now(){return TRK;},grid:trackGrid,start:trackStart,forExport:soundForExport,get playingSound(){return !!SRC;}},
+  colour:{sort:sortByColour,now:toneNow,get waiting(){return toneWaiting();}},reorder,order:orderOf,crisp:{get want(){return crispWant;}},get busy(){return busy;},get sel(){return selId;},momentOf,seekTo,guideLines,get clock(){return clock;},get playing(){return playing;},
   /* the interface, for the checks: every control, the undo history, where each setting started */
   ui:{controls,undo,redo,get undoSteps(){return UNDO.length;},get redoSteps(){return REDO.length;},base,moved,get preset(){return current;},get edited(){return edited;}}};
 /* start-up: each step on its own, so one that fails (an odd saved setting, an older browser) can't stop the rest –
@@ -357,6 +378,6 @@ for(const [n,f] of [['frame',frameStart],['media',paintMedia],['fonts',paintFont
 requestAnimationFrame(()=>{layoutUI();syncRanges(document);fitCanvas();});
 loadBuiltinFonts();restoreFonts().then(paintFonts);
 /* 0.17.1 – the projects start even if restoring the media or the pictures went wrong, so the tool is never left without one */
-Promise.all([restoreMedia().catch(e=>reportError(e,'start-up: media')),restorePics().catch(e=>reportError(e,'start-up: pictures'))])
+Promise.all([restoreMedia().catch(e=>reportError(e,'start-up: media')),restorePics().catch(e=>reportError(e,'start-up: pictures')),restoreTrack().catch(e=>reportError(e,'start-up: track'))])
   .then(projectsStart).catch(e=>reportError(e,'start-up: projects'));
 requestAnimationFrame(tick);

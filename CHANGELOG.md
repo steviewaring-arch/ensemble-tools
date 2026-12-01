@@ -1,5 +1,29 @@
 # Changelog
 
+## 1 December 2026 – Segue 1.4: starting still, the beat, a track, colour
+
+For the end-of-year reel (Steve, 27 Nov – 1 Dec): a steady pace through a hundred pieces, cut to a track, without the
+tool getting slow or getting in the way. Planned in the Project doc `claude/segue-next-plan.md`; the details are in
+`segue/HANDOVER.md` › 1.4.
+
+- **Opens paused** – plays only when you press Play.
+- **Quick while you work, crisp when you stop.** The preview was redrawing every piece on screen at full quality on every
+  change while paused. Now a change is drawn from the quick stand-ins and the crisp version follows a few pieces a frame
+  once things are still. With 100 pieces in a busy layout: opening a row 1.2 s → 0.45 s (Chromium), 1.8 s → 0.35 s
+  (WebKit); a slider dragged while paused 58 → 18 ms a frame, 107 → 73 ms. A new check, `tests/segue_speed.py`, holds it.
+- **Beat** (Slides): a card with its own switch. Tempo (typed, tapped or read from a track), Each still, Each clip,
+  Fill to the bar. Every slide lands on a beat; a transition takes its time from the slide before. Media groups itself
+  into runs of stills between clips – each with its bars, folding away, and **8 | 16** to move the clip after it.
+- **A track**: its tempo and bars read in the background (a new beat reader – no library), a strip to choose where the reel
+  starts, the preview playing it with the sound as the clock, the MP4 carrying it (AAC) – or Timing only, silent, for music
+  added where it's posted. Kept with the project and in the .segue file.
+- **Sort by colour** in Media: Smooth, Rainbow, Light to dark – once, one Undo; within each run when the beat is on. Each
+  piece's main colour is the strongest one covering about a tenth of it or more.
+- **Exact on the beat.** Three hairline float errors (summing slide times, wrapping the loop, an export frame's moment) put
+  a frame that fell exactly on a cut on the slide before it. Found by the new sound-and-picture check, which now holds each
+  beat within 3 ms of its cut.
+- Tests: `segue_beat_check.py` 39 of 39, `segue_speed.py` 8 of 8 (Chromium and WebKit), `segue_check.py` 206 of 206.
+
 ## 26 November 2026 – One colour picker (Segue 1.3.6, Tutti 6.7.4, Rubato 1.4.4, Tempo 0.21)
 
 - **Merged rather than swapped.** On Tuesday step 3 asked for the house picker in Tempo and it was

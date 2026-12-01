@@ -23,10 +23,12 @@ const D={
   GF:'plex',GS:13,GTr:20,GLd:1.2,GC:'#111111',GCase:'as',
   ovOn:false,ovKind:'text',ovText:'',OF:'inter8',OS:120,OTr:-20,OLd:.95,OC:'#111111',OCase:'as',ovPos:'mc',ovM:64,ovX:0,ovY:0,ovBlend:'normal',ovA:100,ovW:40,ovZ:'top',ovFrost:false,ovBlur:36,ovTint:20,
   name:'Segue',xFormat:'mp4',xLoops:1,xGifScale:.5,xGifFps:20,xDither:false,xCrisp:true,xQ:'high',xScale:1,
-  guides:false,guM:64,guN:6,guSnap:true,guDots:true};
+  guides:false,guM:64,guN:6,guSnap:true,guDots:true,
+  /* 1.5 the beat, 1.6 a track (neither is carried by presets – they're this reel's) */
+  beat:false,bpm:150,bStill:.5,bClip:4,bFill:true,trStartBar:0,trShift:0,trNudge:0,trVol:100,trFade:true,trOut:'include'};
 /* the look: what a preset carries. Size, frame rate, the file name and what's over the top
    (it's content, like the captions) stay as they are. */
-const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots'];
+const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots','beat','bpm','bStill','bClip','bFill','trStartBar','trShift','trNudge','trVol','trFade','trOut'];
 const LOOK=Object.keys(D).filter(k=>!NOT_LOOK.includes(k));
 /* px values: presets keep them for a 1080 short side and scale them to the canvas they land on */
 const PX=['gap','radius','edgeW','nudgeX','nudgeY','gGap','capSpace','capX','capY','capMargin','capGapL','TS','LS','GS','mat','matR','OS','ovM','ovX','ovY','ovBlur'];
@@ -70,11 +72,11 @@ const DB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=i
     all:st=>tx(st,'readonly',s=>s.getAll()),keys:st=>tx(st,'readonly',s=>s.getAllKeys())};})();
 /* ---------------- media ---------------- */
 let items=[];
-const META=['id','ref','name','kind','w','h','dur','start','end','title','line','tags','arrive','timeBy','levels','fixed','hold','moves','px','py','zm','fz','ox','oy','rot','prot','slot','join','place','lfit','blend','opa','lin','lafter','lover'];
+const META=['id','ref','name','kind','w','h','dur','start','end','title','line','tags','arrive','timeBy','levels','fixed','hold','moves','px','py','zm','fz','ox','oy','rot','prot','slot','join','place','lfit','blend','opa','lin','lafter','lover','beats','col'];
 function saveItems(){LS.set('items',items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))));itemSteps();if(typeof projTouch==='function')projTouch();}
 /* undo for a piece's own settings (0.9): each save is compared with the one before, and what changed becomes a step –
    the same piece and setting within 0.8 s, or in one drag, join up. Adding, removing and reordering have their own. */
-const ITEM_KEYS=META.filter(k=>!['id','ref','name','kind','w','h','dur','fixed'].includes(k));
+const ITEM_KEYS=META.filter(k=>!['id','ref','name','kind','w','h','dur','fixed','col'].includes(k));
 const ITEM_LABEL={blend:'Blend',opa:'Opacity',px:'Crop',py:'Crop',zm:'Size',fz:'Size',rot:'Turn',prot:'Turn',slot:'Frame',ox:'Position',oy:'Position',start:'Start at',end:'End at',hold:'On screen',arrive:'Transition',moves:'Movement',
   join:'Layer',place:'Order',lfit:'Fit',title:'Title',line:'Line',tags:'Tags',levels:'Lift washed-out colours',timeBy:'The clip',lin:'Arrives',lafter:'After',lover:'Over'};
 let itemSnap=null,itemReplay=false,itemFold=false;   /* itemFold: what follows is part of the step just taken */
@@ -101,8 +103,8 @@ function loadVideo(blob){return new Promise((res,rej)=>{const v=document.createE
   v.onloadeddata=()=>{if(done)return;done=true;res(v);};v.onerror=fail;setTimeout(()=>{if(!done&&v.readyState<1)fail();},15000);v.src=url;v.load();});}
 async function mediaFrom(blob,meta){
   if(meta.kind==='video'){const v=await loadVideo(blob);meta.w=v.videoWidth;meta.h=v.videoHeight;meta.dur=v.duration||1;meta.src=v;meta.el=v;
-    v.addEventListener('seeked',()=>{dirty=true;});return meta;}
-  const im=await loadImage(blob);meta.w=im.width||im.naturalWidth;meta.h=im.height||im.naturalHeight;meta.full=im;meta.src=proxyOf(im,meta.w,meta.h);return meta;}
+    v.addEventListener('seeked',()=>{dirty=true;});toneLater(meta);return meta;}
+  const im=await loadImage(blob);meta.w=im.width||im.naturalWidth;meta.h=im.height||im.naturalHeight;meta.full=im;meta.src=proxyOf(im,meta.w,meta.h);toneNow(meta);return meta;}
 /* 1.1 – a lot of big pictures (Steve, 12 Nov: "a lot of images … very laggy"). Safari doesn't keep big pictures
    decoded once there are many of them, so every frame decoded one again – 15 frames a second with 120. Each picture now
    has a stand-in for the moving preview, no more than 1,280 px on its long side, kept as a canvas (which is never
@@ -196,20 +198,30 @@ const protOf=(o,mode)=>mode==='cover'&&!o.whole?(+o.item.prot||0)*Math.PI/180:0;
 const turnBox=(r,th)=>{const c=Math.abs(Math.cos(th)),s=Math.abs(Math.sin(th)),w=r.w*c+r.h*s,h=r.w*s+r.h*c;return{x:-w/2,y:-h/2,w,h};};
 function drawMedia(ctx,o,r,mode){const th=protOf(o,mode);if(!th)return drawMedia0(ctx,o,r,mode);
   ctx.save();ctx.translate(r.x+r.w/2,r.y+r.h/2);ctx.rotate(th);try{drawMedia0(ctx,o,turnBox(r,th),mode);}finally{ctx.restore();}}
-function drawMedia0(ctx,o,r,mode){const it=o.item,src=(crispNow||fullNow)&&it.full?it.full:it.src;if(!src||!it.w||!it.h)return;if(it.kind==='video'&&src.readyState<2)return;
+function drawMedia0(ctx,o,r,mode){const it=o.item;
+  /* 1.4 – in the preview, a piece is only made crisp within the frame's budget: past it, it's drawn from its stand-in this
+     frame and made crisp in a later one (a change is drawn quick, and the crisp pieces follow a few at a time). Anything
+     already crisp at this size is reused whatever the budget. */
+  const may=!previewCrisp||performance.now()<crispBudget;
+  const src=(crispNow||fullNow)&&it.full?it.full:it.src;if(!src||!it.w||!it.h)return;if(it.kind==='video'&&src.readyState<2)return;
   /* cropped: its own zoom, and which part shows (−100…100% of what's to spare each way) */
   const crop=mode==='cover'&&!o.whole,z=crop?Math.max(1,(+it.zm||100)/100):1;
   const s=(mode==='cover'?Math.max(r.w/it.w,r.h/it.h):Math.min(r.w/it.w,r.h/it.h))*z,dw=it.w*s,dh=it.h*s,sx=(dw-r.w)/2,sy=(dh-r.h)/2;
   const dx=r.x-sx+(crop?clamp(+it.px||0,-100,100)/100*sx:0),dy=r.y-sy+(crop?clamp(+it.py||0,-100,100)/100*sy:0);
   /* crisp: export (and the paused preview) draw it on the pixel grid, resampled once, properly */
-  if(crispNow&&drawCrisp(ctx,src,it,dx,dy,dw,dh))return;
-  if(crispNow){const T=ctx.getTransform(),kx=Math.hypot(T.a,T.b),ky=Math.hypot(T.c,T.d),tw=Math.round(dw*kx),th=Math.round(dh*ky);
-    if(tw>1&&th>1&&tw<it.w*.95&&th<it.h*.95&&tw*th<=16e6){const c=crispOf(src,it.w,it.h,tw,th,!!it.levels,it.kind==='video'?null:`${it.id}|${tw}|${th}|${+!!it.levels}`);ctx.drawImage(c,0,0,tw,th,dx,dy,dw,dh);return;}}
-  if(!it.levels){ctx.drawImage(src,dx,dy,dw,dh);return;}
+  let plain=src;
+  if(crispNow){const k=drawCrisp(ctx,src,it,dx,dy,dw,dh,may);if(k===true)return;
+    if(k==='skip'){crispPending=true;plain=it.src;}
+    else{const T=ctx.getTransform(),kx=Math.hypot(T.a,T.b),ky=Math.hypot(T.c,T.d),tw=Math.round(dw*kx),th=Math.round(dh*ky);
+      if(tw>1&&th>1&&tw<it.w*.95&&th<it.h*.95&&tw*th<=16e6){const key=it.kind==='video'?(previewCrisp?`${it.id}|t${(+src.currentTime||0).toFixed(3)}|${tw}|${th}|${+!!it.levels}`:null):`${it.id}|${tw}|${th}|${+!!it.levels}`;
+        if(may||(key&&crCache.has(key))){const c=crispOf(src,it.w,it.h,tw,th,!!it.levels,key);ctx.drawImage(c,0,0,tw,th,dx,dy,dw,dh);return;}
+        crispPending=true;plain=it.src;}}}
+  if(!plain)return;
+  if(!it.levels){ctx.drawImage(plain,dx,dy,dw,dh);return;}
   /* lift washed-out colours: video that says it's full range but is video range, read as video range */
   const k=ctx.getTransform().a||1,pw=Math.max(1,Math.ceil(dw*k)),ph=Math.max(1,Math.ceil(dh*k));
   if(lvCanvas.width!==pw||lvCanvas.height!==ph){lvCanvas.width=pw;lvCanvas.height=ph;}
-  lvCtx.drawImage(src,0,0,pw,ph);const id=lvCtx.getImageData(0,0,pw,ph),d=id.data;for(let j=0;j<d.length;j+=4){d[j]=LV[d[j]];d[j+1]=LV[d[j+1]];d[j+2]=LV[d[j+2]];}
+  lvCtx.drawImage(plain,0,0,pw,ph);const id=lvCtx.getImageData(0,0,pw,ph),d=id.data;for(let j=0;j<d.length;j+=4){d[j]=LV[d[j]];d[j+1]=LV[d[j+1]];d[j+2]=LV[d[j+2]];}
   lvCtx.putImageData(id,0,0);ctx.drawImage(lvCanvas,dx,dy,dw,dh);}
 /* Crisp drawing. Measured 5 Nov (0.4.3): fine type in a card kept only 55–70% of a Lanczos
    resample's edge detail, even after 0.4.1's stepped downscale – because the result was then
@@ -224,11 +236,16 @@ function drawMedia0(ctx,o,r,mode){const it=o.item,src=(crispNow||fullNow)&&it.fu
    Stills at rest are kept, so a slide that sits still costs nothing after its first frame. */
 let crispNow=false,fullNow=false;   /* fullNow: an export frame – the picture itself, never its stand-in, crisp or not */
 const CR=[document.createElement('canvas'),document.createElement('canvas'),document.createElement('canvas')],crCache=new Map(),halfCache=new Map(),onGrid=new Map();
+/* 1.4 – the crisp results are kept for 100 pieces and more, up to a total of pixels (about 240 MB), oldest first out */
+let previewCrisp=false,crispPending=false,crispBudget=0;
+const pxOf=c=>c&&c.width?c.width*c.height:0;
+function keep(map,key,val,cap){map.delete(key);map.set(key,val);let tot=0;for(const v of map.values())tot+=pxOf(v&&v.c||v);for(const [k,v] of map){if(tot<=(cap||30e6)||map.size<=2)break;tot-=pxOf(v&&v.c||v);map.delete(k);}}
+
 function halved(src,it,DW,DH){let cur=src,w=it.w,h=it.h,flip=0,n=0;while(w/2>=DW&&h/2>=DH){w=Math.max(1,Math.round(w/2));h=Math.max(1,Math.round(h/2));n++;}
   if(!n)return src;const key=it.kind==='video'?null:`${it.id}|${n}`;if(key&&halfCache.has(key))return halfCache.get(key);
   w=it.w;h=it.h;for(let i=0;i<n;i++){const t=key&&i===n-1?document.createElement('canvas'):CR[flip];flip^=1;const nw=Math.max(1,Math.round(w/2)),nh=Math.max(1,Math.round(h/2));if(t.width!==nw||t.height!==nh){t.width=nw;t.height=nh;}
     const tx=t.getContext('2d');tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality='high';tx.clearRect(0,0,nw,nh);tx.drawImage(cur,0,0,nw,nh);cur=t;w=nw;h=nh;}
-  if(key){halfCache.set(key,cur);if(halfCache.size>24)halfCache.delete(halfCache.keys().next().value);}
+  if(key)keep(halfCache,key,cur,40e6);
   return cur;}
 function sharpenOn(d,w,h,amt,levels){const o=new Uint8ClampedArray(d),W4=w*4;
   if(amt>0&&w>4&&h>4){/* unsharp against a 1-2-1 blur, done as two passes; the outer two pixels (part-covered at a fractional edge) are left */
@@ -240,15 +257,15 @@ function sharpenOn(d,w,h,amt,levels){const o=new Uint8ClampedArray(d),W4=w*4;
       o[i]=d[i]+amt*(d[i]-(t[i-W4]+2*t[i]+t[i+W4])/16);o[i+1]=d[i+1]+amt*(d[i+1]-(t[i-W4+1]+2*t[i+1]+t[i+W4+1])/16);o[i+2]=d[i+2]+amt*(d[i+2]-(t[i-W4+2]+2*t[i+2]+t[i+W4+2])/16);}}
   if(levels)for(let j=0;j<o.length;j+=4){o[j]=LV[o[j]];o[j+1]=LV[o[j+1]];o[j+2]=LV[o[j+2]];}
   return o;}
-function drawCrisp(ctx,src,it,dx,dy,dw,dh){
+function drawCrisp(ctx,src,it,dx,dy,dw,dh,may){
   const T=ctx.getTransform();if(Math.abs(T.b)>1e-6||Math.abs(T.c)>1e-6||T.a<=0||T.d<=0)return false;
   const X=T.a*dx+T.e,Y=T.d*dy+T.f,DW=dw*T.a,DH=dh*T.d;if(DW<2||DH<2||DW*DH>16e6)return false;
   const one=Math.abs(DW-it.w)<.5&&Math.abs(DH-it.h)<.5,levels=!!it.levels;
   if(one&&!levels){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(src,Math.round(X),Math.round(Y));ctx.restore();return true;}
   const ix=Math.floor(X),iy=Math.floor(Y),fx=one?Math.round(X)-ix:X-ix,fy=one?Math.round(Y)-iy:Y-iy,ew=one?it.w:DW,eh=one?it.h:DH;
   const amt=one?0:(DW<it.w*.95||DH<it.h*.95)?.5:(DW>it.w*1.02||DH>it.h*1.02)?.33:0;
-  const ow=Math.ceil(fx+ew),oh=Math.ceil(fy+eh),key=it.kind==='video'?null:`${fx.toFixed(3)}|${fy.toFixed(3)}|${ew.toFixed(2)}|${eh.toFixed(2)}|${+levels}`;
-  let g=onGrid.get(it.id);if(!g){g={key:null,c:document.createElement('canvas')};onGrid.set(it.id,g);if(onGrid.size>64)onGrid.delete(onGrid.keys().next().value);}
+  const vt=it.kind==='video'?(previewCrisp?`t${(+src.currentTime||0).toFixed(3)}|`:null):'',ow=Math.ceil(fx+ew),oh=Math.ceil(fy+eh),key=vt===null?null:`${vt}${fx.toFixed(3)}|${fy.toFixed(3)}|${ew.toFixed(2)}|${eh.toFixed(2)}|${+levels}`;
+  let g=onGrid.get(it.id);if((!key||!g||g.key!==key)&&may===false)return 'skip';if(!g){g={key:null,c:document.createElement('canvas')};}keep(onGrid,it.id,g,60e6);
   if(!key||g.key!==key){const c=g.c;if(c.width!==ow||c.height!==oh){c.width=ow;c.height=oh;}
     const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.clearRect(0,0,ow,oh);
     x.drawImage(one?src:halved(src,it,DW,DH),fx,fy,ew,eh);
@@ -264,11 +281,11 @@ function crispOf(src,sw,sh,tw,th,levels,key){
   const out=key?document.createElement('canvas'):CR[2];if(out.width!==tw||out.height!==th){out.width=tw;out.height=th;}
   const ox=out.getContext('2d',{willReadFrequently:true});ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.clearRect(0,0,tw,th);ox.drawImage(cur,0,0,tw,th);
   const id=ox.getImageData(0,0,tw,th);id.data.set(sharpenOn(id.data,tw,th,.5,levels));ox.putImageData(id,0,0);
-  if(key){crCache.set(key,out);if(crCache.size>48)crCache.delete(crCache.keys().next().value);}
+  if(key)keep(crCache,key,out,20e6);
   return out;}
 /* ---------------- the preview ---------------- */
 const cv=$('#cv'),ctx=cv.getContext('2d');
-let playing=true,clock=0,lastT=0,busy=false,cur=null;
+let playing=false,clock=0,lastT=0,busy=false,cur=null;   /* 1.4: still until you press Play (Steve: never playing before you click Play) */
 const size=()=>E.canvasSize(S);
 /* zoom (0.10): Fit, or a set size – screen px for each canvas px (100% is actual size). Bigger than the view, it scrolls;
    Space and drag, or a scroll, moves round it; pinch or ⌘ and scroll zooms where the pointer is. */
@@ -295,12 +312,14 @@ function fitCanvas(){
   if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}
   $('#dims').textContent=`${W} × ${H}`;dirty=true;}
 function planNow(){return E.plan(S,items.length?items:Array.from({length:6},()=>({})));}
-function render(){
-  const [W,H]=size(),P=planNow(),t=((clock%P.T)+P.T)%P.T;
+function render(quick){
+  const [W,H]=size(),P=planNow(),t=(r=>r<0?r+P.T:r)(clock%P.T);
   document.body.classList.toggle('no-dots',S.guDots===false);
   const sc=E.scene(S,items,ctx,FONTS,W,H,t);cur=sc;
   syncVideos(sc);syncBg(t);
-  crispNow=!playing&&S.xCrisp!==false;try{E.paint(ctx,sc,S,FONTS,{scale:cv.width/W,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});}finally{crispNow=false;}
+  crispNow=!playing&&S.xCrisp!==false;previewCrisp=crispNow;crispPending=false;crispBudget=quick?0:performance.now()+14;
+  try{E.paint(ctx,sc,S,FONTS,{scale:cv.width/W,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});}finally{crispNow=false;previewCrisp=false;}
+  if(crispPending)crispWant=true;
   drawUI();
   for(const tr of trims){const o=sc.ops.find(q=>q.item===tr.it&&q.time!=null);tr.head.hidden=!o;if(o){const d=Math.max(.01,+tr.it.dur||1);tr.head.style.left=(((o.time%d)+d)%d/d*100)+'%';}}
   if(document.activeElement!==$('#scrub'))$('#scrub').value=Math.round(t/P.T*1000);
@@ -316,9 +335,14 @@ function syncVideos(sc){const want=new Map();for(const o of sc.ops)if(o.item.kin
     const d=Math.max(.01,it.dur||v.duration||1),tt=((t%d)+d)%d;
     if(playing){if(v.paused)v.play().catch(()=>{});if(wrapD(v.currentTime,tt,d)>.25&&!v.seeking)v.currentTime=tt;}
     else{if(!v.paused)v.pause();if(wrapD(v.currentTime,tt,d)>.02&&!v.seeking)v.currentTime=tt;}}}
+/* 1.4 – a change while paused is drawn at once from the quick stand-ins (anything already crisp stays crisp); once nothing
+   has changed for a moment the rest is made crisp, a few pieces a frame – so a drag, a click or opening a row never waits */
+let crispWant=false,lastChange=0;const SETTLE=180;
 function tick(now){const dt=lastT?Math.min(100,now-lastT):0;lastT=now;
-  if(playing){clock+=dt/1000;dirty=true;}
-  if(dirty){dirty=false;try{render();}catch(e){console.error(e);}}
+  if(playing){clock=typeof soundClock==='function'?soundClock(clock,dt):clock+dt/1000;dirty=true;}
+  try{syncSound();}catch(e){}
+  if(dirty){dirty=false;if(!playing){lastChange=now;crispWant=true;}try{render(!playing);}catch(e){console.error(e);}}
+  else if(!playing&&crispWant&&now-lastChange>SETTLE){crispWant=false;try{render(false);}catch(e){console.error(e);}}
   requestAnimationFrame(tick);}
 /* The canvas (0.6). Hover a piece and it's outlined, and its row in Media lights up; click it to
    select it – its row opens – and drag it: inside its frame where it's cropped (the rest of the
@@ -569,13 +593,14 @@ function stepBy(d){const P=planNow(),ms=stepMoments();if(ms.length<2)return;cons
   stepBtns();}
 function stepBtns(){const on=stepMoments().length>1,a=$('#stepBack'),b2=$('#stepOn');if(a)a.hidden=!on;if(b2)b2.hidden=!on;}
 $('#stepBack').onclick=()=>stepBy(-1);$('#stepOn').onclick=()=>stepBy(1);
-function setPlaying(v){playing=v;const b=$('#play');b.textContent=v?'Pause':'Play';b.setAttribute('aria-label',v?'Pause':'Play');dirty=true;}
+function setPlaying(v){playing=v;if(v)soundWake();const b=$('#play');b.textContent=v?'Pause':'Play';b.setAttribute('aria-label',v?'Pause':'Play');dirty=true;}
 $('#play').onclick=()=>setPlaying(!playing);
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
   if(e.key===','||(e.altKey&&e.key==='ArrowLeft')){e.preventDefault();stepBy(-1);}
   else if(e.key==='.'||(e.altKey&&e.key==='ArrowRight')){e.preventDefault();stepBy(1);}});
 $('#scrub').addEventListener('input',()=>{setPlaying(false);const P=planNow();clock=Math.min(P.T-1e-4,$('#scrub').value/1000*P.T);dirty=true;});
-function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(k==='guDots')document.body.classList.toggle('no-dots',S.guDots===false);if(/^gu[MN]$/.test(k)&&!S.guides)set('guides',true,true);if(openRows.size&&['layout','capOn','oneFit','oneMove','kb','hold','dur'].includes(k))paintMedia();if(['cSize','cW','cH'].includes(k))fitCanvas();if(current&&LOOK.includes(k)&&!edited){edited=true;LS.set('presetEdited',true);}if(['TF','LF','GF','OF','TS','LS','GS','OS','pairs','kern'].includes(k))E.resetMeasure();if(k==='OF'&&FONTS[S.OF]&&document.fonts)document.fonts.load(fontStr(FONTS[S.OF])).then(fontsSettled).catch(()=>{});}
+function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(['beat','bStill','bClip','bFill','layout'].includes(k))paintMedia();   /* 1.5: the list groups itself into runs with the beat on */
+  if(k==='guDots')document.body.classList.toggle('no-dots',S.guDots===false);if(/^gu[MN]$/.test(k)&&!S.guides)set('guides',true,true);if(openRows.size&&['layout','capOn','oneFit','oneMove'].includes(k))paintMedia();else if(openRows.size&&['kb','hold','dur','bpm'].includes(k))paintOpenRow();if(['cSize','cW','cH'].includes(k))fitCanvas();if(current&&LOOK.includes(k)&&!edited){edited=true;LS.set('presetEdited',true);}if(['TF','LF','GF','OF','TS','LS','GS','OS','pairs','kern'].includes(k))E.resetMeasure();if(k==='OF'&&FONTS[S.OF]&&document.fonts)document.fonts.load(fontStr(FONTS[S.OF])).then(fontsSettled).catch(()=>{});}
 /* the loop's length, typed (0.9): click the chip and type a length – every time in the loop (rests, moves, each shape,
    the pull back, lags, each slide's own time) is scaled by the same amount, so it lasts that long and still joins up.
    Video plays at its own speed, as ever. One step to undo. */
@@ -601,7 +626,7 @@ for(const [sel,id,tip] of [['#dims','canvas','The size the loop comes out at –
   e.onclick=()=>jumpTo(id);e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();jumpTo(id);}};}
 /* the play bar (0.11): a faint tick where each slide (or stop) begins its time on screen */
 let tickSig='';
-function paintTicks(P){const box=$('#ticks');if(!box)return;const at=[];for(let k=0;k*P.L<P.T-1e-6&&k<40;k++)for(const g of (P.segs||[]))if(g.k==='hold'||g.k==='grid'){const x=(g.t0+k*P.L)/P.T;if(x>=0&&x<1-1e-6)at.push(x);}
+function paintTicks(P){const box=$('#ticks');if(!box)return;const bt=beatTicks(P);if(bt){const sig='b'+P.T.toFixed(3)+':'+bt.length;if(sig===tickSig)return;tickSig=sig;box.textContent='';box.classList.add('bars');for(const x of bt){const i=el('i');i.style.left=(x*100).toFixed(3)+'%';box.append(i);}return;}box.classList.remove('bars');const at=[];for(let k=0;k*P.L<P.T-1e-6&&k<40;k++)for(const g of (P.segs||[]))if(g.k==='hold'||g.k==='grid'){const x=(g.t0+k*P.L)/P.T;if(x>=0&&x<1-1e-6)at.push(x);}
   const sig=P.T.toFixed(3)+':'+at.map(x=>x.toFixed(4)).join();if(sig===tickSig)return;tickSig=sig;box.textContent='';if(at.length<2||at.length>80)return;
   for(const x of at){const i=el('i');i.style.left=(x*100).toFixed(3)+'%';box.append(i);}}
 function appRefresh(){const P=planNow(),lc=$('#loopChip');paintTicks(P);stepBtns();if(!lc.classList.contains('editing'))lc.textContent=loopText();
@@ -684,19 +709,28 @@ const BLENDS=[['normal','Normal'],['multiply','Multiply'],['screen','Screen'],['
 let enlSig='',enlMap=new Map();
 function enlargeMap(){const sig=JSON.stringify([S,items.map(it=>META.map(k=>it[k]))]);if(sig===enlSig)return enlMap;enlSig=sig;enlMap=new Map();
   if(!items.length)return enlMap;const P=planNow(),[W,H]=size(),xk=outSize()[2]||1,fitIn=S.fit==='fit'&&!(S.layout==='one'&&S.oneFit==='bleed');
-  for(let j=0;j<24;j++){let sc;try{sc=E.scene(S,items,ctx,FONTS,W,H,P.L*(j+.5)/24);}catch(e){break;}
+  const when=Array.from({length:24},(_,j)=>P.L*(j+.5)/24);if(P.segs)for(const g of P.segs)if(g.k==='hold'&&when.length<240)when.push((g.t0+g.t1)/2);   /* 1.5: each slide at rest too – a 0.2 s cut slipped between 24 even moments */
+  for(const tw of when){let sc;try{sc=E.scene(S,items,ctx,FONTS,W,H,tw);}catch(e){break;}
     for(const o of sc.ops){const it=o.item,r=o.rect;if(!it||it.placeholder||!it.w||!it.h||!r||o.alpha<=.05)continue;
       let k=o.whole||o.layer?Math.max(r.w/it.w,r.h/it.h):(fitIn?Math.min(r.w/it.w,r.h/it.h):Math.max(r.w/it.w,r.h/it.h)*Math.max(1,(+it.zm||100)/100));
       if(o.inner&&o.inner.s)k*=o.inner.s;k*=xk;if(k>(enlMap.get(it)||0))enlMap.set(it,k);}}
   return enlMap;}
 function paintMedia(){
-  mediaBox.textContent='';trims=[];
+  mediaBox.textContent='';trims=[];const enl=enlargeMap();
   if(!items.length){mediaBox.append(el('div','media-empty','Drop images or video here, or anywhere on the page'));return;}
+  const BR=beatListInfo();
   items.forEach((it,i)=>{
+    if(BR){const h=BR.head.get(i);if(h)mediaBox.append(h);if(BR.hide.has(i))return;}
+    mediaBox.append(rowOf_(it,i,enl,BR));});}
+/* 1.4 – with a row open, a slider in Motion (its time, transition, movement) changes what that row says: only it is made again */
+function paintOpenRow(){const id=[...openRows][0],i=items.findIndex(x=>x.id===id),old=id&&mediaBox.querySelector(`.slot[data-id="${id}"]`);if(i<0||!old){paintMedia();return;}
+  trims=trims.filter(t=>t.it!==items[i]);const BR=beatListInfo(),n=rowOf_(items[i],i,enlargeMap(),BR);old.replaceWith(n);}
+function rowOf_(it,i,enl,BR){
     const row=el('div','slot'),top=el('div','slot-top'),th=el('span','mthumb'),main=el('div','slot-main'),nm=el('div','slot-name',it.title?it.title.split('\n')[0].replace(/[*{}]|#[0-9a-f]{3,8}:/gi,''):it.name),meta=el('div','slot-meta');
     const lay=isLayer(it,i),trimmed=it.kind==='video'&&(+it.start>0||+it.end>0);
     th.append(thumbOf(it));meta.textContent=(lay?'Layer'+(it.place==='behind'?', behind':'')+' · ':'')+(it.kind==='video'?`Video · ${(+it.dur||0).toFixed(1)} s`+(trimmed?` · plays ${(+it.start||0).toFixed(1)}–${(+it.end>(+it.start||0)?+it.end:+it.dur||0).toFixed(1)} s`:'')+(it.fixed?' · range put right':''):`Image · ${it.w} × ${it.h}`)+(it.blend&&it.blend!=='normal'?` · ${optLabel(BLENDS,it.blend)}`:'')+(it.opa!=null&&+it.opa<100?` · ${Math.round(+it.opa)}%`:'')+(!lay&&S.layout==='one'&&+it.hold>0?` · on for ${+(+it.hold).toFixed(2)} s`:'')+(it.title?` · ${it.name}`:'');if(it.fixed)meta.title='Its stream said full range while the file said video range – Segue made them agree, so the colours come out as they should';
-    {const k=enlargeMap().get(it);if(k>1.08){const e=el('span','enl',` · shown at ${Math.round(k*100)}%`);e.dataset.tip=`Drawn bigger than its own pixels – up to ${k.toFixed(2)}× – so it can’t be fully crisp. For a crisp export it would need ${Math.ceil(it.w*k)} × ${Math.ceil(it.h*k)} px.`;meta.append(e);}}
+    if(BR&&BR.note.has(i))meta.append(el('span','beats',BR.note.get(i)));
+    {const k=enl.get(it);if(k>1.08){const e=el('span','enl',` · shown at ${Math.round(k*100)}%`);e.dataset.tip=`Drawn bigger than its own pixels – up to ${k.toFixed(2)}× – so it can’t be fully crisp. For a crisp export it would need ${Math.ceil(it.w*k)} × ${Math.ceil(it.h*k)} px.`;meta.append(e);}}
     main.append(nm,meta);main.setAttribute('role','button');main.tabIndex=0;main.setAttribute('aria-expanded',openRows.has(it.id));main.setAttribute('aria-label',`${i+1}. ${it.name} – details`);
     /* opening a row selects the piece and takes the playhead to it (0.6) */
     const tog=()=>{if(openRows.has(it.id)){openRows.delete(it.id);if(selId===it.id)selId=null;}else{openRows.clear();openRows.add(it.id);selId=it.id;}seekTo(it);paintMedia();dirty=true;};main.onclick=tog;   /* one piece open at a time (0.18) */
@@ -712,7 +746,7 @@ function paintMedia(){
     row.ondragover=e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();row.classList.add('over');};row.ondragleave=e=>{if(!row.contains(e.relatedTarget))row.classList.remove('over');};
     row.ondrop=e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();row.classList.remove('over');moveItem(dragId,i);};
     if(openRows.has(it.id))row.append(itemDetail(it,i));
-    mediaBox.append(row);});}
+    return row;}
 /* a slider for one slide's own value – typeable, double-click its name to reset */
 function itemRange(det,it,o){const w=el('div','ctl'),hd=el('div','ctl-head'),lb=el('label',null,o.label),val=el('span','val'),inp=el('input');
   inp.type='range';inp.min=o.min;inp.max=o.max;inp.step=o.step;inp.id=`i_${o.key}_${it.id}`;lb.htmlFor=inp.id;
@@ -776,7 +810,16 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
     hint('Or drag it on the canvas – its corners size it, just outside a corner turns it; the arrow keys nudge it.');resetRow();}
   else{
     /* Slides: this slide's own time, transition and movement – each says what it falls back to */
-    if(one){const vid=it.kind==='video',by=vid?(it.timeBy||'loop'):'loop',ownHold=()=>{const k=items.filter(x=>!isLayer(x,items.indexOf(x)));return E.holdFor(S,k,Math.max(0,k.indexOf(it)),+S.hold||0,+S.dur||0);};
+    /* 1.5 – with the beat on, a slide's own time is in beats (and a clip loops or fits in it) */
+    if(one&&E.beatOn(S)){const vid=it.kind==='video',ks=items.filter(x=>!isLayer(x,items.indexOf(x))),B=E.beatSlots(S,ks),s0=Math.max(0,ks.indexOf(it)),nb=B.beats[s0]||1,
+        dflt=vid?(+S.bClip>0?fmtBeats(+S.bClip):'its own length'):fmtBeats(S.bStill),held=B.runs.some(r=>r.pad&&r.b-1===s0),after=()=>{paintMediaKeepFocus();refreshAll();};
+      G('timing','Timing',null,()=>[+it.beats>0?fmtBeats(it.beats):'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):'',it.moves&&it.moves!=='default'?optLabel(KB,it.moves):''].filter(Boolean).join(' · ')||'As set');
+      pick('On screen','beats',[['',`As set · ${dflt}`],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars'],['16','4 bars']],'','This piece’s own time on screen, in beats – a bar is four. As set: Each still or Each clip, in Beat.',after);
+      hint(`${fmtBeats(nb)} – ${(nb*B.sec).toFixed(2)} s at ${+(+S.bpm).toFixed(2)} bpm${held?', held to the bar line':''}.`);
+      if(vid){pick('The clip','timeBy',[['loop','Loops in its time'],['fit','Fits its time']],'loop','Loops: plays from In, going round between In and Out for as long as it’s on. Fits: sped up or slowed so In to Out fills its time exactly, once.',after);trimBlock(cur,it,()=>{});}
+      pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());
+      pick('Movement','moves',[['default',`As set · ${optLabel(KB,S.kb)}`]].concat(KB.filter(o=>o[0]!=='vary'&&!(S.oneFit==='bleed'&&o[0]==='parallax')).map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
+    else if(one){const vid=it.kind==='video',by=vid?(it.timeBy||'loop'):'loop',ownHold=()=>{const k=items.filter(x=>!isLayer(x,items.indexOf(x)));return E.holdFor(S,k,Math.max(0,k.indexOf(it)),+S.hold||0,+S.dur||0);};
       G('timing','Timing',null,()=>[vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:vid&&by==='fit'?`${(+it.hold>0?+it.hold:+S.hold).toFixed(2)} s · fitted`:+it.hold>0?`${+(+it.hold).toFixed(2)} s`:'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):'',it.moves&&it.moves!=='default'?optLabel(KB,it.moves):''].filter(Boolean).join(' · ')||'As set');
       /* 1.3 – a clip's time and its In and Out are one thing (Steve, 13 Nov: "'plays' … should better link to timing on
          screen … an option to slow or speed to a specific time set"). The clip either sets the time (at its own speed –
@@ -1143,14 +1186,14 @@ const ownFit=s=>isK('one')(s)&&s.oneFit==='own';
   addHint(b,'Nothing to change to yet – each frame has one piece. Add media, or give a frame more than one piece (open a piece in Media and choose its Frame).',s=>isK('frames')(s)&&framesStatic(s));
   /* Timing: how long things take */
   const TIMING=[
-    {t:'range',k:'hold',id:'hold1',label:'On screen',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s),tip:'How long each slide stays before the next transition. Give any slide its own time in Media.'},
+    {t:'range',k:'hold',id:'hold1',label:'On screen',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s),tip:'How long each slide stays before the next transition. Give any slide its own time in Media.',off:s=>E.beatOn(s),offTip:'Set by the beat – see Beat',fmt:v=>E.beatOn(S)?'Set by the beat':`${+(+v).toFixed(2)} s`},
     {t:'range',k:'dur',id:'dur1',label:'Transition time',min:.1,max:3,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s)&&s.oneMove!=='cut'},
     {t:'range',k:'hold',label:'Rest',min:0,max:6,step:.05,unit:' s',show:s=>stepping(s)&&!isK('one')(s)},
     {t:'range',k:'dur',label:'Move time',min:.1,max:4,step:.05,unit:' s',show:s=>stepping(s)&&!isK('one')(s)&&!(isK('frames')(s)&&s.fMove==='cut')},
     {t:'range',k:'spsh',label:'Each shape',min:.5,max:12,step:.05,unit:' s',show:s=>mv(s)==='drift'&&!isK('frames','wall')(s)},
     {t:'range',k:'spsh',id:'spsh2',label:'Each move',min:.5,max:12,step:.05,unit:' s',show:s=>mv(s)==='drift'&&isK('wall')(s)},
     {t:'range',k:'still',label:'Length',min:1,max:60,step:.5,unit:' s',show:s=>mv(s)==='still'||(isK('frames')(s)&&framesStatic(s))}];
-  const tm=fold(b,'timing','Timing',groupShow(TIMING),false,s=>stepping(s)?(isK('one')(s)?fmtS(s.hold)+' on screen'+(s.oneMove!=='cut'?' · '+fmtS(s.dur):''):`${fmtS(s.hold)} rest · ${fmtS(s.dur)} move`):mv(s)==='drift'?`${fmtS(s.spsh)} a shape`:fmtS(s.still));
+  const tm=fold(b,'timing','Timing',groupShow(TIMING),false,s=>stepping(s)?(isK('one')(s)?(E.beatOn(s)?'by the beat':fmtS(s.hold)+' on screen')+(s.oneMove!=='cut'?' · '+fmtS(s.dur):''):`${fmtS(s.hold)} rest · ${fmtS(s.dur)} move`):mv(s)==='drift'?`${fmtS(s.spsh)} a shape`:fmtS(s.still));
   build(tm,TIMING);
   /* Character: how a move feels */
   const FEELROW={t:'seg',k:'feel',label:'Feel',opts:FEELS,show:s=>stepping(s)&&(isK('one')(s)?oneFeels(s):!(isK('frames')(s)&&s.fMove==='cut'))};
@@ -1318,7 +1361,8 @@ if(RENAMED[current]&&!mine.some(p=>p.name===current)){current=RENAMED[current];L
 const presetName=()=>current?current+(edited?' – changed':''):'';
 const unit=()=>{const [W,H]=size();return E.unitOf(W,H);};
 /* where a setting started: the preset in use (scaled to this canvas), else the default */
-function baseOf(k){const p=current&&BUILTIN.concat(RETIRED,mine).find(x=>x.name===current);if(!p)return D[k];
+function baseOf(k){if(k==='bpm'&&TRK&&TRK.fit)return TRK.fit.bpm;   /* 1.6: with a track, its tempo is where Tempo starts */
+  const p=current&&BUILTIN.concat(RETIRED,mine).find(x=>x.name===current);if(!p)return D[k];
   if(LOOK.includes(k)){const v=k in p.s?p.s[k]:D[k];return PX.includes(k)&&typeof v==='number'?+(v*unit()).toFixed(2):v;}
   return p.x&&k in p.x?p.x[k]:D[k];}
 function lookNow(){const u=unit(),o={};for(const k of LOOK)o[k]=PX.includes(k)?+(S[k]/u).toFixed(2):S[k];return o;}
@@ -1378,7 +1422,7 @@ function projTouch(){if(!projReady||!PROJ)return;clearTimeout(projT);paintProjSt
 function projThumb(){try{const [W,H]=size(),k=Math.min(96/W,120/H),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));
   const x=c.getContext('2d'),P=planNow(),t=((clock%P.T)+P.T)%P.T,sc=E.scene(S,items,x,FONTS,W,H,t);E.paint(x,sc,S,FONTS,{scale:k,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});return c.toDataURL('image/jpeg',.78);}catch(e){return null;}}
 function projRecord(thumb){return{id:PROJ.id,name:PROJ.name,created:PROJ.created||Date.now(),updated:Date.now(),ver:SEGUE_VER,
-  settings:Object.assign({},S),items:items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))),pics:{bg:LS.get('pic:bg'),ov:LS.get('pic:ov')},
+  settings:Object.assign({},S),items:items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))),pics:{bg:LS.get('pic:bg'),ov:LS.get('pic:ov'),trk:LS.get('pic:trk')},
   preset:{current,edited},thumb:thumb||PROJ.thumb||null,n:items.length,L:+planNow().T.toFixed(2)};}
 async function saveProject(force){clearTimeout(projT);if(!PROJ)return;projSaving=true;
   if(force||!PROJ.thumb||performance.now()-projThumbT>4000){const t=projThumb();if(t){PROJ.thumb=t;projThumbT=performance.now();}}
@@ -1392,11 +1436,11 @@ function untitled(list){const taken=new Set(list.map(r=>r.name));if(!taken.has('
 async function loadProject(rec){
   for(const it of items){if(it.el){try{it.el.pause();URL.revokeObjectURL(it.el.src);}catch(e){}}}items.splice(0);openRows.clear();selId=null;hoverOp=null;crCache.clear();
   for(const k of Object.keys(S))delete S[k];Object.assign(S,D,sanitise(rec.settings));LS.set('settings',S);
-  LS.set('items',Array.isArray(rec.items)?rec.items:[]);LS.set('pic:bg',rec.pics&&rec.pics.bg||null);LS.set('pic:ov',rec.pics&&rec.pics.ov||null);PICS.bg=PICS.ov=null;
+  LS.set('items',Array.isArray(rec.items)?rec.items:[]);LS.set('pic:bg',rec.pics&&rec.pics.bg||null);LS.set('pic:ov',rec.pics&&rec.pics.ov||null);LS.set('pic:trk',rec.pics&&rec.pics.trk||null);PICS.bg=PICS.ov=null;stopSrc();srcSig='';
   current=rec.preset&&rec.preset.current||'';edited=!!(rec.preset&&rec.preset.edited);LS.set('preset',current);LS.set('presetEdited',edited);
   PROJ={id:rec.id,name:rec.name||'Untitled',created:rec.created||Date.now(),thumb:rec.thumb||null};LS.set('project',PROJ.id);
   UNDO.length=0;REDO.length=0;itemSnap=null;clock=0;viewZoom=null;E.resetMeasure();
-  await restoreMedia();await restorePics();paintMedia();paintPresets();refreshAll();fitCanvas();paintProject();dirty=true;}
+  await restoreMedia();await restorePics();await restoreTrack();paintMedia();paintPresets();refreshAll();fitCanvas();paintProject();dirty=true;}
 async function openProject(id){if(busy){toast('Wait for the export to finish');return;}if(PROJ&&id===PROJ.id){closeProjPop();return;}
   let rec=null;try{rec=await DB.get('projects',id);}catch(e){}if(!rec){toast('Couldn’t find that project');return;}
   projReady=false;await saveProject(true);try{await loadProject(rec);}finally{projReady=true;}await saveProject(true);closeProjPop();toast(`Opened ${PROJ.name}`);}
@@ -1423,8 +1467,8 @@ async function projectsStart(){let rec=null;const id=LS.get('project');
   }catch(e){PROJ={id:id||newPid(),name:'Untitled',created:Date.now(),thumb:null};}   /* a browser that won't keep projects still gets one to work in */
   paintProject();projReady=true;if(!$('#projPop').hidden)paintProjPop();await saveProject(true);gcFiles();}
 async function gcFiles(){try{const used=new Set(),add=list=>{for(const m of list||[])if(m&&(m.ref||m.id))used.add(m.ref||m.id);},pic=m=>{if(m)used.add(m.ref||'');};
-    add(LS.get('items'));pic(LS.get('pic:bg'));for(const w of ['bg','ov'])if(LS.get('pic:'+w)&&!LS.get('pic:'+w).ref)used.add('pic:'+w);pic(LS.get('pic:ov'));
-    const list=await DB.all('projects');for(const r of list){add(r.items);if(r.pics){for(const w of ['bg','ov']){const m=r.pics[w];if(m)used.add(m.ref||'pic:'+w);}}}
+    add(LS.get('items'));pic(LS.get('pic:bg'));for(const w of ['bg','ov'])if(LS.get('pic:'+w)&&!LS.get('pic:'+w).ref)used.add('pic:'+w);pic(LS.get('pic:ov'));pic(LS.get('pic:trk'));
+    const list=await DB.all('projects');for(const r of list){add(r.items);if(r.pics){for(const w of ['bg','ov','trk']){const m=r.pics[w];if(m)used.add(m.ref||'pic:'+w);}}}
     for(const k of await DB.keys('media'))if(!used.has(k))await DB.del('media',k);}catch(e){}}
 /* the Projects panel: the name, what you can do, and every project kept in this browser */
 const ICON_DUP='<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4 1.5h5a1.5 1.5 0 0 1 1.5 1.5v5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
@@ -1481,8 +1525,8 @@ const safeName=n=>String(n||'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').s
 async function projectFile(){if(!PROJ)throw new Error('the project isn’t ready yet');await saveProject(true);const r=projRecord(PROJ.thumb),files=[],seen=new Set(),media={},pics={},fonts=[];
   for(const m of r.items){const ref=m.ref||m.id;if(seen.has(ref))continue;seen.add(ref);let b=null;try{b=await DB.get('media',ref);}catch(e){}if(!b)continue;
     const path=`media/${ref}/${safeName(m.name)}`;media[ref]={path,type:b.type||''};files.push({name:path,blob:b});}
-  for(const w of ['bg','ov']){const m=r.pics[w];if(!m)continue;const ref=m.ref||'pic:'+w;let b=null;try{b=await DB.get('media',ref);}catch(e){}if(!b)continue;
-    const path=`pictures/${w}/${safeName(m.name)}`;pics[w]={path,type:b.type||''};files.push({name:path,blob:b});}
+  for(const w of ['bg','ov','trk']){const m=r.pics[w];if(!m)continue;const ref=m.ref||'pic:'+w;let b=null;try{b=await DB.get('media',ref);}catch(e){}if(!b)continue;
+    const path=w==='trk'?`sound/${safeName(m.name)}`:`pictures/${w}/${safeName(m.name)}`;pics[w]={path,type:b.type||''};files.push({name:path,blob:b});}
   for(const k of ['TF','LF','GF','OF']){const id=S[k],f=FONTS[id];if(!f||!f.own||fonts.some(x=>x.id===id))continue;let rec=null;try{rec=await DB.get('fonts',id);}catch(e){}if(!rec)continue;
     const path=`fonts/${safeName(rec.name)}`;fonts.push({id,name:rec.name,type:rec.type||'',path});files.push({name:path,blob:new Blob([rec.data],{type:rec.type||''})});}
   delete r.thumb;const json={segue:SEGUE_VER,format:1,project:r,media,pics,fonts};
@@ -1496,8 +1540,8 @@ async function openProjectFile(file){if(busy){toast('Wait for the export to fini
     for(const [ref,m] of Object.entries(j.media||{})){const b=z.get(m.path);if(!b)continue;let use=ref,have=null;try{have=await DB.get('media',ref);}catch(e){}
       if(have&&have.size!==b.size)use=newId();if(!have||use!==ref)await DB.put('media',use,new File([b],m.path.split('/').pop(),{type:m.type||b.type||''}));remap[ref]=use;}
     r.items=r.items.map(m=>{const ref=m.ref||m.id,o=Object.assign({},m);if(remap[ref])o.ref=remap[ref];else o.ref=ref;return o;});
-    const pics={};for(const w of ['bg','ov']){const m=(j.pics||{})[w],meta=(r.pics||{})[w];if(!m||!meta)continue;const b=z.get(m.path);if(!b)continue;const ref='pic:'+newId();
-      await DB.put('media',ref,new File([b],meta.name||'picture',{type:m.type||''}));pics[w]={name:meta.name,ref};}
+    const pics={};for(const w of ['bg','ov','trk']){const m=(j.pics||{})[w],meta=(r.pics||{})[w];if(!m||!meta)continue;const b=z.get(m.path);if(!b)continue;const ref=(w==='trk'?'trk:':'pic:')+newId();
+      await DB.put('media',ref,new File([b],meta.name||'picture',{type:m.type||''}));pics[w]=Object.assign({name:meta.name,ref},w==='trk'?{kind:'audio'}:{});}
     for(const f of j.fonts||[]){if(FONTS[f.id])continue;const b=z.get(f.path);if(b)try{await addFont(new File([b],f.name,{type:f.type||''}),f.id);}catch(e){}}
     const list=await allProjects(),taken=new Set(list.map(x=>x.name));let name=r.name||file.name.replace(/\.(segue|zip)$/i,'');if(taken.has(name)){let k=2;while(taken.has(`${name} ${k}`))k++;name=`${name} ${k}`;}
     const rec=Object.assign({},r,{id:newPid(),name,pics,created:r.created||Date.now(),updated:Date.now()});await DB.put('projects',rec.id,rec);paintFonts();

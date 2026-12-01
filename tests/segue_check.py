@@ -86,9 +86,9 @@ with sync_playwright() as p:
 
     # ---- the frame ----
     titles = pg.evaluate("[...document.querySelectorAll('#panel section.card>h2 .card-toggle>span:first-child')].map(e=>e.textContent)")
-    check('the panel in the order of work (0.16): Canvas, Media, Layout, Motion, then Captions and Overlay – sections like the rest, each shut while it’s off; no Additionals tier',
-          titles == ['Canvas', 'Media', 'Layout', 'Motion', 'Captions', 'Overlay'] and tier_shut
-          and pg.evaluate("[...document.querySelectorAll('#panel>section.card')].map(c=>c.dataset.id).join()") == 'canvas,media,layout,motion,captions,overlay', f'{titles} shut at first: {tier_shut}')
+    check('the panel in the order of work (0.16; Beat 1.5): Canvas, Media, Beat, Layout, Motion, then Captions and Overlay – sections like the rest, each shut while it’s off; no Additionals tier',
+          titles == ['Canvas', 'Media', 'Beat', 'Layout', 'Motion', 'Captions', 'Overlay'] and tier_shut
+          and pg.evaluate("[...document.querySelectorAll('#panel>section.card')].map(c=>c.dataset.id).join()") == 'canvas,media,beat,layout,motion,captions,overlay', f'{titles} shut at first: {tier_shut}')
     check('Export and Presets are sheets', pg.evaluate("!!document.querySelector('#islandSheets [data-sheet=export]')&&!!document.querySelector('#pcapSheets [data-sheet=presets]')"))
     blank = pg.evaluate("(()=>{const c=document.querySelector('#cv'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=4*97)s.add(d[i]+','+d[i+1]+','+d[i+2]);return s.size;})()")
     check('with no media, the stage shows the layout with numbered placeholders', blank > 2, f'{blank} colours')
