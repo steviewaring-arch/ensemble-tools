@@ -1,5 +1,12 @@
 # Changelog
 
+## 2 December 2026 – Tutti 6.8: Export opens in Safari 17; Letter space and Line space; Look says what it's on
+
+- **Fixed – Export in Safari 17** (Steve's 17.6): the sheet slides open from nothing, and Safari before 18 can leave that slide stuck shut, so Export opened onto an empty island. Segue, Rubato and Tempo already opened their sheets flat there; Tutti's own frame didn't. It does now – flat from the start in Safari before 18, and in anything else whose sheet is still shut once the slide should be over. Checked by machine with Safari 17.6's identity.
+- **Letter space and Line space, on one scale.** Both are a share of the row, so equal numbers make equal gaps across and down; **Butted** at 0 (no space, no hairline), spaced out above, **overlapping below 0** (to −40%). **Link spacing** moves them together. Type's controls now run in the order you'd set them: the words (Text, Case, Font, Mix weights), then the runs (Direction, Fit, Shortest, Longest), then the spacing.
+- **Looks:** Butted, Spaced, Overlapped, Columns – shape and spacing only, never your words. The Look field now says which look is in use, and *Custom* once you've changed it (it used to go straight back to "Choose…").
+- With Style on Marks, the 12 export hashes are identical to 6.7.5.
+
 ## 2 December 2026 – Segue 1.5: hold on the high points
 
 Where the music lifts, the picture sits (Steve: "moments where the music speeds but the visual sits"). In Beat, with a track:

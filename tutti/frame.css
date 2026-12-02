@@ -248,3 +248,7 @@
   .typegrp .row .seg button{flex:1 1 auto;padding:0 10px}
   #tRun,#typeText{resize:none;field-sizing:content;min-height:44px;max-height:160px;line-height:1.35}
   .typegrp>.run-wrap{margin:0 0 10px}
+
+  /* 6.8: Type's switches (Mix weights, Link spacing) sit in its group like any switch in a card */
+  .typegrp>.toggle{display:grid;grid-template-columns:var(--lc) auto;column-gap:10px;align-items:center;min-height:var(--h-ctl);margin:0 0 10px}
+  .typegrp>.toggle>span{order:-1;font-weight:500;color:var(--ink-strong);line-height:1.2}
