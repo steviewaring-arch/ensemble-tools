@@ -5404,7 +5404,9 @@ function selectItem(id,open){if(id!==selId)selKey=null;selId=id;dirty=true;if(!i
    fit, centred. No columns, rows or gutters (Steve: "just grids and margins"). The middle lines are always there. */
 function guideLines(){const [W,H]=size(),m=clamp(+S.guM||0,0,Math.min(W,H)/2-1),N=Math.round(+S.guN||0);
   const xs=[0,W/2,W],ys=[0,H/2,H],gx=[],gy=[];if(m>0){xs.push(m,W-m);ys.push(m,H-m);}
-  if(N>1){const c=(W-2*m)/N,R=Math.max(1,Math.round((H-2*m)/c)),r=(H-2*m)/R;if(c>2){for(let i=1;i<N;i++)gx.push(m+i*c);for(let j=1;j<R;j++)gy.push(m+j*r);}}
+  /* N rows and N columns, both. It used to take N as the columns and work the rows
+     out to keep each cell near square, so asking for 4 never gave you 4 x 4. */
+  if(N>1){const c=(W-2*m)/N,r=(H-2*m)/N;if(c>2&&r>2){for(let i=1;i<N;i++)gx.push(m+i*c);for(let j=1;j<N;j++)gy.push(m+j*r);}}
   xs.push(...gx);ys.push(...gy);return{xs,ys,gx,gy,m,W,H};}
 function snapMove(r,dx,dy,free){if(free||!S.guides||S.guSnap===false)return[dx,dy,null,null];const L=guideLines(),tol=7/scrPx();
   const best=(edges,lines)=>{let b=null;for(const e of edges)for(const l of lines){const d=l-e;if(Math.abs(d)<=tol&&(!b||Math.abs(d)<Math.abs(b.d)))b={d,l};}return b;};

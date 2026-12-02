@@ -5530,8 +5530,13 @@ function mountGuides(o){
   const view=o.view,cv=o.canvas,key=(o.key||'app')+':guides';
   const btn=g('guidesBtn'),more=g('guidesMore'),pop=g('guidePop');
   if(!btn||!cv)return null;
-  let G={on:false,margin:5,cells:0};
+  let G={on:false,edge:4,cells:0};
   try{G=Object.assign(G,JSON.parse(localStorage.getItem(key)||'{}'));}catch(e){}
+  /* `margin` was a share of each way across and is now `edge`, a share of the
+     shorter side used on all four. Carry a saved one over rather than dropping
+     someone back to the default without saying so. */
+  if(G.edge==null&&G.margin!=null){G.edge=Math.max(0,Math.min(12,+G.margin||0));}
+  delete G.margin;
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(G));}catch(e){}};
   const ov=document.createElement('div');ov.className='guide-ov';ov.setAttribute('aria-hidden','true');
   view.appendChild(ov);
@@ -5542,12 +5547,21 @@ function mountGuides(o){
     const w=cv.offsetWidth,h=cv.offsetHeight;
     ov.style.left=cv.offsetLeft+'px';ov.style.top=cv.offsetTop+'px';
     ov.style.width=w+'px';ov.style.height=h+'px';
-    const m=Math.max(0,Math.min(45,+G.margin||0)),mx=w*m/100,my=h*m/100;
-    ov.style.setProperty('--gm-x',mx+'px');ov.style.setProperty('--gm-y',my+'px');
+    /* The margin is the same space on every edge, whatever shape the canvas is.
+       It used to be a share of each way across (w*m/100 and h*m/100), so on a
+       1000 x 500 canvas a "5%" margin was 50px at the sides and 25px top and
+       bottom - equal only when the canvas was square. Taking the share off the
+       shorter side instead gives one measure, used on all four edges, that still
+       grows and shrinks with the canvas. */
+    const m=Math.max(0,Math.min(45,+G.edge||0)),mg=Math.min(w,h)*m/100;
+    ov.style.setProperty('--gm-x',mg+'px');ov.style.setProperty('--gm-y',mg+'px');
+    /* Cells split what is inside the margin into that many rows AND columns.
+       It used to take the number as columns alone and work the rows out to keep
+       each cell near square, so asking for 4 never gave you 4 x 4. */
     const n=Math.max(0,Math.min(24,Math.round(+G.cells||0)));
     ov.classList.toggle('has-grid',n>0);
-    if(n>0){const iw=w-mx*2,ih=h-my*2,cw=iw/n,rows=Math.max(1,Math.round(ih/cw));
-      ov.style.setProperty('--gc',(iw/n)+'px');ov.style.setProperty('--gr',(ih/rows)+'px');}
+    if(n>0){const iw=w-mg*2,ih=h-mg*2;
+      ov.style.setProperty('--gc',(iw/n)+'px');ov.style.setProperty('--gr',(ih/n)+'px');}
   }
   let draw2=()=>{};
   function paint(){btn.setAttribute('aria-pressed',!!G.on);draw();}
@@ -5569,10 +5583,12 @@ function mountGuides(o){
     const t=document.createElement('div');t.className='pop-title';t.textContent='Guides';pop.append(t);
     /* four each, so a row holds them; "Cells" rather than Columns or Grid, which
        both already mean something else in these panels */
-    const u1=seg('Margin',[[0,'None'],[5,'5%'],[8,'8%'],[10,'10%']],()=>+G.margin,v=>{G.margin=v;});
-    const u2=seg('Cells',[[0,'None'],[4,'4'],[6,'6'],[12,'12']],()=>+G.cells,v=>{G.cells=v;});
+    /* Sizes, not percentages: a percentage is what made the margin unequal, and
+       naming the sizes stops anyone reading the number as a share of the width. */
+    const u1=seg('Margin',[[0,'None'],[4,'Thin'],[8,'Medium'],[12,'Wide']],()=>+G.edge,v=>{G.edge=v;});
+    const u2=seg('Cells',[[0,'None'],[2,'2'],[4,'4'],[8,'8']],()=>+G.cells,v=>{G.cells=v;});
     const h=document.createElement('p');h.className='hint';
-    h.textContent='Over the preview only \u2013 nothing of them goes into an export. The margin is a share of each way across; the cells sit inside it, kept near square.';
+    h.textContent='Over the preview only \u2013 nothing of them goes into an export. The margin is the same space on every edge; the cells split what is inside it into that many rows and columns.';
     pop.append(h);
     draw2=()=>{u1();u2();};
     draw2();

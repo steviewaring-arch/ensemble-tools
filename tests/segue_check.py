@@ -946,11 +946,19 @@ with sync_playwright() as p:
       segue.set('layout','one');out.slides=shown().includes('inMove');segue.applyPreset('Masonry drift');return out;}""")
     check('Movement in the other kinds (0.11): a gentle zoom or drift inside each picture, off by default, loop-exact – Slides keeps its own',
           mv['before'] is True and mv['off'] == 'none' and mv['inner'] == mv['n'] and mv['moves'] and mv['loop'] and mv['most'] <= 1.081 and not mv['slides'], str(mv))
-    gd = pg.evaluate("""()=>{segue.set('guM',64);segue.set('guN',6);const L=segue.guideLines(),inner=L.W-2*L.m,ih=L.H-2*L.m,d=L.gy.map((y,i)=>(i?y-L.gy[i-1]:y-L.m));
+    gd = pg.evaluate("""()=>{segue.set('guM',64);segue.set('guN',6);const L=segue.guideLines(),iw=L.W-2*L.m,ih=L.H-2*L.m,
+      d=L.gy.map((y,i)=>(i?y-L.gy[i-1]:y-L.m)),dx=L.gx.map((x,i)=>(i?x-L.gx[i-1]:x-L.m));
       segue.set('guN',0);const L0=segue.guideLines();segue.set('guN',6);
-      return {gx:L.gx.length,cell:inner/6,rowsEven:d.every(v=>Math.abs(v-d[0])<1e-6),rowH:d[0],gy:L.gy.length,none:L0.gx.length+L0.gy.length};}""")
-    check('Guides are a margin and a grid: 6 across means 5 lines, rows divide the space evenly into near-square cells; 0 is none',
-          gd['gx'] == 5 and gd['rowsEven'] and abs(gd['rowH'] / gd['cell'] - 1) < .2 and gd['none'] == 0, str(gd))
+      return {gx:L.gx.length,gy:L.gy.length,colW:iw/6,rowH:ih/6,
+              colsEven:dx.every(v=>Math.abs(v-dx[0])<1e-6),rowsEven:d.every(v=>Math.abs(v-d[0])<1e-6),
+              firstCol:dx[0],firstRow:d[0],none:L0.gx.length+L0.gy.length};}""")
+    # 2 Dec: 6 means 6 rows AND 6 columns. It used to mean 6 columns, with the rows
+    # worked out to keep each cell near square - so 6 never gave you a 6 x 6 grid.
+    # This check asserted that old behaviour, so it changed with it.
+    check('Guides are a margin and a grid: 6 splits the space inside the margin into 6 rows and 6 columns, evenly, square or not; 0 is none',
+          gd['gx'] == 5 and gd['gy'] == 5 and gd['colsEven'] and gd['rowsEven']
+          and abs(gd['firstCol'] - gd['colW']) < 1e-6 and abs(gd['firstRow'] - gd['rowH']) < 1e-6
+          and gd['none'] == 0, str(gd))
     pg.keyboard.press('Escape'); time.sleep(.2)
     pg.evaluate("()=>{segue.applyPreset('Straight cuts');segue.set('oneFit','bleed');segue.items.forEach(i=>{i.join='own';i.zm=100;});segue.refresh();segue.setPlaying(false);segue.setClock(segue.momentOf(segue.items[0]));}"); time.sleep(.4)
     cvb = pg.locator('#cv').bounding_box(); k6 = cvb['width'] / pg.evaluate("segue.E.canvasSize(segue.S)[0]")
