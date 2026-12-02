@@ -72,10 +72,17 @@
     const box=document.createElement('div'),f=document.createElement('span'),k=document.createElement('span');box.className='rng-box';f.className='rng-fill';k.className='rng-tick';
     box.classList.add('inner');box.append(f,k,head,inp);d.replaceChildren(box);inp.addEventListener('input',()=>syncRange(box));dragBox(box);syncRange(box);}
   const edges=$('edges');if(edges){const up=()=>edges.querySelectorAll('.edge').forEach(upgradeEdge);new MutationObserver(up).observe(edges,{childList:true});up();}
-  setInterval(()=>{syncRanges();summaries();},400);
+  setInterval(()=>{syncRanges();summaries();if(window.showLook&&document.activeElement!==$('looks'))showLook();},400);
 
   /* Export: a sheet that grows out of the island */
-  const setSheet=open=>{sheet.hidden=!open;island.classList.toggle('open',open);opener.setAttribute('aria-expanded',open);opener.title=open?'':'Save or download what’s on the stage';layout();};
+  /* Safari 17 can leave the sheet's row at 0 – the 0fr-to-1fr slide never runs and Export opens onto an empty
+     island (Steve's Safari 17.6, 2 Dec 2026; the same as Segue found in Nov). Safari before 18 opens it flat from
+     the start, and anything else whose row is still shut once the slide should be over does from then on. */
+  {const m=/Version\/(\d+)[.\d]* Safari/.exec(navigator.userAgent);if(m&&+m[1]<18&&!/Chrome|Chromium|Edg/.test(navigator.userAgent))document.documentElement.classList.add('flat-sheets');}
+  let flatT=0;
+  const setSheet=open=>{sheet.hidden=!open;island.classList.toggle('open',open);opener.setAttribute('aria-expanded',open);opener.title=open?'':'Save or download what’s on the stage';layout();
+    clearTimeout(flatT);if(open)flatT=setTimeout(()=>{const root=document.documentElement,sh=island.querySelector(':scope>.sheets');
+      if(!root.classList.contains('flat-sheets')&&island.classList.contains('open')&&sh&&sh.getBoundingClientRect().height<2){root.classList.add('flat-sheets');layout();}},480);};
   opener.addEventListener('click',e=>{e.stopPropagation();setSheet(sheet.hidden);});
   /* a countdown, recording or file in the making puts the sheet away: the island shows what's
      happening, then Export comes back shut – it never springs open again on its own */
@@ -152,7 +159,7 @@
   const RANGE={tsize:'tsize',tlh:'tlh',track:'tracking',gAngle:'typeGradAngle',twidth:'typeW',theight:'typeH',tslant:'typeSlant',grid:'grid',zoom:'zoom',sblur:'srcBlur',
     minsize:'minsize',ssize:'shapeScale',mixAmt:'mixAmount',mixWhere:'mixWhere',tMin:'tMin',tMax:'tMax',tLetter:'tLetter',tLine:'tLine',opacity:'opacity',tlev:'threshLever',rot:'baseRot',rjit:'rotJit',pjit:'posJit'};
   Object.keys(RANGE).forEach(id=>{const inp=$(id),w=inp&&inp.closest('.ctl.rng');if(w)key(w,words(w.querySelector('.lbl')),RANGE[id]);});
-  [['tMix','mix'],['tWeights','tWeights'],['tTrue','trueColour'],['tGrad','typeGrad'],['tFill','fill'],['tInvert','invert'],['tScale','scale'],['tKeepSvg','keepSvgColor']].forEach(([id,k])=>{const t=$(id);if(t)key(t,words(t.querySelector('span')),k);});
+  [['tMix','mix'],['tWeights','tWeights'],['tLink','tLink'],['tTrue','trueColour'],['tGrad','typeGrad'],['tFill','fill'],['tInvert','invert'],['tScale','scale'],['tKeepSvg','keepSvgColor']].forEach(([id,k])=>{const t=$(id);if(t)key(t,words(t.querySelector('span')),k);});
   [['bgColor','bg'],['aspect','aspect'],['arW',['arW','arH']],['res','res']].forEach(([id,k])=>{const r=$(id)&&$(id).closest('.row');if(r)key(r,words(r.querySelector('.lbl')),k);});
   {const r=$('alignSeg')&&$('alignSeg').previousElementSibling;if(r&&r.classList.contains('row'))key(r,'Align','align');}
   /* Mixed sizes (6.4): each row of sizes is its own setting; Shuffle's dot puts the first pattern back */

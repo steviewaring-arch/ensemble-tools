@@ -400,11 +400,20 @@ def run(p, eng, mode):
         L('#tRun').fill('Ensemble tools'); wait_render()
         if set(ev('placements().map(p=>p.word)')) - {'Ensemble', 'tools'}: raise Exception('running words wrong')
         L('#tDirSeg button[data-v="rows"]').click(); L('#tFitSeg button[data-v="stretch"]').click(); pg.wait_for_timeout(900)
-        L('#looks').select_option(index=3); wait_render()
+        L('#looks').select_option(label='Columns'); wait_render()
         if ev('S.tDir') != 'cols' or ev('S.tFit') != 'keep': raise Exception('the Columns look did not apply')
         if ev('S.tRun') != 'Ensemble tools': raise Exception('a Look changed the words')
+        if ev("document.getElementById('looks').selectedOptions[0].text") != 'Columns': raise Exception('the Look field does not say the look in use')
         L('#undoBtn').click(); pg.wait_for_timeout(300)
         if ev('S.tDir') != 'rows': raise Exception('Undo did not take the look back')
+        L('#looks').select_option(label='Columns'); wait_render()
+        # 6.8: Letter space and Line space, butted at 0, overlapping below it, linked
+        if not ev('S.tLink'): raise Exception('Columns should link the spacing')
+        ev("(()=>{const i=document.getElementById('tLetter');i.value=-12;i.dispatchEvent(new Event('input',{bubbles:true}))})()"); wait_render()
+        if ev('S.tLine') != -12 or ev("document.getElementById('tLineV').textContent") != '\u221212%': raise Exception('linked Line space did not follow Letter space')
+        if ev("document.getElementById('looks').selectedOptions[0].text") != 'Custom': raise Exception('a changed look should say Custom')
+        if not ev('placements().length'): raise Exception('overlapping spacing drew nothing')
+        L('#undoBtn').click(); L('#undoBtn').click(); pg.wait_for_timeout(300)
         s0 = canvas_sig(); L('#tTrue').click(); wait_render()
         if canvas_sig() == s0: raise Exception('True colour changed nothing')
         L('#tTrue').click(); L('#styleSeg button[data-v="marks"]').click(); wait_render()
@@ -412,6 +421,16 @@ def run(p, eng, mode):
         return 'swaps controls, band words, Running, a Look and Undo, True colour'
     check(tag, 'Type: the controls, words, a Look, True colour', type_ui)
     check(tag, 'House colour picker', house_picker)
+    # 6.8: Safari before 18 opens the Export sheet flat – the slide can stick shut there (Steve's Safari 17.6, 2 Dec)
+    def safari17_sheet():
+        if eng != 'chromium' or mode != 'direct': return 'checked once, in Chromium'
+        c = b.new_context(viewport={'width': 1440, 'height': 860}, user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15')
+        q = c.new_page(); q.goto(base + 'docs/tutti/'); q.wait_for_timeout(1000)
+        q.set_input_files('#fileIn', PHOTO); q.wait_for_timeout(700); q.click('#exportOpen'); q.wait_for_timeout(600)
+        h = q.evaluate("document.querySelector('#exportbar>.sheets').getBoundingClientRect().height"); flat = q.evaluate("document.documentElement.classList.contains('flat-sheets')"); c.close()
+        if not flat or h < 40: raise Exception(f'sheet {h}px tall, flat {flat}')
+        return f'opens flat, {round(h)}px'
+    check(tag, 'Export opens in Safari 17', safari17_sheet)
     check(tag, 'no script errors', lambda: (not errs) or (_ for _ in ()).throw(Exception('; '.join(errs[:3]))))
     pg.screenshot(path=os.path.join(OUT, f'tutti_{eng}_{mode}.png'))
     b.close()
