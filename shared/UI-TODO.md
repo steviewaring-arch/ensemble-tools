@@ -470,6 +470,38 @@ Every suite green against the baselines on main, `tests/corner_check.py` include
 
 ## History
 
+- **2 Dec – step 1 of the house plan.** One file: `shared/tokens.css` +
+  `components.css` + `kit.css` became **`shared/house.css`**, under a header saying in
+  plain words what it is and how it reaches a tool. One load order: every tool now
+  loads the house first and its own CSS last. Before, Segue and Tutti let the tool
+  win and Rubato and Tempo let the house win – the same rule behaved differently
+  depending on which tool you were in, which is why "change it once" did not work.
+  **Five corner names for five rungs** (`--r-panel` 12, `--r-card` 10, `--r-ctl` 8,
+  `--r-chip` 6, `--r-sw` 4). There had been nine names: 12 was `--r-frame` and
+  `--r-surface`, 6 was `--r-chip`, `--r-in` and `--r-inner`, `--r-card` held the
+  control's 8, and the card's own 10 hid under `--r-cardk`. No pixel moved.
+  Rubato's `.more-toggle` was a copy of a house part, including an `all:unset` that
+  wiped the house once the tool loaded last. Deleted; Rubato's More heading now
+  computes what the other three get.
+  **A brake:** `shared/one-tool.md` lists all 219 one-tool components with a reason
+  each, and `tests/one_tool_only.py` fails on any that is not listed. Segue 1.4 added
+  15 unnoticed; 1.5 landed the same day. The list is the backlog and only shrinks.
+  **The check had gone blind:** Segue 1.4's one-section-at-a-time meant the house
+  check only ever read one section of it – 2,803 elements down to 2,058, every axis
+  still green. It now reads each section in turn (2,698), dedupes by place rather
+  than by looks, and **fails if coverage drops below 2,500**.
+  The kit page carries **"The house, in short"**: corners, greys, type and the
+  hairlines-not-shadows rule, every number read out of `house.css` as the page builds.
+  `tests/board.sh` runs the whole board serially, and now includes `segue_beat_check`,
+  which nothing had been running in a full pass.
+  Proved by diffing every computed style of every element against a clean build of
+  Segue 1.5: **Segue, Tutti and Tempo identical**, Rubato differing only in the More
+  heading above.
+
+  **Next (step 2):** move the common things into the house, family by family, menus
+  and headers first. Then the short house sheet in Steve's words, then a starting
+  point for tool five. `shared/one-tool.md` is the running list of what is left.
+
 - **1 Dec (evening):** Segue 1.4.1 – one section open at a time, with a pin to keep any open (and ⌘/Ctrl/Shift for one click); a section with a switch folds by its name, the box switches it. Tried in Segue first – to take to Tutti, Rubato and Tempo once Steve has used it (`card()` in their `core.js`, the pin's CSS).
 - **1 Dec:** one tile for the house. Rubato and Tempo both wrote `.thumb` – same
   name, same component, drifted. Rubato was on a literal 12px corner (rounder than
