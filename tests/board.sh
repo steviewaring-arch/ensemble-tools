@@ -11,8 +11,8 @@
 cd "$(dirname "$0")/.." || exit 1
 
 ALL="dead_css one_tool_only tutti_check tempo_check tempo09_check tempo011_check
-     rubato_features rubato_regress segue_check segue_ui_check licence_check
-     split_check corner_check"
+     rubato_features rubato_regress segue_check segue_ui_check segue_beat_check
+     licence_check split_check corner_check"
 
 KEEP='^(FAIL|PASS)|passed|pass\.|identical|stray|elements read|checks|belong to one tool|lost the other half'
 PICK="${1:-}"
