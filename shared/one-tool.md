@@ -1,257 +1,261 @@
 # What each tool keeps to itself
 
-Every component here is styled in one tool and nowhere else. Some belong to one
-tool for good reasons - Tutti's halftone dials are no business of Segue's. Others
-are just the same thing built twice and have not been moved into the house yet.
+Every component here is styled in one tool and nowhere else. That is not automatically
+wrong - a tool is entitled to its own things. What matters is knowing which is which.
 
 `tests/one_tool_only.py` reads this file. A component styled in one tool that is
-**not listed here fails the check**, so the list cannot grow quietly: anything new
-is either a house component or it is written down here with a reason. The list is
-the backlog, and it only ever shrinks.
+**not listed here fails the check**, so the list cannot grow quietly: anything new is
+either a house component or it is written down here with a reason.
 
-Seeded 2 Dec 2026 from what was already there. "not yet looked at" means exactly
-that - no one has decided whether it belongs to the house.
+Three kinds, sorted 2 Dec 2026 by reading what each rule actually sets:
 
-Some entries are **hooks, not looks**: a class that code or a test selects on, which
-carries no styling of its own beyond what is genuinely that tool's. Those are fine to
-keep - the look lives in the house, the name stays so the tool can find its own
-elements. When a component moves into the house, this is usually what is left behind.
+- **placing** - it only says where something sits in that tool's own layout: width,
+  margin, which grid cell, what order. The house has no opinion on where a tool puts
+  its own things, so these are not a backlog. 56 of them.
+- **a hook, not a look** - code or a test selects on it, and it carries no look of its
+  own beyond what is genuinely that tool's. Fine to keep: the look lives in the house,
+  the name stays so the tool can find its own elements. This is usually what is left
+  behind when a component moves into the house.
+- **sets a look** - colour, corner, type, shadow, background. These are the ones that
+  could belong to the house, and the real backlog. 163 of them, though many will turn
+  out to be genuinely one tool's job once looked at.
 
-## Rubato (42)
 
-| component | why it is one tool's |
+## Rubato (42: 35 set a look, 7 placing)
+
+| component | what it is |
 |---|---|
-| `.auto` | not yet looked at |
-| `.chip-b` | not yet looked at |
-| `.chip-val` | not yet looked at |
-| `.chip-x` | not yet looked at |
-| `.chips` | not yet looked at |
-| `.d-hub` | not yet looked at |
-| `.d-needle` | not yet looked at |
-| `.d-ring` | not yet looked at |
-| `.d-wedge` | not yet looked at |
-| `.dest-grid` | not yet looked at |
-| `.dest-n` | not yet looked at |
-| `.dest-name` | not yet looked at |
-| `.dest-pt` | not yet looked at |
-| `.dest-row` | not yet looked at |
-| `.dest-t` | not yet looked at |
-| `.dests` | not yet looked at |
-| `.from` | not yet looked at |
-| `.hold` | not yet looked at |
-| `.in` | not yet looked at |
-| `.kbtn` | not yet looked at |
-| `.kern-list` | not yet looked at |
-| `.khint` | not yet looked at |
-| `.kval` | not yet looked at |
-| `.lbar` | not yet looked at |
-| `.lbar-h` | not yet looked at |
-| `.lbar-legend` | not yet looked at |
-| `.lg` | not yet looked at |
-| `.lseg` | not yet looked at |
-| `.p-axis` | not yet looked at |
-| `.p-dot` | not yet looked at |
-| `.p-shape` | not yet looked at |
-| `.pad` | not yet looked at |
-| `.pair-fill` | not yet looked at |
-| `.pair-h` | not yet looked at |
-| `.pair-track` | not yet looked at |
-| `.seed-row` | not yet looked at |
-| `.tb-font` | not yet looked at |
-| `.tb-name` | not yet looked at |
-| `.tb-size` | not yet looked at |
-| `.tblock` | not yet looked at |
-| `.tblock-head` | not yet looked at |
-| `.to` | not yet looked at |
+| `.auto` | sets a look (background, box-shadow) – not yet looked at |
+| `.chip-b` | sets a look (border, border-radius, color) – not yet looked at |
+| `.chip-val` | sets a look (color) – not yet looked at |
+| `.chip-x` | sets a look (color) – not yet looked at |
+| `.chips` | placing only – where it sits in this tool's layout |
+| `.d-hub` | sets a look (fill) – not yet looked at |
+| `.d-needle` | sets a look (stroke) – not yet looked at |
+| `.d-ring` | sets a look (fill, stroke) – not yet looked at |
+| `.d-wedge` | sets a look (fill, opacity) – not yet looked at |
+| `.dest-grid` | sets a look (background, border-radius) – not yet looked at |
+| `.dest-n` | sets a look (color, font-size) – not yet looked at |
+| `.dest-name` | placing only – where it sits in this tool's layout |
+| `.dest-pt` | sets a look (background, border, border-radius) – not yet looked at |
+| `.dest-row` | placing only – where it sits in this tool's layout |
+| `.dest-t` | sets a look (font-size) – not yet looked at |
+| `.dests` | placing only – where it sits in this tool's layout |
+| `.from` | sets a look (background, border) – not yet looked at |
+| `.hold` | sets a look (background, opacity) – not yet looked at |
+| `.in` | sets a look (background, border-radius, opacity) – not yet looked at |
+| `.kbtn` | sets a look (background, border, border-radius) – not yet looked at |
+| `.kern-list` | placing only – where it sits in this tool's layout |
+| `.khint` | sets a look (background, border, color) – not yet looked at |
+| `.kval` | sets a look (background, border, color) – not yet looked at |
+| `.lbar` | sets a look (background, border, border-radius) – not yet looked at |
+| `.lbar-h` | sets a look (background, border, border-radius) – not yet looked at |
+| `.lbar-legend` | sets a look (background, border-radius, color) – not yet looked at |
+| `.lg` | sets a look (background, border-radius, opacity) – not yet looked at |
+| `.lseg` | sets a look (background, border-radius, opacity) – not yet looked at |
+| `.p-axis` | sets a look (fill, stroke) – not yet looked at |
+| `.p-dot` | sets a look (fill) – not yet looked at |
+| `.p-shape` | sets a look (fill, stroke) – not yet looked at |
+| `.pad` | sets a look (background, border, border-radius) – not yet looked at |
+| `.pair-fill` | sets a look (background, border-radius, opacity) – not yet looked at |
+| `.pair-h` | sets a look (background, border, border-radius) – not yet looked at |
+| `.pair-track` | sets a look (background, border, border-radius) – not yet looked at |
+| `.seed-row` | sets a look (color, font-size) – not yet looked at |
+| `.tb-font` | sets a look (font-size) – not yet looked at |
+| `.tb-name` | sets a look (color, font-size) – not yet looked at |
+| `.tb-size` | placing only – where it sits in this tool's layout |
+| `.tblock` | sets a look (border-top) – not yet looked at |
+| `.tblock-head` | placing only – where it sits in this tool's layout |
+| `.to` | sets a look (background, border) – not yet looked at |
 
-## Segue (89)
+## Segue (89: 65 set a look, 24 placing)
 
-| component | why it is one tool's |
+| component | what it is |
 |---|---|
-| `.arrow` | not yet looked at |
-| `.bars` | not yet looked at |
-| `.beat-fit` | not yet looked at |
-| `.beats` | not yet looked at |
-| `.chip-lab` | not yet looked at |
-| `.det-arrows` | not yet looked at |
-| `.det-end` | not yet looked at |
-| `.dragging` | not yet looked at |
-| `.editing` | not yet looked at |
-| `.enl` | not yet looked at |
-| `.err-note` | not yet looked at |
-| `.feel-pic` | not yet looked at |
-| `.first` | not yet looked at |
-| `.flash` | not yet looked at |
-| `.fp-base` | not yet looked at |
-| `.fp-cap` | not yet looked at |
-| `.fp-curve` | not yet looked at |
-| `.grab` | not yet looked at |
-| `.grabbing` | not yet looked at |
-| `.has-sw` | not yet looked at |
-| `.head-sw` | not yet looked at |
-| `.held` | not yet looked at |
-| `.hover` | not yet looked at |
-| `.img-in` | not yet looked at |
-| `.img-lab` | not yet looked at |
-| `.in` | not yet looked at |
-| `.kind` | not yet looked at |
-| `.kinds` | not yet looked at |
-| `.labelled` | not yet looked at |
-| `.layer` | not yet looked at |
-| `.muted` | not yet looked at |
-| `.no-dots` | not yet looked at |
-| `.off` | not yet looked at |
-| `.path-pic` | not yet looked at |
-| `.pd-a` | not yet looked at |
-| `.pd-b` | not yet looked at |
-| `.pd-bg` | not yet looked at |
-| `.pd-f` | not yet looked at |
-| `.pd-o` | not yet looked at |
-| `.pd-out` | not yet looked at |
-| `.pin` | not yet looked at |
-| `.pinned` | not yet looked at |
-| `.place` | not yet looked at |
-| `.pp-dot` | not yet looked at |
-| `.pp-line` | not yet looked at |
-| `.pp-stop` | not yet looked at |
-| `.proj-acts` | not yet looked at |
-| `.proj-btn` | not yet looked at |
-| `.proj-field` | not yet looked at |
-| `.proj-ic` | not yet looked at |
-| `.proj-list` | not yet looked at |
-| `.proj-name` | not yet looked at |
-| `.proj-pop` | not yet looked at |
-| `.proj-row` | not yet looked at |
-| `.proj-state` | not yet looked at |
-| `.proj-thumb` | not yet looked at |
-| `.projbar` | not yet looked at |
-| `.run-bars` | not yet looked at |
-| `.run-head` | not yet looked at |
-| `.run-n` | not yet looked at |
-| `.run-size` | not yet looked at |
-| `.run-tog` | not yet looked at |
-| `.scrubw` | not yet looked at |
-| `.selhint` | not yet looked at |
-| `.shut` | not yet looked at |
-| `.spot` | not yet looked at |
-| `.squeezed` | not yet looked at |
-| `.strip` | not yet looked at |
-| `.strip-g` | not yet looked at |
-| `.ticks` | not yet looked at |
-| `.tight` | not yet looked at |
-| `.tight-bar` | not yet looked at |
-| `.tp-bg` | not yet looked at |
-| `.tp-go` | not yet looked at |
-| `.trans-pic` | not yet looked at |
-| `.trim` | not yet looked at |
-| `.trim-bar` | not yet looked at |
-| `.trim-chips` | not yet looked at |
-| `.trim-frame` | not yet looked at |
-| `.trim-frames` | not yet looked at |
-| `.trim-h` | not yet looked at |
-| `.trim-head` | not yet looked at |
-| `.trim-strip` | not yet looked at |
-| `.trim-win` | not yet looked at |
-| `.trk-ico` | not yet looked at |
-| `.wave` | not yet looked at |
-| `.wave-lab` | not yet looked at |
-| `.way` | not yet looked at |
-| `.x` | not yet looked at |
+| `.arrow` | sets a look (background, color, opacity) – not yet looked at |
+| `.bars` | sets a look (opacity) – not yet looked at |
+| `.beat-fit` | placing only – where it sits in this tool's layout |
+| `.beats` | sets a look (color) – not yet looked at |
+| `.chip-lab` | sets a look (color, font-size) – not yet looked at |
+| `.det-arrows` | placing only – where it sits in this tool's layout |
+| `.det-end` | placing only – where it sits in this tool's layout |
+| `.dragging` | sets a look (opacity) – not yet looked at |
+| `.editing` | sets a look (background) – not yet looked at |
+| `.enl` | sets a look (color) – not yet looked at |
+| `.err-note` | sets a look (background, border-radius, color) – not yet looked at |
+| `.feel-pic` | sets a look (background, border-radius, color) – not yet looked at |
+| `.first` | sets a look (opacity) – not yet looked at |
+| `.flash` | placing only – where it sits in this tool's layout |
+| `.fp-base` | sets a look (fill, stroke) – not yet looked at |
+| `.fp-cap` | sets a look (color, font-size, line-height) – not yet looked at |
+| `.fp-curve` | sets a look (fill, stroke) – not yet looked at |
+| `.grab` | placing only – where it sits in this tool's layout |
+| `.grabbing` | placing only – where it sits in this tool's layout |
+| `.has-sw` | sets a look (opacity) – not yet looked at |
+| `.head-sw` | placing only – where it sits in this tool's layout |
+| `.held` | sets a look (color) – not yet looked at |
+| `.hover` | sets a look (background, box-shadow) – not yet looked at |
+| `.img-in` | placing only – where it sits in this tool's layout |
+| `.img-lab` | sets a look (color, font-size, font-weight) – not yet looked at |
+| `.in` | placing only – where it sits in this tool's layout |
+| `.kind` | sets a look (background, border, border-radius) – not yet looked at |
+| `.kinds` | placing only – where it sits in this tool's layout |
+| `.labelled` | placing only – where it sits in this tool's layout |
+| `.layer` | sets a look (border-bottom, border-left) – not yet looked at |
+| `.muted` | sets a look (color, font-size) – not yet looked at |
+| `.no-dots` | placing only – where it sits in this tool's layout |
+| `.off` | sets a look (color, opacity) – not yet looked at |
+| `.path-pic` | sets a look (background, border-radius, color) – not yet looked at |
+| `.pd-a` | sets a look (fill) – not yet looked at |
+| `.pd-b` | sets a look (fill) – not yet looked at |
+| `.pd-bg` | sets a look (fill) – not yet looked at |
+| `.pd-f` | sets a look (fill, stroke) – not yet looked at |
+| `.pd-o` | sets a look (fill, stroke) – not yet looked at |
+| `.pd-out` | sets a look (fill) – not yet looked at |
+| `.pin` | sets a look (background, border-radius, color) – not yet looked at |
+| `.pinned` | sets a look (color, opacity) – not yet looked at |
+| `.place` | sets a look (background, border-radius) – not yet looked at |
+| `.pp-dot` | sets a look (fill) – not yet looked at |
+| `.pp-line` | sets a look (fill, stroke) – not yet looked at |
+| `.pp-stop` | sets a look (fill, opacity) – not yet looked at |
+| `.proj-acts` | sets a look (border-radius, font-size) – not yet looked at |
+| `.proj-btn` | sets a look (backdrop-filter, background, border-radius) – not yet looked at |
+| `.proj-field` | sets a look (font-weight) – not yet looked at |
+| `.proj-ic` | sets a look (background, border-radius, color) – not yet looked at |
+| `.proj-list` | placing only – where it sits in this tool's layout |
+| `.proj-name` | sets a look (color, font-size, font-weight) – not yet looked at |
+| `.proj-pop` | sets a look (border-top) – not yet looked at |
+| `.proj-row` | sets a look (background, box-shadow, color) – not yet looked at |
+| `.proj-state` | sets a look (color, font-size) – not yet looked at |
+| `.proj-thumb` | sets a look (background, border-radius) – not yet looked at |
+| `.projbar` | sets a look (opacity) – not yet looked at |
+| `.run-bars` | sets a look (font-weight) – not yet looked at |
+| `.run-head` | placing only – where it sits in this tool's layout |
+| `.run-n` | sets a look (color) – not yet looked at |
+| `.run-size` | sets a look (background, color) – not yet looked at |
+| `.run-tog` | sets a look (background, border, color) – not yet looked at |
+| `.scrubw` | placing only – where it sits in this tool's layout |
+| `.selhint` | sets a look (backdrop-filter, background, border-radius) – not yet looked at |
+| `.shut` | placing only – where it sits in this tool's layout |
+| `.spot` | sets a look (background, border, border-radius) – not yet looked at |
+| `.squeezed` | placing only – where it sits in this tool's layout |
+| `.strip` | placing only – where it sits in this tool's layout |
+| `.strip-g` | placing only – where it sits in this tool's layout |
+| `.ticks` | sets a look (background) – not yet looked at |
+| `.tight` | placing only – where it sits in this tool's layout |
+| `.tight-bar` | placing only – where it sits in this tool's layout |
+| `.tp-bg` | sets a look (fill, stroke) – not yet looked at |
+| `.tp-go` | sets a look (fill, stroke) – not yet looked at |
+| `.trans-pic` | sets a look (background, border-radius, color) – not yet looked at |
+| `.trim` | placing only – where it sits in this tool's layout |
+| `.trim-bar` | sets a look (background, border-radius) – not yet looked at |
+| `.trim-chips` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.trim-frame` | sets a look (background, border-radius, color) – not yet looked at |
+| `.trim-frames` | placing only – where it sits in this tool's layout |
+| `.trim-h` | sets a look (background, border-radius) – not yet looked at |
+| `.trim-head` | sets a look (background, box-shadow) – not yet looked at |
+| `.trim-strip` | placing only – where it sits in this tool's layout |
+| `.trim-win` | sets a look (border-radius, box-shadow) – not yet looked at |
+| `.trk-ico` | sets a look (color) – not yet looked at |
+| `.wave` | sets a look (background, border-radius) – not yet looked at |
+| `.wave-lab` | sets a look (color, font-size) – not yet looked at |
+| `.way` | sets a look (background, border, border-radius) – not yet looked at |
+| `.x` | sets a look (color, font-size) – not yet looked at |
 
-## Tempo (35)
+## Tempo (35: 23 set a look, 12 placing)
 
-| component | why it is one tool's |
+| component | what it is |
 |---|---|
-| `.dev-list` | not yet looked at |
-| `.dev-meta` | not yet looked at |
-| `.dev-name` | not yet looked at |
-| `.dev-row` | not yet looked at |
-| `.dev-text` | not yet looked at |
-| `.hour-strip` | not yet looked at |
-| `.hs-axis` | not yet looked at |
-| `.hs-cell` | not yet looked at |
-| `.in` | not yet looked at |
-| `.inline` | not yet looked at |
-| `.layer-eye` | not yet looked at |
-| `.layer-foot` | not yet looked at |
-| `.layer-list` | not yet looked at |
-| `.layer-mv` | not yet looked at |
-| `.layer-name` | not yet looked at |
-| `.layer-row` | not yet looked at |
-| `.look` | not yet looked at |
-| `.look-line` | not yet looked at |
-| `.mine` | not yet looked at |
-| `.now` | not yet looked at |
-| `.off` | not yet looked at |
-| `.p-status` | not yet looked at |
-| `.row-chev` | not yet looked at |
+| `.dev-list` | placing only – where it sits in this tool's layout |
+| `.dev-meta` | sets a look (color, font-size) – not yet looked at |
+| `.dev-name` | sets a look (font-size) – not yet looked at |
+| `.dev-row` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.dev-text` | placing only – where it sits in this tool's layout |
+| `.hour-strip` | placing only – where it sits in this tool's layout |
+| `.hs-axis` | sets a look (color, font-size) – not yet looked at |
+| `.hs-cell` | sets a look (border, border-radius, box-shadow) – not yet looked at |
+| `.in` | placing only – where it sits in this tool's layout |
+| `.inline` | placing only – where it sits in this tool's layout |
+| `.layer-eye` | sets a look (background, border, border-radius) – not yet looked at |
+| `.layer-foot` | placing only – where it sits in this tool's layout |
+| `.layer-list` | placing only – where it sits in this tool's layout |
+| `.layer-mv` | sets a look (background, border, border-radius) – not yet looked at |
+| `.layer-name` | sets a look (color, font-size) – not yet looked at |
+| `.layer-row` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.look` | sets a look (box-shadow) – not yet looked at |
+| `.look-line` | sets a look (color, font-weight) – not yet looked at |
+| `.mine` | sets a look (opacity) – not yet looked at |
+| `.now` | placing only – where it sits in this tool's layout |
+| `.off` | sets a look (color, opacity) – not yet looked at |
+| `.p-status` | sets a look (color, font-size) – not yet looked at |
+| `.row-chev` | placing only – where it sits in this tool's layout |
 | `.theme-grid` | a hook, not a look – `refreshThemes()` selects on it. The grid is the house `.thumbs`; this only sets `--tile:76px` |
 | `.theme-tile` | a hook, not a look – three test suites select on it. The tile is the house `.thumb`; this only adds what is really Tempo's |
-| `.tt-clock` | not yet looked at |
-| `.tt-dial` | not yet looked at |
-| `.tt-name` | not yet looked at |
-| `.tt-prev` | not yet looked at |
-| `.tt-small` | not yet looked at |
-| `.tt-stack` | not yet looked at |
-| `.tt-tick` | not yet looked at |
-| `.tt-type` | not yet looked at |
-| `.tt-words` | not yet looked at |
-| `.up` | not yet looked at |
+| `.tt-clock` | sets a look (font-size, font-weight, letter-spacing) – not yet looked at |
+| `.tt-dial` | placing only – where it sits in this tool's layout |
+| `.tt-name` | sets a look (font-size, opacity) – not yet looked at |
+| `.tt-prev` | sets a look (border-radius, box-shadow) – not yet looked at |
+| `.tt-small` | sets a look (font-size) – not yet looked at |
+| `.tt-stack` | sets a look (font-size, letter-spacing, line-height) – not yet looked at |
+| `.tt-tick` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.tt-type` | sets a look (font-size, line-height) – not yet looked at |
+| `.tt-words` | sets a look (font-size, line-height) – not yet looked at |
+| `.up` | placing only – where it sits in this tool's layout |
 
-## Tutti (53)
+## Tutti (53: 40 set a look, 13 placing)
 
-| component | why it is one tool's |
+| component | what it is |
 |---|---|
-| `.active` | not yet looked at |
-| `.btn` | not yet looked at |
-| `.busy` | not yet looked at |
-| `.cancel` | not yet looked at |
-| `.cap-activity` | not yet looked at |
-| `.cap-choose` | not yet looked at |
-| `.card-tools` | not yet looked at |
-| `.cxm` | not yet looked at |
-| `.edge` | not yet looked at |
-| `.edges` | not yet looked at |
-| `.empty-s` | not yet looked at |
-| `.emptymark` | not yet looked at |
-| `.ep-sublabel` | not yet looked at |
-| `.file` | not yet looked at |
-| `.fmt` | not yet looked at |
-| `.fontpick` | not yet looked at |
-| `.grow` | not yet looked at |
-| `.idx` | not yet looked at |
-| `.inner` | not yet looked at |
-| `.lane-panel` | not yet looked at |
-| `.lbl` | not yet looked at |
-| `.lead-q` | not yet looked at |
-| `.live-dot` | not yet looked at |
-| `.markbox` | not yet looked at |
-| `.marks` | not yet looked at |
-| `.markseg` | not yet looked at |
-| `.meta` | not yet looked at |
-| `.mixgrp` | not yet looked at |
-| `.mk` | not yet looked at |
-| `.on-left` | not yet looked at |
-| `.own` | not yet looked at |
-| `.pp` | not yet looked at |
-| `.ppdot` | not yet looked at |
-| `.pre` | not yet looked at |
-| `.rec` | not yet looked at |
-| `.rec-btn` | not yet looked at |
-| `.row` | not yet looked at |
-| `.run-wrap` | not yet looked at |
-| `.seg2` | not yet looked at |
-| `.set` | not yet looked at |
-| `.show` | not yet looked at |
-| `.spin` | not yet looked at |
-| `.state` | not yet looked at |
-| `.stop` | not yet looked at |
-| `.stop-ic` | not yet looked at |
-| `.sttext` | not yet looked at |
-| `.svg-note` | not yet looked at |
-| `.svgbtn` | not yet looked at |
-| `.svgprev` | not yet looked at |
-| `.swatch` | not yet looked at |
-| `.txt-wrap` | not yet looked at |
-| `.typegrp` | not yet looked at |
-| `.working` | not yet looked at |
+| `.active` | sets a look (background, box-shadow, color) – not yet looked at |
+| `.btn` | sets a look (background, border, border-radius) – not yet looked at |
+| `.busy` | placing only – where it sits in this tool's layout |
+| `.cancel` | placing only – where it sits in this tool's layout |
+| `.cap-activity` | sets a look (border-radius, color, font-size) – not yet looked at |
+| `.cap-choose` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.card-tools` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.cxm` | placing only – where it sits in this tool's layout |
+| `.edge` | sets a look (color, font-size) – not yet looked at |
+| `.edges` | sets a look (font-size, font-weight) – not yet looked at |
+| `.empty-s` | sets a look (color, font-size, letter-spacing) – not yet looked at |
+| `.emptymark` | sets a look (color) – not yet looked at |
+| `.ep-sublabel` | sets a look (color, font-size, font-weight) – not yet looked at |
+| `.file` | placing only – where it sits in this tool's layout |
+| `.fmt` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.fontpick` | sets a look (font-size, text-decoration) – not yet looked at |
+| `.grow` | sets a look (color, font-weight, line-height) – not yet looked at |
+| `.idx` | sets a look (color, font-size) – not yet looked at |
+| `.inner` | sets a look (font-size, font-weight) – not yet looked at |
+| `.lane-panel` | placing only – where it sits in this tool's layout |
+| `.lbl` | sets a look (color, font-size, font-weight) – not yet looked at |
+| `.lead-q` | placing only – where it sits in this tool's layout |
+| `.live-dot` | sets a look (background, border-radius) – not yet looked at |
+| `.markbox` | sets a look (background, border-radius) – not yet looked at |
+| `.marks` | placing only – where it sits in this tool's layout |
+| `.markseg` | sets a look (background) – not yet looked at |
+| `.meta` | sets a look (color, font-size, font-weight) – not yet looked at |
+| `.mixgrp` | sets a look (color, font-weight, line-height) – not yet looked at |
+| `.mk` | sets a look (background, border, border-radius) – not yet looked at |
+| `.on-left` | placing only – where it sits in this tool's layout |
+| `.own` | placing only – where it sits in this tool's layout |
+| `.pp` | sets a look (background, border, border-radius) – not yet looked at |
+| `.ppdot` | sets a look (background, border, border-radius) – not yet looked at |
+| `.pre` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.rec` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.rec-btn` | sets a look (background, border, border-radius) – not yet looked at |
+| `.row` | sets a look (border-radius, color, font-size) – not yet looked at |
+| `.run-wrap` | placing only – where it sits in this tool's layout |
+| `.seg2` | sets a look (background, border, border-radius) – not yet looked at |
+| `.set` | sets a look (background, color) – not yet looked at |
+| `.show` | sets a look (opacity) – not yet looked at |
+| `.spin` | sets a look (border, border-radius) – not yet looked at |
+| `.state` | sets a look (background, border, border-radius) – not yet looked at |
+| `.stop` | sets a look (border, border-radius, opacity) – not yet looked at |
+| `.stop-ic` | placing only – where it sits in this tool's layout |
+| `.sttext` | sets a look (background, border, border-radius) – not yet looked at |
+| `.svg-note` | sets a look (color) – not yet looked at |
+| `.svgbtn` | sets a look (background, border, border-radius) – not yet looked at |
+| `.svgprev` | sets a look (background, border-radius, box-shadow) – not yet looked at |
+| `.swatch` | sets a look (background, border, border-radius) – not yet looked at |
+| `.txt-wrap` | placing only – where it sits in this tool's layout |
+| `.typegrp` | placing only – where it sits in this tool's layout |
+| `.working` | sets a look (opacity) – not yet looked at |
