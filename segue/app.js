@@ -25,10 +25,12 @@ const D={
   name:'Segue',xFormat:'mp4',xLoops:1,xGifScale:.5,xGifFps:20,xDither:false,xCrisp:true,xQ:'high',xScale:1,
   guides:false,guM:64,guN:6,guSnap:true,guDots:true,
   /* 1.5 the beat, 1.6 a track (neither is carried by presets – they're this reel's) */
-  beat:false,bpm:150,bStill:.5,bClip:4,bFill:true,trStartBar:0,trShift:0,trNudge:0,trVol:100,trFade:true,trOut:'include'};
+  beat:false,bpm:150,bStill:.5,bClip:4,bFill:true,trStartBar:0,trShift:0,trNudge:0,trVol:100,trFade:true,trOut:'include',
+  /* 1.5 holding on the high points; hpAt is worked out (sound.js highsNow) – where they come, in beats from the reel's start */
+  hpOn:false,hpMany:'some',hpBars:2,hpMove:'push',hpInto:'straight',hpAdd:[],hpDrop:[],hpAt:[]};
 /* the look: what a preset carries. Size, frame rate, the file name and what's over the top
    (it's content, like the captions) stay as they are. */
-const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots','beat','bpm','bStill','bClip','bFill','trStartBar','trShift','trNudge','trVol','trFade','trOut'];
+const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots','beat','bpm','bStill','bClip','bFill','trStartBar','trShift','trNudge','trVol','trFade','trOut','hpOn','hpMany','hpBars','hpMove','hpInto','hpAdd','hpDrop','hpAt'];
 const LOOK=Object.keys(D).filter(k=>!NOT_LOOK.includes(k));
 /* px values: presets keep them for a 1080 short side and scale them to the canvas they land on */
 const PX=['gap','radius','edgeW','nudgeX','nudgeY','gGap','capSpace','capX','capY','capMargin','capGapL','TS','LS','GS','mat','matR','OS','ovM','ovX','ovY','ovBlur'];
@@ -311,7 +313,7 @@ function fitCanvas(){
   const k=Math.min(1,cw*(devicePixelRatio||1)/W),bw=Math.max(1,Math.round(W*k)),bh=Math.max(1,Math.round(H*k));
   if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}
   $('#dims').textContent=`${W} × ${H}`;dirty=true;}
-function planNow(){return E.plan(S,items.length?items:Array.from({length:6},()=>({})));}
+function planNow(){S.hpAt=highsNow();return E.plan(S,items.length?items:Array.from({length:6},()=>({})));}
 function render(quick){
   const [W,H]=size(),P=planNow(),t=(r=>r<0?r+P.T:r)(clock%P.T);
   document.body.classList.toggle('no-dots',S.guDots===false);
@@ -599,7 +601,7 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const t=e
   if(e.key===','||(e.altKey&&e.key==='ArrowLeft')){e.preventDefault();stepBy(-1);}
   else if(e.key==='.'||(e.altKey&&e.key==='ArrowRight')){e.preventDefault();stepBy(1);}});
 $('#scrub').addEventListener('input',()=>{setPlaying(false);const P=planNow();clock=Math.min(P.T-1e-4,$('#scrub').value/1000*P.T);dirty=true;});
-function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(['beat','bStill','bClip','bFill','layout'].includes(k))paintMedia();   /* 1.5: the list groups itself into runs with the beat on */
+function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(['beat','bStill','bClip','bFill','layout','hpOn','hpMany','hpBars','hpInto','hpAdd','hpDrop','trStartBar'].includes(k))paintMedia();   /* 1.5: the list groups itself into runs with the beat on */
   if(k==='guDots')document.body.classList.toggle('no-dots',S.guDots===false);if(/^gu[MN]$/.test(k)&&!S.guides)set('guides',true,true);if(openRows.size&&['layout','capOn','oneFit','oneMove'].includes(k))paintMedia();else if(openRows.size&&['kb','hold','dur','bpm'].includes(k))paintOpenRow();if(['cSize','cW','cH'].includes(k))fitCanvas();if(current&&LOOK.includes(k)&&!edited){edited=true;LS.set('presetEdited',true);}if(['TF','LF','GF','OF','TS','LS','GS','OS','pairs','kern'].includes(k))E.resetMeasure();if(k==='OF'&&FONTS[S.OF]&&document.fonts)document.fonts.load(fontStr(FONTS[S.OF])).then(fontsSettled).catch(()=>{});}
 /* the loop's length, typed (0.9): click the chip and type a length – every time in the loop (rests, moves, each shape,
    the pull back, lags, each slide's own time) is scaled by the same amount, so it lasts that long and still joins up.

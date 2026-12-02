@@ -12,6 +12,7 @@ Object.assign(TIPS,{
   bClip:'How long each clip stays – a bar or more, or its own length to the nearest beat. Open a piece in Media to give it its own.',
   bFill:'When a run of stills between clips doesn’t fill whole bars, its last still stays until the bar line – so the next piece starts on a bar.',
   trNudge:'Moves every beat a few thousandths of a second earlier or later – if the cuts feel a touch ahead of the music, or behind it.',
+  hpOn:'Where the music lifts, the picture sits – the slide that’s on stays for the bars set.',
   trVol:'How loud the track is – in the preview and in the MP4',
   trFade:'The track fades out over the last bar of the reel – off, it stops dead at the end (or, as a loop, goes straight round)',
   trOut:'Include the track in the MP4 – or leave the MP4 silent, cut to the music, and add the music where you post it. Instagram mutes reels carrying music it hasn’t cleared.'});
@@ -72,6 +73,18 @@ trkInput.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addTrack(
       else if(TRK)t+=` At ${F.f} fps each cut lands on the frame nearest its beat – never more than ${Math.round(500/F.f)} ms out.`;
       else t+=` At ${F.f} fps a still is ${+F.n.toFixed(2)} frames, so they alternate ${Math.floor(F.n)} and ${Math.ceil(F.n)}.`+(F.fits.length?` ${F.fits.join(' or ')} fps fits exactly.`:'');
       p.textContent=t;const r=!F.ok&&!TRK&&F.fits.length?(F.fits.includes(25)?25:F.fits.includes(30)?30:F.fits[0]):null;use.hidden=!r;if(r){use.textContent=`Use ${r} fps`;use.onclick=()=>set('fps',r);}};}
+  /* 1.5 – hold on the high points (Steve, 1–2 Dec): where the music lifts, the picture sits. Each option a row of buttons */
+  {const on=s=>!!TRK&&s.hpOn;
+    build(b,[{t:'toggle',grp:true,k:'hpOn',label:'Hold on the high points',show:()=>!!TRK,tip:'Where the music lifts, the picture sits: the slide that’s on stays for the bars set, and the rest follow on after it. Segue finds the high points in the track – the lane above the strip shows them.'},
+      {t:'seg',k:'hpMany',label:'How many',opts:[['fewer','Fewer'],['some','Some'],['more','More']],show:on,tip:'How many of the moments the music lifts into: Fewer (about one every 80 s), Some (one every 40 s), More (one every 20 s) – the strongest first'},
+      {t:'seg',k:'hpBars',label:'Hold for',opts:[[1,'1 bar'],[2,'2 bars'],[4,'4 bars']],show:on,tip:'How long the picture sits at each high point'},
+      {t:'seg',k:'hpMove',label:'While it holds',opts:[['still','Still'],['push','Slow push in']],show:on,tip:'Slow push in: the held slide zooms in gently while it sits, so it breathes'},
+      {t:'seg',k:'hpInto',label:'Into the hold',opts:[['straight','Straight in'],['quicken','Quicken first']],show:on,tip:'Quicken first: the stills in the bar before go twice as fast – then everything stops'}]);
+    const p=el('p','hint'),back=el('button','pill small','Back to the ones found');back.type='button';back.onclick=()=>{group('High points as found',()=>{set('hpAdd',[],true);set('hpDrop',[],true);});refreshAll();paintMedia();dirty=true;};
+    const wrap=el('div','beat-fit');wrap.append(p,back);const c=addCustom(b,on,wrap);
+    c.update=()=>{if(!on(S))return;const at=highsNow(),B=E.beatSlots(S,basesNow().b),g=trackGrid(),st=trackStart(),mm=v=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`,n=B.held.length;
+      const later=at.length-n;p.textContent=(n?`${n} hold${n>1?'s':''} in this reel – at ${B.held.map(h=>mm(st+h.at*g.sec)).join(', ')} in the track.`:'No high points in this stretch of the track yet.')+(later>0?` ${later} more further on.`:'')+' Click the lane above the strip to drop or add one.';
+      back.hidden=!((S.hpAdd||[]).length||(S.hpDrop||[]).length);};}
   const lu=fold(b,'lineup','Line up with the track',()=>!!TRK,true,s=>[+s.trNudge?`${+s.trNudge>0?'+':''}${+s.trNudge} ms`:'',(+s.trShift||0)%4?`bar ${(+s.trShift%4+4)%4} later`:''].filter(Boolean).join(' · ')||'As read');
   build(lu,[{t:'range',k:'trNudge',label:'Nudge the beat',min:-250,max:250,step:1,unit:' ms'}]);
   {const row=el('div','ctl btn-row'),lab=el('span','chip-lab','Bar starts'),e=el('button','pill small','A beat earlier'),l=el('button','pill small','A beat later');e.type=l.type='button';
@@ -97,7 +110,7 @@ function tempoChips(parent){const row=el('div','ctl btn-row'),tap=el('button','p
 /* ---- the Media list, grouped (paintMedia asks) ---- */
 const RUNFOLD=new Set(LS.get('runFold')||[]);
 function beatListInfo(){if(!beatOnNow()||!items.length)return null;const {b,at}=basesNow();if(!b.length)return null;
-  const B=E.beatSlots(S,b),head=new Map(),hide=new Set(),note=new Map(),per=Math.max(1,Math.round(4/(+S.bStill||.5)));
+  S.hpAt=highsNow();const B=E.beatSlots(S,b),head=new Map(),hide=new Set(),note=new Map(),per=Math.max(1,Math.round(4/(+S.bStill||.5)));
   b.forEach((it,k)=>{const n=B.beats[k];if(it.kind==='video')note.set(at[k],` · ${fmtBeats(n)}`);else if(+it.beats>0)note.set(at[k],` · ${fmtBeats(n)}`);});
   for(const r of B.runs){const first=b[r.a],i0=at[r.a],i1=r.b<b.length?at[r.b]:items.length,shut=RUNFOLD.has(first.id);
     const bar0=Math.floor(r.start/4)+1,bar1=Math.max(bar0,Math.ceil(r.end/4));
@@ -108,6 +121,10 @@ function beatListInfo(){if(!beatOnNow()||!items.length)return null;const {b,at}=
       for(const n of [per,per*2]){const x=el('button','pill small',String(n));x.type='button';x.setAttribute('aria-pressed',r.n===n);x.dataset.tip=`${n} stills – the clip after moves to make it so`;x.onclick=()=>setRunSize(r,n);g.append(x);}h.append(g);}
     head.set(i0,h);if(r.pad){const last=at[r.b-1];note.set(last,` · held to the bar`);}
     if(shut)for(let i=i0;i<i1;i++)hide.add(i);}
+  /* 1.5 – the piece that holds on a high point says so (drag your strongest piece into its place); the quickened ones too */
+  const g=TRK?trackGrid():null,st=TRK?trackStart():0,mm=v=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`;
+  for(const q of B.quickened)note.set(at[q],(note.get(at[q])||'')+' · quickened');
+  for(const h of B.held)note.set(at[h.i],` · holds ${fmtBeats(h.len)}`+(g?` at ${mm(st+h.at*g.sec)}`:''));
   return{head,hide,note};}
 /* ---- the play bar: bar lines, when the beat is on ---- */
 function beatTicks(P){if(!beatOnNow())return null;const bar=4*E.beatSec(S),at=[];for(let t=0;t<P.T-1e-6&&at.length<=80;t+=bar)at.push(t/P.T);return at.length>80?[]:at;}

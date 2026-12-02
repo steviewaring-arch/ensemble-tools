@@ -1,5 +1,12 @@
 # Changelog
 
+## 2 December 2026 – Segue 1.5: hold on the high points
+
+Where the music lifts, the picture sits (Steve: "moments where the music speeds but the visual sits"). In Beat, with a track:
+**Hold on the high points**, then How many (Fewer | Some | More), Hold for (1 | 2 | 4 bars), While it holds (Still | Slow
+push in), Into the hold (Straight in | Quicken first) – each a row of buttons. Segue finds where the track lifts; a lane on
+the strip shows them – click to drop or add one. The piece that's on holds, and its row in Media says so. 60 of 60 checks.
+
 ## 1 December 2026 (evening) – Segue 1.4.1: one section at a time; Safari's sound
 
 - **One section open at a time.** Opening a section shuts the others – except any kept open with the **pin** in its head

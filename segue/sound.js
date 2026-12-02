@@ -42,19 +42,31 @@ function trackStart(s){s=s||S;const g=trackGrid(s);return g.at(clamp(Math.round(
 const soundOn=()=>!!(TRK&&TRK.buf&&S.beat&&isK('one')(S));
 /* ---- the strip: the whole track, its bars, the reel's stretch – drag or click to move the stretch ---- */
 function waveRow(parent){const box=el('div','wave'),cvW=el('canvas'),lab=el('div','wave-lab');box.append(cvW,lab);const c=addCustom(parent,()=>!!TRK,box);
-  cvW.setAttribute('role','slider');cvW.tabIndex=0;cvW.setAttribute('aria-label','Where the reel starts in the track');
-  const draw=()=>{if(!TRK||!TRK.buf)return;const w=Math.max(10,box.clientWidth),h=48,d=devicePixelRatio||1;if(cvW.width!==Math.round(w*d)){cvW.width=Math.round(w*d);cvW.height=h*d;cvW.style.height=h+'px';}
+  cvW.setAttribute('role','slider');cvW.dataset.tip='Drag the stretch to move the reel along the track. With Hold on the high points, the lane at the top marks them – click a mark to drop it, an empty bar to add one.';cvW.tabIndex=0;cvW.setAttribute('aria-label','Where the reel starts in the track');
+  const LANE=14;
+  const draw=()=>{if(!TRK||!TRK.buf)return;const lane=!!S.hpOn,top=lane?LANE:0,w=Math.max(10,box.clientWidth),h=48+top,d=devicePixelRatio||1;if(cvW.width!==Math.round(w*d)||cvW.height!==h*d){cvW.width=Math.round(w*d);cvW.height=h*d;cvW.style.height=h+'px';}
     const x=cvW.getContext('2d'),D=TRK.buf.duration,P=planNow(),g=trackGrid(),st=trackStart(),T=P.T,cs=getComputedStyle(box);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
     const ink=cs.getPropertyValue('--ink').trim()||'#111',mute=cs.getPropertyValue('--muted').trim()||'#888',acc=cs.getPropertyValue('--accent').trim()||'#EA2631';
-    const X=t=>t/D*w;x.fillStyle=acc;x.globalAlpha=.14;x.fillRect(X(st),0,Math.max(2,X(T)),h);x.globalAlpha=1;
-    const pk=TRK.peaks,n=pk.length;x.fillStyle=mute;for(let i=0;i<w;i++){const v=pk[Math.min(n-1,Math.floor(i/w*n))]*h*.9;x.fillRect(i,(h-v)/2,1,Math.max(1,v));}
-    const step=g.bar/D*w<5?Math.ceil(5/(g.bar/D*w)):1;x.fillStyle=ink;x.globalAlpha=.25;for(let k=0;g.at(k)<D;k+=step){const px=Math.round(X(g.at(k)));x.fillRect(px,0,1,4);x.fillRect(px,h-4,1,4);}x.globalAlpha=1;
-    x.strokeStyle=acc;x.lineWidth=1.5;x.strokeRect(X(st)+.75,.75,Math.max(2,X(T))-1.5,h-1.5);
-    const ph=X(st+((clock%T)+T)%T);x.fillStyle=ink;x.fillRect(Math.round(ph),0,1.5,h);
+    const X=t=>t/D*w;
+    /* 1.5 – the lane of high points: each a mark where it lifts, its 'Hold for' drawn after it; dropped ones hollow */
+    if(lane){x.fillStyle=ink;x.globalAlpha=.06;x.fillRect(0,0,w,LANE-3);x.globalAlpha=1;const hb=clamp(Math.round(+S.hpBars||2),1,8),drop=new Set(S.hpDrop||[]);
+      for(const k of highsAuto().concat((S.hpAdd||[]).filter(k=>!highsAuto().includes(k)))){const px=X(g.at(k)),pw=Math.max(3,X(hb*g.bar));
+        if(drop.has(k)){x.strokeStyle=ink;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(px+.5,1.5,pw-1,LANE-6);x.globalAlpha=1;}
+        else{x.fillStyle=acc;x.fillRect(px,1,pw,LANE-4);}}}
+    x.save();x.translate(0,top);const hh=h-top;
+    x.fillStyle=acc;x.globalAlpha=.14;x.fillRect(X(st),0,Math.max(2,X(T)),hh);x.globalAlpha=1;
+    const pk=TRK.peaks,n=pk.length;x.fillStyle=mute;for(let i=0;i<w;i++){const v=pk[Math.min(n-1,Math.floor(i/w*n))]*hh*.9;x.fillRect(i,(hh-v)/2,1,Math.max(1,v));}
+    const step=g.bar/D*w<5?Math.ceil(5/(g.bar/D*w)):1;x.fillStyle=ink;x.globalAlpha=.25;for(let k=0;g.at(k)<D;k+=step){const px=Math.round(X(g.at(k)));x.fillRect(px,0,1,4);x.fillRect(px,hh-4,1,4);}x.globalAlpha=1;
+    x.strokeStyle=acc;x.lineWidth=1.5;x.strokeRect(X(st)+.75,.75,Math.max(2,X(T))-1.5,hh-1.5);
+    const ph=X(st+((clock%T)+T)%T);x.fillStyle=ink;x.fillRect(Math.round(ph),0,1.5,hh);x.restore();
     const k=clamp(Math.round(+S.trStartBar||0),0,g.last),mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
     lab.textContent=`Starts on bar ${k+1} · ${mm(st)}`+(st+T>D?' – the track ends before the reel does':'');};
   const barAt=e=>{const r=cvW.getBoundingClientRect(),g=trackGrid(),t=clamp((e.clientX-r.left)/r.width,0,1)*TRK.buf.duration;return clamp(Math.round((t-g.b0)/g.bar),0,g.last);};
-  let drag=null;cvW.onpointerdown=e=>{if(!TRK||!TRK.buf)return;e.preventDefault();cvW.setPointerCapture(e.pointerId);const k=barAt(e),k0=Math.round(+S.trStartBar||0),g=trackGrid(),st=trackStart(),T=planNow().T,r=cvW.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*TRK.buf.duration;
+  let drag=null;cvW.onpointerdown=e=>{if(!TRK||!TRK.buf)return;e.preventDefault();
+    if(S.hpOn&&e.clientY-cvW.getBoundingClientRect().top<LANE){const r=cvW.getBoundingClientRect(),g=trackGrid(),t=(e.clientX-r.left)/r.width*TRK.buf.duration,hb=clamp(Math.round(+S.hpBars||2),1,8);
+      /* on a mark (or its hold): that one; otherwise the bar clicked */
+      const on=highsAuto().concat(S.hpAdd||[]).find(k=>t>=g.at(k)&&t<g.at(k)+hb*g.bar);toggleMark(on!=null?on:clamp(Math.floor((t-g.b0)/g.bar),0,g.last));c.update();return;}
+    cvW.setPointerCapture(e.pointerId);const k=barAt(e),k0=Math.round(+S.trStartBar||0),g=trackGrid(),st=trackStart(),T=planNow().T,r=cvW.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*TRK.buf.duration;
     /* inside the stretch: drag it; outside: it starts at the bar clicked */
     drag=t>=st&&t<=st+T?{from:k,k0}:{from:k,k0:k};gesture++;if(drag.k0!==k0)set('trStartBar',drag.k0);};
   cvW.onpointermove=e=>{if(!drag)return;const k=barAt(e),v=clamp(drag.k0+(k-drag.from),0,trackGrid().last);if(v!==+S.trStartBar)set('trStartBar',v,true);c.update(true);};
@@ -84,3 +96,36 @@ function soundForExport(T,loops,s){s=s||S;if(!TRK||!TRK.buf||!s.beat||s.trOut===
   for(let c=0;c<2;c++){const src=b.getChannelData(Math.min(c,b.numberOfChannels-1)),out=new Float32Array(n);
     for(let i=0;i<n;i++){const ph=i%L,j=Math.round(st*sr)+ph;out[i]=j<src.length?src[j]*gainAt(ph/sr,T,s):0;}ch.push(out);}
   return{sampleRate:sr,ch};}
+
+/* ---- 1.5 – the track's high points ----
+   Every bar of the track scored by how loud it is (RMS) and how busy (the beat reader's envelope summed over the bar), each
+   as standard scores, 0.6 : 0.4; the level is that smoothed over a bar either side. A high point is a bar the music lifts
+   into: at a high level (the top 30% of bars), rising most against the four bars before it (the most of any bar within two
+   either side). They're ranked by lift plus half the level and taken strongest first, kept apart and few enough to sit
+   well – How many: Fewer (about one a 80 s, 16 bars apart at least), Some (one a 40 s, 8 bars), More (one a 20 s, 4 bars).
+   Ranking rather than a stricter threshold, so More always finds at least as many as Some, and Some as Fewer (a threshold
+   split a long loud stretch into many short ones). Worked out once a track, tempo and grid. */
+let HIGH=null;
+const HP_MANY={fewer:{rate:.75,gap:16},some:{rate:1.5,gap:8},more:{rate:3,gap:4}};
+function highsAuto(){if(!TRK||!TRK.buf||!TRK.an)return[];const g=trackGrid(),key=[TRK.ref,g.bar.toFixed(5),g.b0.toFixed(4)].join('|');
+  if(!HIGH||HIGH.key!==key){const b=TRK.buf,sr=b.sampleRate,d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d0,env=TRK.an.env,dt=TRK.an.dt,raw=[];
+    for(let k=0;k<=g.last;k++){const t0=g.at(k),t1=t0+g.bar,a=Math.floor(t0*sr),z=Math.min(b.length,Math.floor(t1*sr));let e=0,n=0;for(let j=a;j<z;j+=8){const v=(d0[j]+d1[j])/2;e+=v*v;n++;}
+      let o=0;for(let i=Math.floor(t0/dt);i<Math.floor(t1/dt)&&i<env.length;i++)o+=env[i];raw.push({rms:Math.sqrt(e/Math.max(1,n)),o});}
+    const zs=k=>{const v=raw.map(r=>r[k]),m=v.reduce((p,q)=>p+q,0)/Math.max(1,v.length),sd=Math.sqrt(v.reduce((p,q)=>p+(q-m)**2,0)/Math.max(1,v.length))||1;return v.map(q=>(q-m)/sd);};
+    const zr=zs('rms'),zo=zs('o'),sc=raw.map((_,k)=>.6*zr[k]+.4*zo[k]),sm=sc.map((_,k)=>{let t=0,n=0;for(let d=-1;d<=1;d++)if(sc[k+d]!=null){t+=sc[k+d];n++;}return t/n;});
+    const lift=sc.map((v,k)=>k?v-Math.min(...sc.slice(Math.max(0,k-4),k)):0),lvl=sm.slice().sort((p,q)=>p-q)[Math.floor(sm.length*.7)]??Infinity,cands=[];
+    for(let k=1;k<sc.length;k++){if(sm[k]<lvl||lift[k]<=0)continue;let top=true;for(let d=-2;d<=2;d++)if(d&&lift[k+d]>lift[k])top=false;if(top)cands.push({k,w:lift[k]+.5*sm[k]});}
+    cands.sort((p,q)=>q.w-p.w);HIGH={key,cands,by:{}};}
+  const many=HP_MANY[S.hpMany]?S.hpMany:'some';
+  if(!HIGH.by[many]){const {rate,gap}=HP_MANY[many],N=Math.max(1,Math.round(TRK.buf.duration/60*rate)),out=[];
+    for(const c of HIGH.cands){if(out.length>=N)break;if(out.every(k=>Math.abs(k-c.k)>=gap))out.push(c.k);}HIGH.by[many]=out.sort((p,q)=>p-q);}
+  return HIGH.by[many];}
+/* the marks: what was found, less any dropped, plus any added by hand (bars of the track) */
+function highMarks(){const drop=new Set(S.hpDrop||[]),add=(S.hpAdd||[]).filter(k=>!drop.has(k));return [...new Set(highsAuto().filter(k=>!drop.has(k)).concat(add))].sort((a,b)=>a-b);}
+/* where they come in the reel, in beats from its start */
+function highsNow(){if(!S.hpOn||!S.beat||!TRK||!TRK.buf)return[];const s0=clamp(Math.round(+S.trStartBar||0),0,trackGrid().last);return highMarks().filter(k=>k>=s0).map(k=>(k-s0)*4);}
+/* a click in the lane above the strip: a mark there is dropped (or one dropped comes back); an empty bar gets one */
+function toggleMark(k){const auto=highsAuto().includes(k),drop=(S.hpDrop||[]).slice(),add=(S.hpAdd||[]).slice();
+  if(auto){const i=drop.indexOf(k);if(i>=0)drop.splice(i,1);else drop.push(k);group(i>=0?'High point back':'High point dropped',()=>set('hpDrop',drop,true));}
+  else{const i=add.indexOf(k);if(i>=0)add.splice(i,1);else add.push(k);group(i>=0?'High point dropped':'High point added',()=>set('hpAdd',add,true));}
+  refreshAll();paintMedia();dirty=true;}

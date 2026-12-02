@@ -10,7 +10,7 @@ Playwright's Chromium on Linux has no AAC encoder, so the MP4's sound is checked
 (`xAudio:'opus'`, a test-only setting); the pipeline – the stretch of the track, its volume and
 fade, its place against the picture – is the same.
 """
-import base64, json, math, os, struct, subprocess, sys, time, wave
+import base64, json, math, os, random, struct, subprocess, sys, time, wave
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
@@ -62,6 +62,22 @@ def clicks(path, bpm, first, dur, sr=44100):
         w.writeframes(b''.join(struct.pack('<h', max(-32767, min(32767, int(v * 32767)))) for v in x))
     return path
 TRACK = clicks(os.path.join(OUT, 'clicks150.wav'), 150, .5, 20)
+def drop_track(path, bpm=150, first=.5, dur=40, lo=8, hi=12, sr=22050):
+    """the click track, with bars lo–hi made loud and busy – noise and a hit every half beat – as a 'high point'"""
+    clicks(path, bpm, first, dur, sr)
+    with wave.open(path, 'rb') as w: n = w.getnframes(); x = list(struct.unpack(f'<{n}h', w.readframes(n)))
+    P = 60 / bpm; a, b = int((first + lo * 4 * P) * sr), int((first + hi * 4 * P) * sr); rnd = random.Random(3)
+    for i in range(a, min(b, n)): x[i] = max(-32767, min(32767, x[i] + int(rnd.uniform(-1, 1) * 9000)))
+    t = first + lo * 4 * P
+    while t < first + hi * 4 * P:
+        s0 = int(t * sr)
+        for j in range(int(sr * .05)):
+            if s0 + j < n: x[s0 + j] = max(-32767, min(32767, x[s0 + j] + int(20000 * math.sin(2 * math.pi * 90 * j / sr) * math.exp(-j / sr * 40))))
+        t += P / 2
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(struct.pack(f'<{n}h', *x))
+    return path
+DROP = drop_track(os.path.join(OUT, 'drop150.wav'))
 
 def mp4_from(pg, js_setup=''):
     data = pg.evaluate("""async (setup)=>{if(setup)eval(setup);await new Promise(r=>setTimeout(r,200));
@@ -156,9 +172,9 @@ with sync_playwright() as p:
     ticks = pg.evaluate("[document.querySelector('#ticks').classList.contains('bars'),document.querySelectorAll('#ticks i').length]")
     check('The play bar marks the bars', ticks[0] and ticks[1] == 5, str(ticks))
     # frames: exact at 30, not at 24 – with a way to fix it
-    fit = pg.evaluate("segue.set('fps',24);segue.refresh();(()=>{const f=segue.beat.framesFit();const u=[...document.querySelectorAll('.beat-fit .pill')].find(b=>!b.hidden);return [f.ok,u?u.textContent:null]})()")
+    fit = pg.evaluate("segue.set('fps',24);segue.refresh();(()=>{const f=segue.beat.framesFit();const u=[...document.querySelectorAll('.beat-fit .pill')].find(b=>!b.hidden&&/fps/.test(b.textContent));return [f.ok,u?u.textContent:null]})()")
     check('At 24 fps a 0.2 s still is uneven, and Segue offers 25', fit == [False, 'Use 25 fps'], str(fit))
-    pg.locator('.beat-fit .pill').click(); time.sleep(.2)
+    pg.locator('.beat-fit .pill', has_text='Use 25 fps').click(); time.sleep(.2)
     check('…and one press sets 25', pg.evaluate('segue.S.fps') == 25)
     pg.evaluate("segue.set('fps',30)")
 
@@ -239,6 +255,48 @@ with sync_playwright() as p:
     check('The .segue file carries the track', any(n.startswith('sound/') for n in names), str([n for n in names if not n.startswith('media/')]))
     pg.evaluate("segue.track.remove()"); time.sleep(.2)
     check('Removing the track can be undone', pg.evaluate("segue.ui.undo().then(()=>!!segue.track.now)"))
+
+    # ---- 1.5: hold on the high points ----
+    pg.evaluate("segue.items.splice(0);segue.refresh()"); time.sleep(.2)
+    pg.set_input_files('#mediafile', BW); pg.wait_for_function('segue.items.length>=24', timeout=30000); time.sleep(.5)
+    pg.set_input_files('#trkfile', DROP); pg.wait_for_function("segue.track.now&&!segue.track.now.busy&&segue.track.now.name==='drop150.wav'", timeout=60000)
+    pg.evaluate("segue.set('bpm',150);segue.set('bStill',.5);segue.set('trStartBar',6);segue.set('hpOn',true)"); time.sleep(.3)
+    highs = pg.evaluate('segue.track.highs()')
+    check('The loud, busy bars are found as a high point, where they lift', 8 in highs, str(highs))
+    at = pg.evaluate('segue.plan();segue.S.hpAt')
+    check('…and it comes 2 bars into the reel (the reel starts on bar 7 of the track)', 8 in at, str(at))
+    hold = pg.evaluate("(()=>{const P=segue.plan();const h=P.segs.filter(g=>g.k==='hold');return {s16:[h[16].t0,h[16].t1],T:P.T}})()")
+    check('The slide that’s on holds for 2 bars, the rest follow on', abs(hold['s16'][0] - 3.2) < 1e-6 and abs(hold['s16'][1] - 6.4) < 1e-6, json.dumps(hold))
+    check('…and the reel is longer by the hold, in whole bars', abs(hold['T'] - 8.0) < 1e-6, str(hold['T']))
+    pg.evaluate("document.querySelector('#panel section.card[data-id=media]')._open(true)"); time.sleep(.4)
+    rows = pg.evaluate("[...document.querySelectorAll('.media-list .slot .beats')].map(n=>n.textContent)")
+    check('Media says which piece holds, and where in the track', any('holds 2 bars at 0:13' in r for r in rows), str([r for r in rows if 'hold' in r]))
+    T1 = pg.evaluate("segue.set('hpBars',1);segue.plan().segs.filter(g=>g.k==='hold')[16].t1")
+    check('Hold for 1 bar', abs(T1 - 4.8) < 1e-6, str(T1))
+    pg.evaluate("segue.set('hpBars',2)")
+    q = pg.evaluate("segue.set('hpInto','quicken');(()=>{const P=segue.plan();return P.segs.filter(g=>g.k==='hold').slice(7,10).map(g=>+(g.t1-g.t0).toFixed(4))})()")
+    check('Quicken first: the bar before goes twice as fast', q[0] == .2 and q[1] == .1 and q[2] == .1, str(q))
+    pg.evaluate("segue.set('hpInto','straight')")
+    PUSH = "(t)=>{const E=segue.E,S=segue.S,it=segue.items,cv=document.createElement('canvas').getContext('2d');const o=E.scene(S,it,cv,segue.fonts,1080,1350,t).ops.find(o=>o.item===it[16]);return o&&o.inner?o.inner.s:1}"
+    push = [pg.evaluate(PUSH, 3.25), pg.evaluate(PUSH, 6.3)]
+    check('While it holds: a slow push in', push[1] > push[0] + .03, str(push))
+    pg.evaluate("segue.set('hpMove','still')"); still = pg.evaluate(PUSH, 6.3)
+    check('…or Still', abs(still - 1) < 1e-6, str(still))
+    pg.evaluate("segue.set('hpMove','push')")
+    # the lane: a click on the mark drops it; the hold goes; Back to the ones found brings it back
+    pg.evaluate("document.querySelector('#panel section.card[data-id=beat]')._open(true)"); time.sleep(.5)
+    pg.evaluate("document.querySelector('.wave canvas').scrollIntoView({block:'center'})"); time.sleep(.4)
+    box = pg.evaluate("(()=>{const c=document.querySelector('.wave canvas'),r=c.getBoundingClientRect(),g=segue.track.grid(),D=segue.track.now.buf.duration;return {x:r.left+(g.at(8)+.2)/D*r.width,y:r.top+6,bar:g.bar/D*r.width}})()")
+    pg.mouse.click(box['x'], box['y']); time.sleep(.3)
+    check('A click on a high point in the lane drops it – and the hold goes', 8 in pg.evaluate('segue.S.hpDrop') and 8 not in pg.evaluate('segue.plan();segue.S.hpAt'), str(pg.evaluate('segue.S.hpDrop')))
+    pg.locator('.beat-fit .pill', has_text='Back to the ones found').click(); time.sleep(.3)
+    check('Back to the ones found', pg.evaluate('segue.S.hpDrop') == [] and 8 in pg.evaluate('segue.plan();segue.S.hpAt'))
+    pg.mouse.click(box['x'] - 4 * box['bar'], box['y']); time.sleep(.3)
+    check('A click on an empty bar adds one', 4 in pg.evaluate('segue.S.hpAdd'), str(pg.evaluate('segue.S.hpAdd')))
+    pg.evaluate('segue.ui.undo()'); time.sleep(.2)
+    check('…and Undo takes it away', pg.evaluate('segue.S.hpAdd') == [])
+    off = pg.evaluate("segue.set('hpOn',false);segue.plan().T")
+    check('Off: no holds', abs(off - 4.8) < 1e-6, str(off))
 
     check('No errors on the page', not errs, '; '.join(errs[:3]))
     b.close()

@@ -1,4 +1,4 @@
-# Segue – handover (1 December 2026, Segue 1.4.1)
+# Segue – handover (2 December 2026, Segue 1.5)
 
 For the Segue chat. Read this, then the repo's `README.md` and `HANDOVER.md` (how the repo, the build, storage and the other streams work). Segue is internal for now: built to `docs/segue/`, live at https://steviewaring-arch.github.io/ensemble-tools/segue/, and not linked from the index page.
 
@@ -95,6 +95,18 @@ The panel was audited as a whole in 0.7 because features had been bolted on piec
 - **No Additionals:** the tier's code and CSS are removed; the panel's order is set at the end of the cards (`canvas, media, layout, motion, captions, overlay`). The Position card is now the fold `place` – **Placement** – in Layout (`nudgeX`, `nudgeY`). Canvas is open by default.
 - **Stepping aside:** Pile up only when slides aren't full bleed (`plan` ignores `pile` there too); Overlay's Margin not for the middle place.
 - **Presets:** `x0` on a preset sets a key only where it's empty; Float with title uses `x:{ovOn:true,ovKind:'text'}` and `x0:{ovText:'Your title'}`.
+
+### 1.5 – hold on the high points (2 Dec)
+
+Steve (1 Dec): "how about cadence, so in high point on the music visual chart, instead of speeding up, it pauses – slightly automated, but moments where the music speeds but the visual / mp4 sits. that tension is what makes it feel like it is an after effects." Proposed the same evening (`claude/segue-next-plan.md`); his answers (2 Dec): the piece that's on holds; 2 bars by default; Quicken first in – "options … through simple toggles / buttons".
+
+- **Settings** (Beat, a switch group under Fill to the bar, only with a track): **Hold on the high points** (`hpOn`), **How many** Fewer | Some | More (`hpMany`), **Hold for** 1 | 2 | 4 bars (`hpBars`, 2), **While it holds** Still | Slow push in (`hpMove`, push), **Into the hold** Straight in | Quicken first (`hpInto`). A line under them says how many holds fall in this reel and where in the track, and how many more are further on; **Back to the ones found** clears hand edits. All `NOT_LOOK`.
+- **Finding them** (`sound.js` `highsAuto`): every bar of the track scored – RMS and the beat reader's envelope summed over the bar, as standard scores 0.6 : 0.4; level = that smoothed a bar either side. A candidate is a bar at a high level (top 30%) that lifts most against the four before it (the biggest lift within two bars either side); ranked by lift + ½ level, taken strongest first, kept apart and few: Fewer ≈ one a 80 s, 16 bars apart; Some one a 40 s, 8 bars; More one a 20 s, 4 bars. Ranking, not a threshold: a stricter threshold split a long loud stretch into fragments, so "Fewer" found more than "Some". Cached per track, tempo and grid.
+- **Marks:** `highMarks()` = found − `hpDrop` + `hpAdd` (bars of the track). The strip grows a 14 px **lane** while it's on: each mark with its hold drawn after it, dropped ones hollow. A click in the lane on a mark (or its hold) drops it, or brings a dropped one back; on an empty bar adds one (`toggleMark`, one Undo each). No keys needed – the stretch still drags below.
+- **Engine** (`beatSlots`): `S.hpAt` – the marks in beats from the reel's start (`highsNow`, refreshed in `planNow` and `beatListInfo`, so exports carry it in `XS`). Walking the slides, the one that's on as a high point lands (or that starts on it) runs to `at + 4 × hpBars`; everything after moves later; a high point inside a hold is let go. Quicken first: stills (not their own time) in the bar before a high point take half their beats. `held` and `quickened` come back with the slots; `plan()` puts `P.held` (slide indices) on the plan, and `oneFinish` gives a held slide a zoom in of 8% (or the Amount if more) over its time unless While it holds is Still.
+- **Media:** the held piece's row says "· holds 2 bars at 1:07" (its time in the track), the quickened ones "· quickened" – drag your strongest piece into the held slot.
+- On Steve's four tracks (by hand, never kept), Some: Twisted Orchestra 1:07, 1:22, 2:07, 2:22, 3:36, 3:56, 5:46; Made It Through 0:07, 0:33, 1:09; Beat Connection (live) 0:13, 0:36, 1:46, 2:01, 3:40, 4:03, 4:20, 4:51; the drone 3:22 on. Fewer is always within Some, Some within More.
+- Tests: `segue_beat_check.py` 60 (+14: found where it lifts, where it comes in the reel, the 2-bar hold and the longer reel, the Media note, 1 bar, Quicken first, the push and Still, the lane dropping and adding, Back to the ones found, Undo, off). A synthetic track with four loud, busy bars stands in for a drop.
 
 ### 1.4.1 – one section open at a time; Safari's sound (1 Dec, evening)
 

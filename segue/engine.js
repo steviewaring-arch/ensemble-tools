@@ -161,15 +161,26 @@ const clipLen=it=>{const st=+it.start||0,en=+it.end>st+.05?+it.end:(+it.dur||1);
 const beatOn=S=>!!S.beat&&(S.layout||'one')==='one';
 const ns=v=>Math.round(v*1e9)/1e9;
 const beatSec=S=>60/clamp(+S.bpm||120,30,300);
+/* 1.5 – holding on the track's high points (Steve, 1 Dec: "moments where the music speeds but the visual sits"). S.hpAt –
+   when each high point comes, in beats from the reel's start (the app works them out from the track: sound.js highsNow) –
+   is anchored to the music: the slide that's on as one lands stays until it's held for S.hpBars bars (2 to start), and
+   everything after moves later, so the reel grows by the holds and still loops exactly. Quicken first: the stills in the
+   bar before go at twice the pace, then everything stops. Holds that would start inside another are let go. */
 function beatSlots(S,items){const sec=beatSec(S),N=items.length,beats=new Array(N).fill(1),runs=[],still=clamp(+S.bStill||.5,.125,8),clip=+S.bClip;let run=null,cum=0;
+  const hp=S.hpOn&&Array.isArray(S.hpAt)?S.hpAt.filter(v=>v>=0).slice().sort((a,b)=>a-b):[],hb=4*clamp(Math.round(+S.hpBars||2),1,8),quick=S.hpInto==='quicken',held=[],quickened=[];let hi=0,until=-1;
   const close=()=>{if(!run)return;if(S.bFill!==false){const over=cum%4,pad=over>1e-6&&4-over>1e-6?4-over:0;if(pad){beats[run.b-1]+=pad;cum+=pad;run.pad=pad;}}run.end=cum;runs.push(run);run=null;};
   for(let i=0;i<N;i++){const it=items[i]||{},vid=it.kind==='video',own=+it.beats>0?+it.beats:0;
-    let b=own||(vid?(clip>0?clip:Math.max(1,Math.round(clipLen(it)/sec))):still);beats[i]=b;
+    let b=own||(vid?(clip>0?clip:Math.max(1,Math.round(clipLen(it)/sec))):still);
+    while(hi<hp.length&&(hp[hi]<cum-1e-9||hp[hi]<until))hi++;   /* passed, or inside a hold already */
+    const h=hi<hp.length?hp[hi]:Infinity;
+    if(quick&&!vid&&!own&&cum>=h-4-1e-9&&cum<h-1e-9){b=Math.max(b/2,.0625);if(cum+b>h)b=h-cum;quickened.push(i);}
+    if(h<cum+b-1e-9||Math.abs(h-cum)<1e-9){b=h-cum+hb;held.push({i,at:h,len:hb});until=h+hb;hi++;}
+    beats[i]=b;
     if(vid){close();}else{if(!run)run={a:i,b:i,start:cum,n:0};run.b=i+1;run.n++;}
     cum+=b;}
   close();
   const at=[];let t=0;for(let i=0;i<N;i++){at.push(t);t+=beats[i];}
-  return{sec,beats,runs,at,total:t};}
+  return{sec,beats,runs,at,total:t,held,quickened};}
 /* the move into slide k: its transition's time – but never longer than the slide before it, on the beat */
 function moveInto(S,items,k,dur){const d=arrivalOf(S,items,k)==='cut'?0:dur;if(!beatOn(S)||!items.length)return d;const B=beatSlots(S,items);return Math.min(d,B.beats[mod(k-1,items.length)]*B.sec);}
 function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>moveInto(S,items,k,dur);
@@ -221,7 +232,9 @@ function endOf(S,P){const m=S.endAs||'loop',L=P.L;if(m==='loop'||!(L>0))return L
   let best=want,bd=Infinity;const k0=Math.max(0,Math.floor(want/L)-1);
   for(let k=k0;k<=k0+2;k++)for(const x of c){const t=x+k*L,d=Math.abs(t-want);if(t>=.2&&d<bd){bd=d;best=t;}}
   return best;}
-function plan(S,items){const P=plan0(S,items);P.T=endOf(S,P);return P;}
+function plan(S,items){const P=plan0(S,items);P.T=endOf(S,P);
+  if(beatOn(S)&&S.hpOn&&items.length&&!(items[0]&&items[0].placeholder)){const B=beatSlots(S,slidesOf(items).bases);P.held=new Set(B.held.map(h=>h.i));}
+  return P;}
 function plan0(S,items){
   if((S.layout||'one')==='one'&&items.length&&!(items[0]&&items[0].placeholder))items=slidesOf(items).bases;
   const N=Math.max(1,items.length),mv=moveOf(S),lay=S.layout||'one';
@@ -516,7 +529,7 @@ function uOf(P,cam,k){
   if(P.kind!=='step'||!P.gone)return 0;if(P.pile==='unbuild'&&mod(k,P.stops)===0)return(1-Math.cos(2*Math.PI*cam.tt/P.L))/2;const s=mod(k,P.stops),A=P.arrive[s]+P.L*Math.floor(k/P.stops);
   return clamp((cam.tt-A)/Math.max(1e-6,P.gone[s]-P.arrive[s]),0,1);}
 function oneFinish(S,G,P,cam,ops){
-  const own=S.oneFit==='own',amt=clamp((+S.kbAmt||0)/100,0,.5),where=capWhereOf(S),d=G.dir,hz=horiz(d),sg=sgnOf(d)*-1;
+  const own=S.oneFit==='own',amt0=clamp((+S.kbAmt||0)/100,0,.5),where=capWhereOf(S),d=G.dir,hz=horiz(d),sg=sgnOf(d)*-1;
   for(const o of ops){if(o.k==null||!o.item)continue;let r=o.rect;o.key='s'+o.k;o.space=r;
     /* its own shape: As it is – and, from 1.0, In a shape with Each media's own; Align says where in its space it sits */
     if((own||(S.oneFit==='shape'&&S.ratio==='media'))&&o.item.w&&o.item.h){const q=o.item.w/o.item.h,f=own&&G.rel?G.rel(o.item):1;let w=r.w,h=r.h;if(w/h>q)w=h*q;else h=w/q;w*=f;h*=f;
@@ -526,7 +539,8 @@ function oneFinish(S,G,P,cam,ops){
     if(own){const z=clamp((+o.item.zm||100)/100,.2,4),w=r.w*z,h=r.h*z;r={x:r.x-(w-r.w)/2+(+o.item.ox||0)*G.u,y:r.y-(h-r.h)/2+(+o.item.oy||0)*G.u,w,h};o.whole=true;}
     /* In a shape (0.13): the shape itself can be moved and sized for this slide too – its own Position and Size (fz); the crop keeps px, py, zm */
     else if(S.oneFit==='shape'){const z=clamp((+o.item.fz||100)/100,.2,4),w=r.w*z,h=r.h*z;r={x:r.x-(w-r.w)/2+(+o.item.ox||0)*G.u,y:r.y-(h-r.h)/2+(+o.item.oy||0)*G.u,w,h};o.frame=true;}
-    const m=moveKind(S,o.item,o.i),pre=r;
+    /* 1.5 – a slide holding on a high point pushes in slowly (While it holds › Slow push in): 8%, or the Amount if that's more */
+    const hold=P.held&&P.held.has(mod(o.k,P.stops||1))&&S.hpMove!=='still',m=hold?'in':moveKind(S,o.item,o.i),pre=r,amt=hold?Math.max(amt0,.08):amt0;
     if(m!=='none'&&amt>0){const u=uOf(P,cam,o.k),off=(m==='back'?-sg:sg)*(u-.5)*amt;
       if(m==='in'||m==='out'){const z=1+amt*(m==='in'?u:1-u);if(own){const w=r.w*z,h=r.h*z;r={x:r.x-(w-r.w)/2,y:r.y-(h-r.h)/2,w,h};}else o.inner={s:z,x:0,y:0};}
       else if(m==='drift'||m==='back'){if(own)r=Object.assign({},r,hz?{x:r.x+off*r.w}:{y:r.y+off*r.h});else o.inner={s:1+amt,x:hz?off:0,y:hz?0:off};}
