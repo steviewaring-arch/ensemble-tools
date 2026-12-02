@@ -950,9 +950,13 @@
   .thumb[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink)}
   .thumb canvas{display:block;width:100%;aspect-ratio:8/5;pointer-events:none;
                 border-radius:calc(var(--r-ctl) - 4px)}  /* 4px is the tile's padding */
-  .thumb span{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
+  /* The name is the tile's last direct span - never every span inside it. Tempo's
+     theme tiles draw their preview out of spans too, and styling those as names
+     shrank the preview to 12px and clipped it. */
+  .thumb>span:last-child{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
               overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .thumb:hover span,.thumb[aria-pressed="true"] span{color:var(--ink)}
+  .thumb:hover>span:last-child,
+  .thumb[aria-pressed="true"]>span:last-child{color:var(--ink)}
 
   /* ============ House parts every tool takes (lifted out of Segue, 11 Nov) =====     These were written in Segue and proved there; they are the house's, not Segue's. */
 
@@ -1050,11 +1054,12 @@
   /* Presets in their sheet */
   .slot-main[role=button]{cursor:pointer}
   /* Colour themes (0.9): every theme as a tile in its own colours */
-  .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:2px 0 12px}
-  .theme-tile{position:relative;display:flex;flex-direction:column;gap:4px;padding:4px 4px 6px;border:0;border-radius:var(--r-ctl);background:var(--btn);box-shadow:inset 0 0 0 1px var(--keyline);cursor:pointer;color:var(--muted);text-align:left;min-width:0;font:inherit}
-  .theme-tile:hover{background:var(--btn-hover);color:var(--ink)}
-  .theme-tile:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-  .theme-tile[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink);color:var(--ink)}
+  /* A theme tile is the house tile (.thumb). The class names here are kept because
+     refreshThemes() and three test suites select on them - a hook, carrying no look
+     of its own beyond what is genuinely Tempo's. */
+  .theme-grid{--tile:76px;margin:2px 0 12px}
+  .theme-tile{position:relative;font:inherit;color:var(--muted)}
+  .theme-tile:hover,.theme-tile[aria-pressed="true"]{color:var(--ink)}
   .tt-prev{display:flex;align-items:center;justify-content:center;aspect-ratio:8/5;border-radius:var(--r-sw);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);pointer-events:none}
   .tt-clock{font-size:var(--fs-mark);font-weight:500;letter-spacing:-.04em;line-height:1}
   .tt-words{font-size:.62rem;line-height:1.15;padding:0 6px;width:100%}
@@ -5307,6 +5312,14 @@ function enhance(root){if(!root||root.nodeType!==1)return;
   if(root.matches('.ctl>input[type=range]'))upgradeRange(root);root.querySelectorAll('.ctl>input[type=range]').forEach(upgradeRange);
   if(root.matches('.seg,.choice'))fitSeg(root);root.querySelectorAll('.seg,.choice').forEach(fitSeg);}
 new MutationObserver(ms=>{for(const m of ms){if(m.target.classList&&(m.target.classList.contains('seg')||m.target.classList.contains('choice')))fitSeg(m.target);m.addedNodes.forEach(enhance);}}).observe(document.body,{childList:true,subtree:true});
+/* kTextW measures on a canvas in Aktiv Grotesk. Before the web font arrives the
+   canvas falls back to Helvetica, which is wider, so a row of choices that fits
+   beside its label can be told it does not and stack itself instead. It is a race,
+   so the same build lays a row out differently from one load to the next - Tempo's
+   "Colours" row does it about one load in three. Fit them all again once the font
+   is really there. */
+if(document.fonts&&document.fonts.ready&&document.fonts.ready.then)
+  document.fonts.ready.then(()=>{try{document.querySelectorAll('.seg,.choice').forEach(fitSeg);}catch(e){}});
 const roundTo=(v,st)=>{const d=(String(st).split('.')[1]||'').length;return +(Math.round(v/st)*st).toFixed(d);};
 function addRange(parent,d){
   const w=el('div','ctl'),hd=el('div','ctl-head'),lb=el('label',null,d.label),val=el('span','val');
@@ -6337,7 +6350,7 @@ function themeCard(k,before){const K=THEMES[k],b=card(K.id,'Colour',K.show,'save
   {const c=controls[controls.length-1];c.d.k=null;c.w.querySelectorAll('button').forEach((x,i)=>{x.onclick=()=>{K.turn(i===1);LOOK[k]=null;refreshThemes();};});
     c.update=()=>c.w.querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',(i===1)===!!K.on(S)));}
   const hint=addHint(b,'Tick the themes to play through the day, in the order you tick them. Click a theme to see and change it.',on);
-  const grid=el('div','theme-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Themes');addCustom(b,null,grid);
+  const grid=el('div','thumbs theme-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Themes');addCustom(b,null,grid);
   /* every hour: how long each lasts, and the day hour by hour */
   build(b,[{t:'seg',k:K.every,label:'Each theme lasts',opts:[[1,'1 hour'],[2,'2 hours'],[3,'3 hours'],[4,'4 hours'],[6,'6 hours'],[12,'12 hours']],show:on}]);
   const strip=el('div','hour-strip');strip.setAttribute('role','group');strip.setAttribute('aria-label','The day, hour by hour');addCustom(b,on,strip);
@@ -6354,7 +6367,7 @@ function themeCard(k,before){const K=THEMES[k],b=card(K.id,'Colour',K.show,'save
   const shareRow=el('div','ctl btn-row'),shb=el('button','pill small','Copy to the other designs');shareRow.append(shb);addCustom(b,null,shareRow);
   shb.onclick=()=>{const T=selOf(k)||fromS(k,'Theme');const names=[];for(const k2 of Object.keys(THEMES)){if(k2===k)continue;const n=shareTheme(k,T,k2);if(n)names.push(n);}
     themeChanged(true);toast(names.length?`${T.name||'These colours'} is now in every design`:'Already in every design');};
-  const others=fold(b,'c-others-'+k,'From your other designs',null,true),ogrid=el('div','theme-grid');ogrid.setAttribute('role','group');ogrid.setAttribute('aria-label','Themes from other designs');addCustom(others,null,ogrid);
+  const others=fold(b,'c-others-'+k,'From your other designs',null,true),ogrid=el('div','thumbs theme-grid');ogrid.setAttribute('role','group');ogrid.setAttribute('aria-label','Themes from other designs');addCustom(others,null,ogrid);
   const ohint=addHint(others,'Themes you’ve made for the other designs show here. Click one to bring it in – its colours are matched by role.');
   const note=el('p','hint');addCustom(b,null,note);
   nm.onchange=()=>{const T=selOf(k);if(!T||T.builtin)return;const n=nm.value.trim();if(!n||n===T.name)return refreshThemes();const nn=uniqueTheme(k,n),mine=mineOf(k);
@@ -6367,7 +6380,7 @@ function themeCard(k,before){const K=THEMES[k],b=card(K.id,'Colour',K.show,'save
   function paint(){
     const sel=selOf(k),names=setNames(k),explicit=!!String(S[K.set]||''),hourly=K.on(S);grid.textContent='';
     const tiles=allOf(k);
-    tiles.forEach(T=>{const t=el('button','theme-tile');t.type='button';t.setAttribute('aria-pressed',!!(sel&&sel.name===T.name));t.setAttribute('aria-label',T.name);
+    tiles.forEach(T=>{const t=el('button','thumb theme-tile');t.type='button';t.setAttribute('aria-pressed',!!(sel&&sel.name===T.name));t.setAttribute('aria-label',T.name);
       t.append(tilePreview(k,T));const nmS=el('span','tt-name',T.name);t.append(nmS);if(!T.builtin)t.classList.add('mine');
       if(hourly){const i=names.indexOf(T.name),tk=el('span','tt-tick'+(i>=0?' on':''),i>=0?String(i+1):'');tk.setAttribute('role','checkbox');tk.setAttribute('aria-checked',i>=0);tk.setAttribute('aria-label','Every hour – '+T.name);tk.tabIndex=0;
         tk.onclick=e=>{e.stopPropagation();toggleSet(k,T.name);};tk.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();toggleSet(k,T.name);}};t.append(tk);}
@@ -6389,7 +6402,7 @@ function themeCard(k,before){const K=THEMES[k],b=card(K.id,'Colour',K.show,'save
     nameRow.hidden=!sel||!!sel.builtin;if(sel&&!sel.builtin&&document.activeElement!==nm)nm.value=sel.name;
     newRow.hidden=!!sel;
     ogrid.textContent='';for(const k2 of Object.keys(THEMES)){if(k2===k)continue;for(const T of mineOf(k2)){if(allOf(k).some(x=>sameCols(k,x,mapTheme(k2,T,k))))continue;
-      const t=el('button','theme-tile');t.type='button';t.setAttribute('aria-label',T.name+' – from '+KIND_NAME[k2]);t.append(tilePreview(k2,T),el('span','tt-name',T.name));
+      const t=el('button','thumb theme-tile');t.type='button';t.setAttribute('aria-label',T.name+' – from '+KIND_NAME[k2]);t.append(tilePreview(k2,T),el('span','tt-name',T.name));
       t.onclick=()=>{const n=shareTheme(k2,T,k);if(n){SEL[k]=n;toS(k,findTheme(k,n));themeChanged();toast(`Brought in ${n}`);}};ogrid.append(t);}}
     ohint.w.hidden=!!ogrid.children.length;if(!ogrid.children.length)ohint.w.textContent='Themes you make for the other designs show here, ready to bring in.';
     note.textContent=sel&&sel.builtin?'Change a colour and the theme is kept as a copy among yours; the built-in one stays as it is.':!sel?'These colours aren’t a theme yet. Save them to use them every hour.':'Changes to your themes are saved as you go.';}

@@ -12,6 +12,11 @@ the backlog, and it only ever shrinks.
 Seeded 2 Dec 2026 from what was already there. "not yet looked at" means exactly
 that - no one has decided whether it belongs to the house.
 
+Some entries are **hooks, not looks**: a class that code or a test selects on, which
+carries no styling of its own beyond what is genuinely that tool's. Those are fine to
+keep - the look lives in the house, the name stays so the tool can find its own
+elements. When a component moves into the house, this is usually what is left behind.
+
 ## Rubato (42)
 
 | component | why it is one tool's |
@@ -180,8 +185,8 @@ that - no one has decided whether it belongs to the house.
 | `.off` | not yet looked at |
 | `.p-status` | not yet looked at |
 | `.row-chev` | not yet looked at |
-| `.theme-grid` | not yet looked at |
-| `.theme-tile` | not yet looked at |
+| `.theme-grid` | a hook, not a look – `refreshThemes()` selects on it. The grid is the house `.thumbs`; this only sets `--tile:76px` |
+| `.theme-tile` | a hook, not a look – three test suites select on it. The tile is the house `.thumb`; this only adds what is really Tempo's |
 | `.tt-clock` | not yet looked at |
 | `.tt-dial` | not yet looked at |
 | `.tt-name` | not yet looked at |

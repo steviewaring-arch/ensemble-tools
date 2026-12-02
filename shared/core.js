@@ -445,6 +445,14 @@ function enhance(root){if(!root||root.nodeType!==1)return;
   if(root.matches('.ctl>input[type=range]'))upgradeRange(root);root.querySelectorAll('.ctl>input[type=range]').forEach(upgradeRange);
   if(root.matches('.seg,.choice'))fitSeg(root);root.querySelectorAll('.seg,.choice').forEach(fitSeg);}
 new MutationObserver(ms=>{for(const m of ms){if(m.target.classList&&(m.target.classList.contains('seg')||m.target.classList.contains('choice')))fitSeg(m.target);m.addedNodes.forEach(enhance);}}).observe(document.body,{childList:true,subtree:true});
+/* kTextW measures on a canvas in Aktiv Grotesk. Before the web font arrives the
+   canvas falls back to Helvetica, which is wider, so a row of choices that fits
+   beside its label can be told it does not and stack itself instead. It is a race,
+   so the same build lays a row out differently from one load to the next - Tempo's
+   "Colours" row does it about one load in three. Fit them all again once the font
+   is really there. */
+if(document.fonts&&document.fonts.ready&&document.fonts.ready.then)
+  document.fonts.ready.then(()=>{try{document.querySelectorAll('.seg,.choice').forEach(fitSeg);}catch(e){}});
 const roundTo=(v,st)=>{const d=(String(st).split('.')[1]||'').length;return +(Math.round(v/st)*st).toFixed(d);};
 function addRange(parent,d){
   const w=el('div','ctl'),hd=el('div','ctl-head'),lb=el('label',null,d.label),val=el('span','val');

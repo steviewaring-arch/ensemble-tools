@@ -951,9 +951,13 @@
   .thumb[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink)}
   .thumb canvas{display:block;width:100%;aspect-ratio:8/5;pointer-events:none;
                 border-radius:calc(var(--r-ctl) - 4px)}  /* 4px is the tile's padding */
-  .thumb span{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
+  /* The name is the tile's last direct span - never every span inside it. Tempo's
+     theme tiles draw their preview out of spans too, and styling those as names
+     shrank the preview to 12px and clipped it. */
+  .thumb>span:last-child{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
               overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .thumb:hover span,.thumb[aria-pressed="true"] span{color:var(--ink)}
+  .thumb:hover>span:last-child,
+  .thumb[aria-pressed="true"]>span:last-child{color:var(--ink)}
 
   /* ============ House parts every tool takes (lifted out of Segue, 11 Nov) =====     These were written in Segue and proved there; they are the house's, not Segue's. */
 
