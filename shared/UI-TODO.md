@@ -484,6 +484,28 @@ house actually works: it should be one line in `shared/house.css` landing in all
 tools. If it takes more than that, the house is not finished, and that is worth
 knowing.
 
+### 3. Tutti has the house's clothes but not its behaviour
+
+Found 2 Dec answering Steve's question about whether motion survived the house work.
+It did – transitions alive in all four, sliders drag, the chosen-option highlight
+slides at 420ms, reduced motion honoured (0 moving, 298 still). But the counts give
+Tutti away: **18 moving elements against Rubato's 190, Tempo's 513 and Segue's 282**,
+and no sliding highlight at all.
+
+Two reasons, both worth fixing:
+
+- `placeHL()` – which builds the highlight and slides it – lives in `shared/core.js`,
+  and Tutti runs its own `tutti/frame.js` instead. Tutti writes `.seg` markup that
+  looks like the house's, so its choices look right and then jump.
+- **Tutti marks the chosen option with `class="on"`; the house uses
+  `aria-pressed="true"`.** So `placeHL` would not find Tutti's selection even if it
+  ran. `aria-pressed` is also what a screen reader needs from a toggle – `.on` says
+  nothing. This is the same class of fault as the 41 unnamed controls: the look was
+  right and the meaning was missing.
+
+Not a styling job: it is behaviour and semantics on the tool that is live and being
+looked at, so it wants its own pass and its own tests.
+
 ### 2. Guides: the margin is unequal and the cells are not a grid
 
 Both in `shared/view.js`, both wrong for the same reason – they were written as
