@@ -1055,6 +1055,22 @@
   table.inv th{font-weight:500;color:var(--muted)}
   table.inv code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
   .count{color:var(--muted);font-size:13px;margin:0 0 4px}
+  /* .bx is the bench's own flex row; the house sheet stacks instead */
+  .hs{display:block}
+  .hs h3{font-size:14px;margin:22px 0 10px;font-weight:700}
+  .hs h3:first-child{margin-top:0}
+  .hs-row{display:flex;flex-wrap:wrap;gap:20px}
+  .hs-c{display:flex;align-items:center;gap:10px;font-size:13px}
+  .hs-box{width:44px;height:44px;background:var(--bx-fill,#e9e8e6);
+           box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);flex:none}
+  .hs-c span{color:var(--muted)}
+  .hs-list{display:flex;flex-direction:column;gap:7px}
+  .hs-g{display:flex;align-items:center;gap:9px;font-size:13px}
+  .hs-g span{color:var(--muted)}
+  .hs-sw{width:22px;height:22px;border-radius:4px;flex:none;
+          box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+  .hs-note{font-size:13px;color:var(--muted);margin:10px 0 0;max-width:62ch;line-height:1.45}
+  .hs code{font-size:12px}
 </style>
 </head><body>
 <div class="page">
@@ -1063,6 +1079,36 @@
   <code>shared/house.css</code> –
   the same files the tools load, in the same order. Nothing here is a drawing of a component;
   they are the components. Refine them in the kit and every tool takes the change.</p>
+
+  
+  <h2 class="sec">The house, in short</h2>
+  <p class="count">Read straight out of <code>shared/house.css</code> when this page was built,
+  so these are the numbers the tools are actually using.</p>
+  <div class="bx hs">
+    <h3>Corners step down as things nest</h3>
+    <div class="hs-row"><div class="hs-c"><div class="hs-box" style="border-radius:12px"></div><div><b>12px</b> <code>--r-panel</code><br><span>The panel, and anything floating over it</span></div></div><div class="hs-c"><div class="hs-box" style="border-radius:10px"></div><div><b>10px</b> <code>--r-card</code><br><span>A section</span></div></div><div class="hs-c"><div class="hs-box" style="border-radius:8px"></div><div><b>8px</b> <code>--r-ctl</code><br><span>A control – slider, menu, field, button, choices</span></div></div><div class="hs-c"><div class="hs-box" style="border-radius:6px"></div><div><b>6px</b> <code>--r-chip</code><br><span>A chip, and anything inside a control</span></div></div><div class="hs-c"><div class="hs-box" style="border-radius:4px"></div><div><b>4px</b> <code>--r-sw</code><br><span>A swatch or a thumbnail</span></div></div></div>
+    <p class="hs-note">A corner inside a corner is the outer one less the gap between them.
+    Only true dots are round – never a control.</p>
+
+    <h3>One grey, and the tones under it</h3>
+    <div class="hs-list"><div class="hs-g"><span class="hs-sw" style="background:#f6f5f4"></span><code>#f6f5f4</code> <span>the panel</span></div><div class="hs-g"><span class="hs-sw" style="background:#ffffff"></span><code>#ffffff</code> <span>a section</span></div><div class="hs-g"><span class="hs-sw" style="background:#f4f3f1"></span><code>#f4f3f1</code> <span>a control</span></div><div class="hs-g"><span class="hs-sw" style="background:#eeedeb"></span><code>#eeedeb</code> <span>a control, pointed at</span></div><div class="hs-g"><span class="hs-sw" style="background:#2f6bff"></span><code>#2f6bff</code> <span>changed – the only colour</span></div></div>
+    <p class="hs-note">Every grey is the base grey darkened, never a different grey mixed in.
+    The work is the only colour on screen; blue means changed, and nothing else is blue.</p>
+
+    <h3>Edges are hairlines, never shadows</h3>
+    <p class="hs-note">Surfaces are told apart by their fill and a one-pixel line. There are no
+    blurred shadows anywhere in any tool, and adding one is a change to this file, not to a tool.</p>
+
+    <h3>Type: one family, three jobs</h3>
+    <div class="hs-list"><div class="hs-g"><code>20px</code> <span>The tool’s name</span></div><div class="hs-g"><code>15px</code> <span>A section title, Bold</span></div><div class="hs-g"><code>13px</code> <span>Labels, buttons, values</span></div><div class="hs-g"><code>12px</code> <span>Hints and chips</span></div></div>
+    <p class="hs-note">Aktiv Grotesk. Bold for titles, Medium for labels and the chosen option,
+    Regular for values and notes. UK English, en dashes with spaces.</p>
+
+    <h3>Space sits on a 2-pixel step</h3>
+    <p class="hs-note">0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32 – 10 between settings,
+    20 before a group, 16 inside a section. A number off that list is a mistake, and the house
+    check says so.</p>
+  </div>
 
   <h2 class="sec">The bench</h2>
   <div class="bx">

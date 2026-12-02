@@ -129,6 +129,13 @@ READ = r"""([CONTROL, DATA]) => {
       fg: (translucent(fgRaw) || e.style.color) ? null : key(fgRaw),
       fgTok: byColour[key(fgRaw)] || null,
       data: isData,
+      /* where it sits, so reading a page twice counts each element once - two
+         identical pills are two elements, and the count stays a coverage figure */
+      at: (() => {const p=[];let n=e;
+        while(n&&n!==document.body&&p.length<24){
+          p.push(n.tagName+':'+[...n.parentElement.children].indexOf(n));
+          n=n.parentElement;}
+        return p.join('>');})(),
       /* Geometry inside a drawing is the drawing's own, not a house corner: an
          `rx` on a <rect> in an aria-hidden illustration is artwork. The root
          <svg> is still a box in the layout, so it keeps being read. */
@@ -192,8 +199,41 @@ def main():
                 pg.evaluate("document.querySelectorAll('.fold-head[aria-expanded=\"false\"],"
                             ".more-toggle[aria-expanded=\"false\"]').forEach(b => b.click())")
                 pg.wait_for_timeout(500)
-            got = pg.evaluate(READ, [CONTROL_CLASS, DATA_CLASS])
-            rows, bare = got['out'], got['bare']
+            # Segue 1.4 (1 Dec) made its sections open one at a time, so clicking them
+            # all open above leaves only the last one open - the check went from reading
+            # 2,803 elements to 2,058 and nobody would have known. So read once with
+            # whatever is open, then take each section in turn and read again, keeping
+            # anything new. Works whether a tool's sections are exclusive or not.
+            seen, rows, bare = set(), [], []
+
+            def take():
+                got = pg.evaluate(READ, [CONTROL_CLASS, DATA_CLASS])
+                for x in got['out']:
+                    key = x['at']
+                    if key not in seen:
+                        seen.add(key)
+                        rows.append(x)
+                for b in got['bare']:
+                    if b not in bare:
+                        bare.append(b)
+
+            take()
+            heads = pg.evaluate("document.querySelectorAll('.card>h2>.card-toggle,"
+                                ".card>h2,.card .card-toggle').length")
+            for i in range(min(heads, 20)):
+                opened = pg.evaluate(
+                    "i => {const b=document.querySelectorAll('.card>h2>.card-toggle,"
+                    ".card>h2,.card .card-toggle')[i];"
+                    " if(!b||!b.click)return false; b.click(); return true;}", i)
+                if not opened:
+                    continue
+                pg.wait_for_timeout(260)
+                for _ in range(2):
+                    pg.evaluate("document.querySelectorAll('.fold-head[aria-expanded=\"false\"],"
+                                ".more-toggle[aria-expanded=\"false\"]').forEach(b => b.click())")
+                    pg.wait_for_timeout(200)
+                take()
+
             for b in bare:
                 found['name'].append(f'{app}: {b} has no name to read out')
             pg.close()
@@ -244,8 +284,21 @@ def main():
         for line in rows:
             print('       ' + line)
     print(f'\n{n} elements read across {len(APPS)} tools.')
+
     hard = (found['corner'] + found['name']) if not strict \
         else [v for vs in found.values() for v in vs]
+
+    # A check that quietly reads less is worse than one that fails. Segue 1.4 made its
+    # sections open one at a time, which cut the reading from 2,803 elements to 2,058
+    # with every axis still green - the strays were simply never looked at. So the
+    # coverage itself is a check: if it drops, say so and fail.
+    FLOOR = 2500
+    if n < FLOOR:
+        print(f'\nFAIL coverage: only {n} elements were read, and the floor is {FLOOR}.'
+              f'\n       Something is no longer being opened - a new kind of panel, a'
+              f'\n       section that now shuts its neighbours, a fold that did not open.'
+              f'\n       Find it before trusting any axis above.')
+        hard = hard + [f'coverage: {n} elements read, floor {FLOOR}']
     return 1 if hard else 0
 
 

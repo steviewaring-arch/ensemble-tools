@@ -222,6 +222,8 @@ def build(docs):
   table.inv th{{font-weight:500;color:var(--muted)}}
   table.inv code{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}}
   .count{{color:var(--muted);font-size:13px;margin:0 0 4px}}
+  /* .bx is the bench's own flex row; the house sheet stacks instead */
+  .hs{{display:block}}
   .hs h3{{font-size:14px;margin:22px 0 10px;font-weight:700}}
   .hs h3:first-child{{margin-top:0}}
   .hs-row{{display:flex;flex-wrap:wrap;gap:20px}}
