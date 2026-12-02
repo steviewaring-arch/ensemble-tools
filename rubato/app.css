@@ -1,14 +1,11 @@
   /* Rubato 1.0 – controls and panels added on top of the shared kit */
   /* More: fine controls folded away inside a card */
-  .more-toggle{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;justify-content:space-between;align-items:center;font-size:0.85rem;color:var(--muted);padding:10px 0 2px;margin:0 0 12px;border-top:1px solid var(--keyline)}
-  .more-toggle:hover{color:var(--ink)}
   .more-toggle .chev{font-size:1rem}
-  .more-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
   .more-body{padding-bottom:2px}
   /* stepper: counts */
-  .stepper{display:flex;align-items:center;gap:8px}
+  
   /* dial: angles */
-  .dial-row{display:flex;align-items:center;gap:12px}
+  
   .dial{flex:none;width:48px;height:48px;border-radius:50%;cursor:ns-resize;touch-action:none;outline:none}
   .dial svg{display:block}
   .dial:focus-visible{box-shadow:0 0 0 2px var(--focus)}

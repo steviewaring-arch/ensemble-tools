@@ -77,8 +77,8 @@ SEGUE = dict(
 )
 
 def build_segue(cfg):
-    # the house kit (shared/kit.css); Segue's own styles are written in its terms, so they come after it
-    css = read('shared/tokens.css') + read('shared/components.css') + read('shared/kit.css') + read(cfg['css'])
+    # the house (shared/house.css); Segue's own styles are written in its terms, so they come after it
+    css = read('shared/house.css') + read(cfg['css'])
     body = read(cfg['body']).replace('{{version}}', cfg['version'])
     scripts = ''
     for sid, path in cfg['tagged']:
@@ -93,10 +93,14 @@ def build_segue(cfg):
     return page.replace('{{body}}', strip1(body)).replace('{{scripts}}', scripts)
 
 def build_app(name, cfg):
-    css = read('shared/tokens.css') + read('shared/components.css')
+    # Every tool loads the house first and its own CSS last, so the house is the
+    # default everywhere and a tool can still differ on purpose where its job needs
+    # it. Rubato and Tempo used to load the house last, which meant the house won
+    # even where the tool meant to differ - the same rule behaved differently
+    # depending on which tool you were in.
+    css = read('shared/house.css')
     if cfg.get('css'):
         css += read(cfg['css'])
-    css += read('shared/kit.css')   # the house kit (UI round 4, Nov 2026) – after the app's own styles, so the house wins
     body = read(cfg['body']).replace('{{version}}', cfg['version'])
     scripts = ''
     for sid, path in cfg['tagged']:
@@ -207,10 +211,10 @@ def main():
         write('tempo/presets.json', '{"presets":[]}\n')
     print(f'tempo presets: {n} built in')
     # Tutti keeps its own page and script; it takes the shared tokens and components
-    # (shared/tokens.css, shared/components.css), the frame (tutti/frame.css, frame.js) and the
+    # (shared/house.css), the frame (tutti/frame.css, frame.js) and the
     # shared GIF encoder (shared/gif.js)
     html = read('tutti/index.html')
-    for mark, text in [('/*{{shared-css}}*/', read('shared/tokens.css') + read('shared/components.css') + read('shared/kit.css')),
+    for mark, text in [('/*{{shared-css}}*/', read('shared/house.css')),
                        ('/*{{tutti-css}}*/', read('tutti/frame.css')), ('/*{{tutti-frame}}*/', read('tutti/frame.js')),
                        ('/*{{shared-view}}*/', read('shared/view.js')),
                        ('/*{{shared-gif}}*/', read('shared/gif.js') + '\n' + read('shared/colour.js'))]:

@@ -11,6 +11,49 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;800&display=swap" rel="stylesheet">
 <style>
+/* ============================================================================
+   THE ENSEMBLE HOUSE
+   ============================================================================
+
+   This file is the house style for every Ensemble tool: Tutti, Rubato, Tempo,
+   Segue and whatever comes next. It is the only place the shared look is set.
+   Change something here and every tool takes it on the next build.
+
+   How it reaches a tool
+     Each tool loads this file first and its own CSS last, so the house is the
+     default everywhere and a tool can still differ on purpose where its job
+     needs it. A tool that differs by accident is caught by tests/corner_check.py.
+
+   Where to look at it
+     ui/kit/ is the house on its own page - every part, light and dark, desktop
+     and phone, with nothing else around it. Work there, not inside a tool.
+
+   The five corners, the five rungs of the ladder:
+     --r-panel 12   the panel and anything floating over it
+     --r-card  10   a section
+     --r-ctl    8   a control - slider, menu, field, button, segmented
+     --r-chip   6   a chip, and anything inside a control
+     --r-sw     4   a swatch or a thumbnail
+   A corner inside a corner is the outer one less the gap between them. Only
+   true dots are round.
+
+   What's in here, in order
+     1. THE VALUES     colours, sizes, weights, timings - the named numbers
+     2. THE PARTS      the components every tool builds its panel from
+     3. THE KIT        what round 4 settled: the refinements over the parts
+
+   The written rules, with the reasoning, are in shared/UI.md.
+   Was three files (tokens.css, components.css, kit.css) until 2 Dec 2026; the
+   split said nothing useful and the load order differed between tools.
+   ========================================================================== */
+
+
+
+/* ==========================================================================
+   1. THE VALUES
+   The named numbers. Nothing here draws anything.
+   ========================================================================== */
+
   /* Ensemble tool system – tokens v2 (UI stream, October 2026).
      Colour, type, sizes, radii and space, light and dark. One weight of Aktiv Grotesk. */
   :root{
@@ -26,8 +69,6 @@
     --fs-small:12px;
     /* heights – --h-ctl and --h-sm are the kit's */
     --h-bar:44px; --h-lg:40px; --h-isl:36px; --h-chip:28px;
-    /* radii – --r-card and --r-inner are the kit's */
-    --r-frame:12px;
     /* space – --pw is the kit's */
     --gap:12px;
     box-sizing:border-box; color-scheme:light;
@@ -41,6 +82,13 @@
     --track:rgba(255,255,255,.15); --well:rgba(255,255,255,.04);
     color-scheme:dark;
   }
+
+
+/* ==========================================================================
+   2. THE PARTS
+   The components a tool builds its panel from.
+   ========================================================================== */
+
   /* Ensemble tool system – components v2 (UI stream, October 2026).
      The frame: the work fills the stage and fits the clear space; a frosted panel floats
      on the left for making; chips, Preview and light/dark sit top right; the island at the
@@ -72,7 +120,7 @@
   .island:has(.sheet:not([hidden])),.pcap:has(.sheet:not([hidden])){background:color-mix(in srgb,var(--app) 97%,transparent)}
   /* the panel – making. In Preview it slides away; the panel button (top left) brings it back over the work */
   .panel{position:absolute;left:var(--gap);top:var(--gap);bottom:var(--gap);width:var(--pw);z-index:5;display:flex;flex-direction:column;min-height:0;
-    border-radius:var(--r-frame);box-shadow:0 0 0 1px var(--keyline);overflow:hidden}
+    border-radius:var(--r-panel);box-shadow:0 0 0 1px var(--keyline);overflow:hidden}
   .panel{transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .3s,visibility 0s}
   .panel-btn{position:absolute;left:var(--gap);top:var(--gap);z-index:6;width:var(--h-chip);height:var(--h-chip);border:0;border-radius:999px;padding:0;cursor:pointer;
     display:none;align-items:center;justify-content:center;color:var(--muted);box-shadow:0 0 0 1px var(--keyline);
@@ -100,12 +148,12 @@
   .resizer{position:absolute;top:0;bottom:0;right:0;width:4px;cursor:col-resize;z-index:3;touch-action:none}
 
   /* section card (level 1) */
-  .card{background:var(--card);border-radius:var(--r-card);flex:none}
+  .card{background:var(--card);border-radius:var(--r-ctl);flex:none}
   .card>h2{margin:0;font:inherit}
   .card-toggle{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:0 12px;
     font-size:var(--fs-title);letter-spacing:-0.03em;color:var(--ink-strong);line-height:1.1;border-bottom:1px solid var(--keyline)}
   .card-toggle>span:first-child{white-space:nowrap}
-  .card-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r-card)}
+  .card-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r-ctl)}
   .card.collapsed .card-toggle{border-bottom-color:transparent}
   .card-toggle .sum{margin-left:auto;min-width:0;font-size:var(--fs-small);color:var(--muted);letter-spacing:-0.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
   .card:not(.collapsed) .card-toggle .sum{display:none}
@@ -204,7 +252,7 @@
   .colour-row label{font-size:var(--fs-body)}
   .colour-row .cw{margin-left:auto;display:flex;align-items:center;gap:10px}
   .colour-row .val{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:0}
-  .cswatch{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px var(--hair);border-radius:var(--r-inner);position:relative;overflow:hidden}
+  .cswatch{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px var(--hair);border-radius:var(--r-chip);position:relative;overflow:hidden}
   .cswatch::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--hair);pointer-events:none} /* the hairline sits over the colour, so white on white still shows */
   .cswatch input[type=color]{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160%;height:160%;border:none;padding:0;cursor:pointer;background:none}
   textarea{width:100%;background:var(--btn);border:0;box-shadow:inset 0 0 0 1px var(--keyline);border-radius:12px;color:var(--ink);font-size:var(--fs-body);padding:9px 12px;resize:vertical;min-height:56px;line-height:1.3}
@@ -256,7 +304,7 @@
   .pill.small.icon svg{width:12px;height:12px}
   .img-row .slot-name.empty{white-space:normal;font-size:var(--fs-small);color:var(--muted)}
   .preset-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
-  .preset-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-card);background:var(--btn);box-shadow:inset 0 0 0 1px var(--keyline)}
+  .preset-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-ctl);background:var(--btn);box-shadow:inset 0 0 0 1px var(--keyline)}
   .preset-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
   .progress{height:4px;background:var(--seg);border-radius:999px;overflow:hidden;margin:4px 0 12px}
   .progress>i{display:block;height:100%;width:0;background:var(--fill-ink);border-radius:999px}
@@ -266,7 +314,7 @@
   .pick-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--keyline)}
   .pick-ch{width:16px;flex:none;color:var(--muted);padding-top:13px;font-size:13px}
   .tiles{display:flex;flex-wrap:wrap;gap:6px}
-  .tile{border:0;box-shadow:inset 0 0 0 1px var(--keyline);padding:0;border-radius:var(--r-inner);background:var(--btn);cursor:pointer;position:relative;width:38px;height:46px;display:block}
+  .tile{border:0;box-shadow:inset 0 0 0 1px var(--keyline);padding:0;border-radius:var(--r-chip);background:var(--btn);cursor:pointer;position:relative;width:38px;height:46px;display:block}
   .tile canvas{display:block;width:36px;height:44px;margin:1px;pointer-events:none}
   .tile[aria-pressed="true"]{background:var(--fill-ink);box-shadow:none}
   .tile.rest::after{content:"";position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--on-ink)}
@@ -403,9 +451,16 @@
   @media (min-width:861px){
     html.embed,html.embed body{background:transparent}
     html.embed body{padding:var(--gap)}
-    html.embed .app{border-radius:calc(var(--r-frame) + var(--gap));box-shadow:0 0 0 1px var(--keyline)}
+    html.embed .app{border-radius:calc(var(--r-panel) + var(--gap));box-shadow:0 0 0 1px var(--keyline)}
   }
   @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+/* ==========================================================================
+   3. THE KIT
+   What UI round 4 settled, refining the parts above.
+   ========================================================================== */
+
   /* Ensemble tool system – the kit, round 4 (UI stream, November 2026). On Segue first;
      Tempo, Rubato and Tutti move onto it once it's signed off. It sits on top of tokens.css
      and components.css and changes how things look, not where they are: the panel on the left,
@@ -425,8 +480,15 @@
   :root{
     --fs-mark:20px; --fs-by:20px; --fs-title:15px; --fs-body:13px; --fs-small:12px;
     --h-ctl:30px; --h-sm:24px; --h-chip:28px;
-    --r-frame:12px; --r-card:8px; --r-inner:6px;
-    --r-surface:12px; --r-ctl:8px; --r-in:6px; --r-chip:6px; --r-sw:4px;
+    /* Five corners, one per rung of the ladder, named after the rung. There were
+       nine names for these five values - 12px was both --r-frame and --r-surface,
+       6px was --r-chip, --r-in and --r-inner, and --r-card held 8px, which is the
+       control's corner, while the card's own 10px hid under --r-cardk. */
+    --r-panel:12px;    /* the panel and anything that floats over it */
+    --r-card:10px;     /* a section */
+    --r-ctl:8px;       /* a control: slider, menu, field, button, segmented */
+    --r-chip:6px;      /* a chip, and anything sitting inside a control */
+    --r-sw:4px;        /* a swatch or a thumbnail */
     /* One grey, and the tones under it. Steve's base (6 Nov) is #F6F5F4 – a touch warm; every other
        grey is that colour darkened, so nothing on screen reads cool against it. Cards stay white. */
     --k-panel:#f6f5f4; --k-card:#ffffff;
@@ -454,7 +516,7 @@
   .brand .ver{font-size:var(--fs-mark);letter-spacing:-0.03em}
   .brand .bline.caps{font-size:var(--fs-by);letter-spacing:-0.035em}
   .scroll{padding:0;gap:0}
-  .panel,.island,.pcap{border-radius:var(--r-surface)}
+  .panel,.island,.pcap{border-radius:var(--r-panel)}
   .panel{background:var(--k-panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 
   /* sections (level 1): hairlines, not boxes */
@@ -544,18 +606,18 @@
   body:not(.kbd) select:focus,body:not(.kbd) button:focus,body:not(.kbd) [tabindex]:focus{outline:none}
   .ctl .ctl-head .val{font-size:12.5px;color:var(--muted);min-width:0}
   .ctl.chg .ctl-head .val{color:var(--ink-strong);font-weight:500}
-  .rng-box .val.typable{pointer-events:auto;padding:0 8px;margin:0 0 0 auto;border-radius:var(--r-in);line-height:24px;height:24px;display:inline-flex;align-items:center}
+  .rng-box .val.typable{pointer-events:auto;padding:0 8px;margin:0 0 0 auto;border-radius:var(--r-chip);line-height:24px;height:24px;display:inline-flex;align-items:center}
   .rng-box .val.typable:hover{background:var(--k-raise);color:var(--ink)}
   .val.roll{animation:kitRoll var(--t-roll) var(--e-smooth)}
   .val.roll.down{animation-name:kitRollDown}
   @keyframes kitRoll{from{transform:translateY(55%);opacity:0}}
   @keyframes kitRollDown{from{transform:translateY(-55%);opacity:0}}
-  .ctl .ctl-head .val .val-in,.val-in{pointer-events:auto;height:24px;border-radius:var(--r-in);background:var(--k-raise);box-shadow:inset 0 0 0 1px var(--k-raise-line);font-size:12.5px}
+  .ctl .ctl-head .val .val-in,.val-in{pointer-events:auto;height:24px;border-radius:var(--r-chip);background:var(--k-raise);box-shadow:inset 0 0 0 1px var(--k-raise-line);font-size:12.5px}
 
   /* a stepper, for small counts – Columns, Across, Down */
   .ctl.stp .ctl-head{margin:0;min-height:var(--h-ctl)}
   .stp-g{margin-left:auto;display:inline-flex;align-items:center;height:var(--h-ctl);padding:2px;border-radius:var(--r-ctl);background:var(--k-fill)}
-  .stp-g button{width:26px;height:26px;border:0;border-radius:var(--r-in);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap),color var(--t-snap)}
+  .stp-g button{width:26px;height:26px;border:0;border-radius:var(--r-chip);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap),color var(--t-snap)}
   .stp-g button:hover:not(:disabled){background:var(--k-raise);color:var(--ink)}
   .stp-g button:disabled{opacity:.35;cursor:default}
   .stp-g button:focus-visible{outline:2px solid var(--focus);outline-offset:0}
@@ -563,15 +625,15 @@
   /* the number a stepper shows: said once here, or each tool inherits whatever its own .val
      rule happens to be - Tutti read 13px against Segue's 15px for the same control. */
   .stp-g .val{min-width:28px!important;text-align:center!important;margin:0!important;font-size:15px}
-  .stp-g .val.typable{padding:0 4px;border-radius:var(--r-in);line-height:24px;height:24px;display:inline-flex;align-items:center;justify-content:center}
+  .stp-g .val.typable{padding:0 4px;border-radius:var(--r-chip);line-height:24px;height:24px;display:inline-flex;align-items:center;justify-content:center}
   .stp-g .val.typable:hover{background:var(--k-raise)}
 
   /* ---------------- choosing one: white on grey, the white sliding to what you pick ---------------- */
   .seg{position:relative;display:flex;gap:2px;background:var(--k-fill);border-radius:var(--r-ctl);padding:2px}
-  .seg>.pill,.seg>.pill.small{flex:1 1 0;position:relative;z-index:1;height:calc(var(--h-ctl) - 4px);border-radius:var(--r-in);font-size:12.5px;font-weight:400;color:var(--muted);padding:0 6px;background:transparent;box-shadow:none;transition:color var(--t-snap)}
+  .seg>.pill,.seg>.pill.small{flex:1 1 0;position:relative;z-index:1;height:calc(var(--h-ctl) - 4px);border-radius:var(--r-chip);font-size:12.5px;font-weight:400;color:var(--muted);padding:0 6px;background:transparent;box-shadow:none;transition:color var(--t-snap)}
   .seg>.pill:hover,.seg>.pill.small:hover{color:var(--ink);background:transparent}
   .seg>.pill[aria-pressed="true"],.seg>.pill[aria-pressed="true"]:hover{background:transparent;color:var(--ink-strong);font-weight:500;box-shadow:none}
-  .seg>.hl{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:var(--r-in);background:var(--k-raise);box-shadow:0 0 0 1px var(--k-raise-line);opacity:0;pointer-events:none;
+  .seg>.hl{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:var(--r-chip);background:var(--k-raise);box-shadow:0 0 0 1px var(--k-raise-line);opacity:0;pointer-events:none;
     transition:left var(--t-morph) var(--e-morph),width var(--t-morph) var(--e-morph),opacity var(--t-snap)}
   .seg.hl-ready>.hl{opacity:1}
   .seg:not(.hl-ready)>.pill[aria-pressed="true"]{background:var(--k-raise);box-shadow:0 0 0 1px var(--k-raise-line)}
@@ -581,7 +643,7 @@
   .ctl.as-menu>.seg{display:none}
   .ctl.as-menu>.seg-menu{display:block}
   .tabs,.lanes{border-radius:var(--r-ctl);padding:2px;background:var(--k-fill)}
-  .tab,.lane{border-radius:var(--r-in);height:calc(var(--h-ctl) - 4px);font-size:12.5px}
+  .tab,.lane{border-radius:var(--r-chip);height:calc(var(--h-ctl) - 4px);font-size:12.5px}
   .tab[aria-pressed="true"],.lane[aria-pressed="true"]{background:var(--k-raise);color:var(--ink-strong);box-shadow:0 0 0 1px var(--k-raise-line);font-weight:500}
 
   /* ---------------- buttons ---------------- */
@@ -699,12 +761,12 @@
   .status .undo:hover{box-shadow:inset 0 -1px 0 var(--ink)}
   .status .undo:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:2px}
   .pc-row{padding:0 14px 0 4px}
-  .pc-row:focus-visible{border-radius:var(--r-surface)}
+  .pc-row:focus-visible{border-radius:var(--r-panel)}
   .pc-row .pc-ic{border-radius:var(--r-ctl);background:var(--k-fill);box-shadow:none}
   .pc-row .pc-t{font-weight:500}
   .stage-foot span{border-radius:var(--r-ctl);padding:0 10px}
   .tools{border-radius:var(--r-ctl)}
-  .tools button{border-radius:var(--r-in)}
+  .tools button{border-radius:var(--r-chip)}
   .panel-btn{border-radius:var(--r-ctl)}
   .drop{font-weight:500}
 
@@ -723,11 +785,11 @@
      4 Detail   – belongs to one row (a slide's own settings, a note): inside or under that row.
      Space on an 8 px step: 8 between settings, 6 from a label to the control under it, 16 before a group.
      Corners step down with the levels: panel 12, card 10, control 8, inside a control 6, swatch 4. */
-  :root{--pw:360px;--lc:104px;--r-cardk:10px}
+  :root{--pw:360px;--lc:104px}
   .scroll{padding:0 8px 8px;gap:8px}
-  .card{background:var(--k-card);border-radius:var(--r-cardk);border-top:0}
+  .card{background:var(--k-card);border-radius:var(--r-card);border-top:0}
   .card-toggle{min-height:46px;padding:0 12px}
-  .card-toggle:focus-visible{border-radius:var(--r-cardk)}
+  .card-toggle:focus-visible{border-radius:var(--r-card)}
   .card-body{background:none;border-radius:0;margin:0;padding:0 calc(12px + var(--gutter)) 14px 12px}
   h2>.pill.reset{right:34px}
   .sheet .card{background:none}
@@ -882,13 +944,13 @@
   .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile,80px),1fr));
           gap:6px;margin:0 0 12px}
   .thumb{display:flex;flex-direction:column;gap:4px;padding:4px 4px 6px;border:0;
-         box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-card);
+         box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-ctl);
          background:var(--btn);cursor:pointer;color:var(--ink);text-align:left;min-width:0}
   .thumb:hover{background:var(--btn-hover)}
   .thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .thumb[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--fill-ink)}
   .thumb canvas{display:block;width:100%;aspect-ratio:8/5;pointer-events:none;
-                border-radius:calc(var(--r-card) - 4px)}  /* 4px is the tile's padding */
+                border-radius:calc(var(--r-ctl) - 4px)}  /* 4px is the tile's padding */
   .thumb span{font-size:var(--fs-small);padding:0 4px;color:var(--muted);
               overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .thumb:hover span,.thumb[aria-pressed="true"] span{color:var(--ink)}
@@ -913,7 +975,7 @@
                      repeating-linear-gradient(to bottom,color-mix(in srgb,var(--k-dot) 28%,transparent) 0 1px,transparent 1px var(--gr))}
   .app.preview .guide-ov{display:none}
   /* a small panel under its button: the card's surface, the panel's rows. Lifted out of Segue. */
-  .pop{position:absolute;top:calc(100% + 8px);right:0;width:300px;z-index:20;padding:14px calc(12px + var(--gutter)) 10px 14px;border-radius:var(--r-surface);
+  .pop{position:absolute;top:calc(100% + 8px);right:0;width:300px;z-index:20;padding:14px calc(12px + var(--gutter)) 10px 14px;border-radius:var(--r-panel);
     background:var(--k-card);box-shadow:0 0 0 1px var(--keyline);color:var(--ink);text-align:left;--lc:96px}
   .pop[hidden]{display:none}
   .pop-title{font-size:var(--fs-title);font-weight:700;color:var(--ink-strong);margin:0 0 12px}
@@ -927,7 +989,7 @@
   #guideTools .pop .seg{flex-wrap:nowrap}
   #guideTools .pop .seg>.pill{min-width:0;padding:0 4px}
   .topbar .tools button:disabled{opacity:.35;cursor:default;background:transparent}
-  #zoomTools .zval{width:auto;min-width:44px;padding:0 6px;border-radius:var(--r-in);font-size:var(--fs-small);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:0}
+  #zoomTools .zval{width:auto;min-width:44px;padding:0 6px;border-radius:var(--r-chip);font-size:var(--fs-small);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:0}
   #zoomTools .zval[aria-pressed="true"]{background:transparent;color:var(--ink-strong)}
   #zoomTools .zval:hover{background:var(--btn-hover)}
 
@@ -957,7 +1019,7 @@
   #exportStop{flex:none}
 
   /* the note: something finished while you were working elsewhere. It goes by itself; a click sends it sooner. */
-  .notice{position:absolute;right:var(--gap);top:calc(var(--gap)*2 + var(--h-chip));z-index:9;display:flex;align-items:center;gap:10px;max-width:320px;padding:10px 14px 10px 12px;border-radius:var(--r-surface);
+  .notice{position:absolute;right:var(--gap);top:calc(var(--gap)*2 + var(--h-chip));z-index:9;display:flex;align-items:center;gap:10px;max-width:320px;padding:10px 14px 10px 12px;border-radius:var(--r-panel);
   background:color-mix(in srgb,var(--app) 92%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 0 0 1px var(--keyline),0 8px 28px rgba(0,0,0,.1);
   cursor:pointer;animation:noteIn .32s var(--e-smooth)}
   .notice.out{opacity:0;transform:translateY(-6px);transition:opacity .24s,transform .24s}
@@ -1105,7 +1167,7 @@
 /* 0.9: each column or row on its own – its way (two arrows, the chosen one white) and its speed */
 .ctl.strip>.strip-g{display:flex;align-items:center;gap:6px;justify-self:start}
 .way{display:inline-flex;height:var(--h-ctl);padding:2px;border-radius:var(--r-ctl);background:var(--k-fill)}
-.way button{width:30px;height:100%;border:0;border-radius:var(--r-in);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap),color var(--t-snap),box-shadow var(--t-snap)}
+.way button{width:30px;height:100%;border:0;border-radius:var(--r-chip);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap),color var(--t-snap),box-shadow var(--t-snap)}
 .way button svg{width:12px;height:12px;transition:transform var(--t-snap)}
 .way button:hover{color:var(--ink)}
 .way button[aria-pressed="true"]{background:var(--k-raise);color:var(--ink-strong);box-shadow:inset 0 0 0 1px var(--k-raise-line)}
@@ -1161,7 +1223,7 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
   /* Saved and Saving… take the same room, so the chip – and with it the play bar – never changes width as it saves */
   .proj-state:not(:empty){min-width:62px;box-sizing:border-box}
 }
-.proj-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 14px 0 4px;border-radius:var(--r-surface);cursor:pointer;
+.proj-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 14px 0 4px;border-radius:var(--r-panel);cursor:pointer;
   background:color-mix(in srgb,var(--app) 92%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 0 0 1px var(--keyline);
   transition:background var(--t-snap)}
 .proj-ic{width:var(--h-isl);height:var(--h-isl);border-radius:var(--r-ctl);background:var(--k-fill);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}

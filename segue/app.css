@@ -130,7 +130,7 @@
 /* 0.9: each column or row on its own – its way (two arrows, the chosen one white) and its speed */
 .ctl.strip>.strip-g{display:flex;align-items:center;gap:6px;justify-self:start}
 .way{display:inline-flex;height:var(--h-ctl);padding:2px;border-radius:var(--r-ctl);background:var(--k-fill)}
-.way button{width:30px;height:100%;border:0;border-radius:var(--r-in);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap),color var(--t-snap),box-shadow var(--t-snap)}
+.way button{width:30px;height:100%;border:0;border-radius:var(--r-chip);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap),color var(--t-snap),box-shadow var(--t-snap)}
 .way button svg{width:12px;height:12px;transition:transform var(--t-snap)}
 .way button:hover{color:var(--ink)}
 .way button[aria-pressed="true"]{background:var(--k-raise);color:var(--ink-strong);box-shadow:inset 0 0 0 1px var(--k-raise-line)}
@@ -186,7 +186,7 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
   /* Saved and Saving… take the same room, so the chip – and with it the play bar – never changes width as it saves */
   .proj-state:not(:empty){min-width:62px;box-sizing:border-box}
 }
-.proj-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 14px 0 4px;border-radius:var(--r-surface);cursor:pointer;
+.proj-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 14px 0 4px;border-radius:var(--r-panel);cursor:pointer;
   background:color-mix(in srgb,var(--app) 92%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 0 0 1px var(--keyline);
   transition:background var(--t-snap)}
 .proj-ic{width:var(--h-isl);height:var(--h-isl);border-radius:var(--r-ctl);background:var(--k-fill);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}

@@ -53,9 +53,9 @@
   .card-tools a:hover{color:var(--ink);background:var(--well)}
 
   /* Mapping: one list row per tonal band */
-  .state{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-card);margin-bottom:4px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--keyline)}
+  .state{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-ctl);margin-bottom:4px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--keyline)}
   .state .idx{font-size:12px;color:var(--muted);width:12px;text-align:center;font-variant-numeric:tabular-nums}
-  .state .swatch{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px var(--hair);border-radius:var(--r-inner);position:relative;overflow:hidden}
+  .state .swatch{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px var(--hair);border-radius:var(--r-chip);position:relative;overflow:hidden}
   .state .swatch::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--hair);pointer-events:none}
   .state .swatch input[type=color]{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160%;height:160%;border:none;padding:0;cursor:pointer;background:none}
   .cswatch{margin-left:auto}
@@ -64,7 +64,7 @@
   .svgbtn{font-size:11px;color:var(--muted);border-radius:999px;height:var(--h-sm);display:inline-flex;align-items:center;padding:0 8px;cursor:pointer;white-space:nowrap;transition:.14s;background:transparent;box-shadow:inset 0 0 0 1px var(--hair);letter-spacing:0}
   .svgbtn:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
   .svgbtn.set{color:var(--ink);background:var(--btn-hover)}
-  .svgprev{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-inner);background:#fff;object-fit:contain;padding:2px;display:none}
+  .svgprev{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px var(--keyline);border-radius:var(--r-chip);background:#fff;object-fit:contain;padding:2px;display:none}
   .stepper{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:10px;border-top:1px solid var(--keyline)}
   .stepper>span{font-size:var(--fs-body);color:var(--ink)}
 
@@ -155,7 +155,7 @@
   .num{border-radius:var(--r-ctl);background:var(--k-fill);box-shadow:none}
   /* choices: the chosen one white on grey */
   .seg,.fmt,.pre,.cap-choose .lanes{background:var(--k-fill);border-radius:var(--r-ctl);padding:2px;gap:2px;box-shadow:none}
-  .seg button,.seg2,.lane{border-radius:var(--r-in);height:26px;font-size:12.5px;color:var(--muted)}
+  .seg button,.seg2,.lane{border-radius:var(--r-chip);height:26px;font-size:12.5px;color:var(--muted)}
   .seg button.on,.seg2.on,.lane.on{background:var(--k-raise);color:var(--ink-strong);font-weight:500;box-shadow:0 0 0 1px var(--k-raise-line)}
   .seg2.on:hover{color:var(--ink-strong)}
   /* quiet actions: keyline chips */
@@ -198,11 +198,11 @@
   .card-body>.toggle-row.sw-grp>.toggle>span{order:0}
 
   /* each band's mark: a drawer under its row – Mark or Big mark, then Dot, the house set and your own */
-  .markbox{margin:-2px 0 8px;padding:10px;border-radius:var(--r-card);background:var(--k-fill)}
+  .markbox{margin:-2px 0 8px;padding:10px;border-radius:var(--r-ctl);background:var(--k-fill)}
   .markbox .markseg{display:flex;width:100%;margin-bottom:10px;background:var(--k-card,var(--btn))}
   .markbox .markseg button{flex:1}
   .marks{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
-  .mk{height:40px;border:0;border-radius:var(--r-in);background:var(--k-card,var(--btn));color:var(--ink-strong);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font:inherit;font-size:11px;box-shadow:inset 0 0 0 1px var(--keyline)}
+  .mk{height:40px;border:0;border-radius:var(--r-chip);background:var(--k-card,var(--btn));color:var(--ink-strong);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font:inherit;font-size:11px;box-shadow:inset 0 0 0 1px var(--keyline)}
   .mk svg{width:22px;height:22px;fill:currentColor}
   .mk:hover{box-shadow:inset 0 0 0 1px var(--ink)}
   .mk.on{box-shadow:inset 0 0 0 2px var(--ink-strong)}
@@ -225,7 +225,7 @@
   .fontpick{display:flex;align-items:center;gap:8px;min-width:0}
   .fontpick .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
   .fontpick a{cursor:pointer;font-size:12px;text-decoration:underline;text-underline-offset:2px}
-  .state .sttext{flex:0 1 112px;min-width:0;width:112px;height:28px;margin-left:auto;padding:0 8px;border-radius:var(--r-in);border:0;background:var(--k-card,var(--btn));color:var(--ink-strong);font:inherit;font-size:13px;box-shadow:inset 0 0 0 1px var(--keyline)}
+  .state .sttext{flex:0 1 112px;min-width:0;width:112px;height:28px;margin-left:auto;padding:0 8px;border-radius:var(--r-chip);border:0;background:var(--k-card,var(--btn));color:var(--ink-strong);font:inherit;font-size:13px;box-shadow:inset 0 0 0 1px var(--keyline)}
   .state .sttext:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--ink-strong)}
   .fontpick .btn{flex:0 0 auto;width:auto;padding:0 14px}
 

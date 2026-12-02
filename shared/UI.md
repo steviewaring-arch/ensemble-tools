@@ -7,7 +7,7 @@ disagree, the tool is wrong.
 
 Settled with Steve over rounds 1–4 (October–November 2026) and then worked hard in
 Segue (0.5 to 1.1, 5–13 November), which is the reference build: where a rule here
-needs an example, look at Segue. The kit lives in `shared/kit.css`; the mock-ups and
+needs an example, look at Segue. The house lives in one file, `shared/house.css`; the mock-ups and
 reasoning are at `ui/review/` (round 4 at `ui/review/round4/`). The history of each
 rule is in `CHANGELOG.md`; this file says only what holds now.
 
@@ -461,7 +461,7 @@ touch warm. Every other grey is that same colour darkened, never a neutral grey
 mixed in beside it: panel `#F6F5F4`, card `#FFFFFF`, controls `#F4F3F1`, hover
 `#EEEDEB`, a slider's value `#E4E3E0`. Grey text ≥ 4.5:1. Black for the main action.
 Blue `#2F6BFF` (dark `#6B95FF`) for "changed", and nothing else is blue. Dark mode
-mirrors the set (`body[data-theme=dark]` in `kit.css`).
+mirrors the set (`body[data-theme=dark]` in `house.css`).
 
 Where a tone is missing, derive it from the base rather than picking a new one: the
 warmth has to run all the way through, or the hovers read pink against the panel.
@@ -491,8 +491,13 @@ Open with Steve: his sampled base grey
 
 ## Corners, space, motion
 
-- **Corners step down with the levels:** panel and surfaces 12, cards 10, controls
-  8, anything 2 px inside a control 6 (and chips), swatches and thumbnails 4.
+- **Corners step down with the levels, and each rung has one name** (2 Dec):
+  `--r-panel` 12 for the panel and anything floating over it, `--r-card` 10 for a
+  section, `--r-ctl` 8 for a control, `--r-chip` 6 for a chip or anything inside a
+  control, `--r-sw` 4 for a swatch or thumbnail. There were nine names for these five
+  values – 12 was both `--r-frame` and `--r-surface`, 6 was `--r-chip`, `--r-in` and
+  `--r-inner`, and `--r-card` held the control's 8 while the card's own 10 hid under
+  `--r-cardk`. Use the names, never the number.
   Only true dots are round. No lozenges – a slider is a control, so it takes the
   control's corner.
 - **A corner inside a corner follows it:** the inner radius is the outer one less
@@ -529,7 +534,7 @@ Open with Steve: his sampled base grey
 4. **At 1440 × 900, 1280 × 800 and 390 px, light and dark, and in Safari** (the
    WebKit probe, `tests/webkit_probe.py`; Safari 17 is the one that bites).
 5. **Tutti is live on weareensemble.co.uk** – check `/tutti` and `/tutti/app` after
-   any change to it or to the shared files it takes (`tokens.css`, `components.css`).
+   any change to it or to the house file it takes (`shared/house.css`).
 
 ## Taking a tool onto the house style
 
@@ -551,7 +556,7 @@ next one obvious. Nothing here changes what the tool makes.
 6. **Take the house parts** from the reference build rather than writing them again:
    the kit's components, the top bar, the change column and undo, the pasteboard,
    the long-job button. If a part has to be written twice, it belongs in
-   `shared/kit.css` or `shared/core.js` first.
+   `shared/house.css` or `shared/core.js` first.
 7. **Audit the settings by machine**, then check the tool (below). Fix what the
    audit finds before polishing anything.
 
@@ -559,7 +564,7 @@ next one obvious. Nothing here changes what the tool makes.
 
 1. Start from Segue (the most complete): `shared/page.html`, the frame markup, a
    frame script with `card()`, `fold()`, `addRange/Seg/Toggle/Colour/Select/Text`,
-   `cardToSheet()`. Build CSS: `tokens.css` + `components.css` + `kit.css` + the
+   `cardToSheet()`. Build CSS: `shared/house.css` + the
    tool's own, written in kit terms (`--k-*` tokens, the ladder, the row grammar).
 2. Lay the panel out in the order of work before building any of it; name each
    section and group once, and check no word is doing two jobs.

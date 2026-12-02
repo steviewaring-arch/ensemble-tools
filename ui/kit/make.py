@@ -2,7 +2,7 @@
 
 Run from build.py, after the tools are built, so it can say which tools use each
 component. Nothing here is hand-maintained except ui/kit/body.html – the CSS is
-the same shared/tokens.css + components.css + kit.css the tools load, and the
+the same shared/house.css the tools load, and the
 inventory is read from the stylesheets, so the page cannot drift from the house.
 
 Why it exists: a component only gets looked at, or checked, when a panel happens
@@ -13,7 +13,7 @@ reads this page as a fifth tool.
 import os, re, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CSS = ['shared/tokens.css', 'shared/components.css', 'shared/kit.css']
+CSS = ['shared/house.css']
 TOOLS = {'Segue': 'segue/app.css', 'Rubato': 'rubato/app.css',
          'Tempo': 'tempo/app.css', 'Tutti': 'tutti/frame.css'}
 
@@ -55,6 +55,70 @@ def tokens_in_tools():
         seen[tool] = got
     return seen
 
+
+def house_in_short():
+    """The house's own numbers, read out of house.css so they cannot go stale.
+    This is the part Steve reads: plain words, no token names in the headings."""
+    import re as _re
+    css = open(os.path.join(ROOT, 'shared', 'house.css'), encoding='utf-8').read()
+    light = css.split('@media (prefers-color-scheme: dark)')[0]
+
+    def val(name, where=None):
+        m = _re.search(r'--' + name + r'\s*:\s*([^;}]+)', where or light)
+        return m.group(1).strip() if m else '?'
+
+    corners = [('--r-panel', 'The panel, and anything floating over it'),
+               ('--r-card', 'A section'),
+               ('--r-ctl', 'A control \u2013 slider, menu, field, button, choices'),
+               ('--r-chip', 'A chip, and anything inside a control'),
+               ('--r-sw', 'A swatch or a thumbnail')]
+    crows = ''.join(
+        f'<div class="hs-c"><div class="hs-box" style="border-radius:{val(n[2:])}"></div>'
+        f'<div><b>{val(n[2:])}</b> <code>{n}</code><br><span>{d}</span></div></div>'
+        for n, d in corners)
+
+    greys = [('--k-panel', 'the panel'), ('--k-card', 'a section'),
+             ('--k-fill', 'a control'), ('--k-fill-hover', 'a control, pointed at'),
+             ('--k-dot', 'changed \u2013 the only colour')]
+    grows = ''.join(
+        f'<div class="hs-g"><span class="hs-sw" style="background:{val(n[2:])}"></span>'
+        f'<code>{val(n[2:])}</code> <span>{d}</span></div>' for n, d in greys)
+
+    types = [('--fs-mark', 'The tool\u2019s name'), ('--fs-title', 'A section title, Bold'),
+             ('--fs-body', 'Labels, buttons, values'), ('--fs-small', 'Hints and chips')]
+    trows = ''.join(f'<div class="hs-g"><code>{val(n[2:])}</code> <span>{d}</span></div>'
+                    for n, d in types)
+
+    return f'''
+  <h2 class="sec">The house, in short</h2>
+  <p class="count">Read straight out of <code>shared/house.css</code> when this page was built,
+  so these are the numbers the tools are actually using.</p>
+  <div class="bx hs">
+    <h3>Corners step down as things nest</h3>
+    <div class="hs-row">{crows}</div>
+    <p class="hs-note">A corner inside a corner is the outer one less the gap between them.
+    Only true dots are round \u2013 never a control.</p>
+
+    <h3>One grey, and the tones under it</h3>
+    <div class="hs-list">{grows}</div>
+    <p class="hs-note">Every grey is the base grey darkened, never a different grey mixed in.
+    The work is the only colour on screen; blue means changed, and nothing else is blue.</p>
+
+    <h3>Edges are hairlines, never shadows</h3>
+    <p class="hs-note">Surfaces are told apart by their fill and a one-pixel line. There are no
+    blurred shadows anywhere in any tool, and adding one is a change to this file, not to a tool.</p>
+
+    <h3>Type: one family, three jobs</h3>
+    <div class="hs-list">{trows}</div>
+    <p class="hs-note">Aktiv Grotesk. Bold for titles, Medium for labels and the chosen option,
+    Regular for values and notes. UK English, en dashes with spaces.</p>
+
+    <h3>Space sits on a 2-pixel step</h3>
+    <p class="hs-note">0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32 \u2013 10 between settings,
+    20 before a group, 16 inside a section. A number off that list is a mistake, and the house
+    check says so.</p>
+  </div>
+'''
 
 def build(docs):
     house = set()
@@ -158,15 +222,30 @@ def build(docs):
   table.inv th{{font-weight:500;color:var(--muted)}}
   table.inv code{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}}
   .count{{color:var(--muted);font-size:13px;margin:0 0 4px}}
+  .hs h3{{font-size:14px;margin:22px 0 10px;font-weight:700}}
+  .hs h3:first-child{{margin-top:0}}
+  .hs-row{{display:flex;flex-wrap:wrap;gap:20px}}
+  .hs-c{{display:flex;align-items:center;gap:10px;font-size:13px}}
+  .hs-box{{width:44px;height:44px;background:var(--bx-fill,#e9e8e6);
+           box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);flex:none}}
+  .hs-c span{{color:var(--muted)}}
+  .hs-list{{display:flex;flex-direction:column;gap:7px}}
+  .hs-g{{display:flex;align-items:center;gap:9px;font-size:13px}}
+  .hs-g span{{color:var(--muted)}}
+  .hs-sw{{width:22px;height:22px;border-radius:4px;flex:none;
+          box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}}
+  .hs-note{{font-size:13px;color:var(--muted);margin:10px 0 0;max-width:62ch;line-height:1.45}}
+  .hs code{{font-size:12px}}
 </style>
 </head><body>
 <div class="page">
   <h1>The house kit</h1>
   <p class="lede">Every component the tools share, in one place, built from
-  <code>shared/tokens.css</code>, <code>shared/components.css</code> and <code>shared/kit.css</code> –
+  <code>shared/house.css</code> –
   the same files the tools load, in the same order. Nothing here is a drawing of a component;
   they are the components. Refine them in the kit and every tool takes the change.</p>
 
+  {house_in_short()}
   <h2 class="sec">The bench</h2>
   <div class="bx">
     <div class="grp" id="wgrp" role="group" aria-label="Width">
