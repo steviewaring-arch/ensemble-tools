@@ -35,16 +35,13 @@
   #cv{background:transparent}
   /* 0.2: the kind of motion, as tiles – 0.5: in the kit's terms, the chosen one white on grey */
   .kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-  .kind{border:0;background:var(--k-fill);box-shadow:none;color:var(--muted);border-radius:var(--r-ctl);padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-small);line-height:1;min-width:0;
-    transition:background var(--t-snap),color var(--t-snap),box-shadow var(--t-snap),transform var(--t-snap) var(--e-snap)}
-  .kind:hover{background:var(--k-fill-hover);color:var(--ink)}
-  .kind:active{transform:scale(.97)}
+  /* the look is the house's .pick; this is how big Segue's own cards are */
+  .kind{padding:8px 4px}
   .kind svg{width:40px;height:28px;display:block;overflow:hidden}
   .kind svg rect{fill:var(--ill-1)}
   .kind svg rect.dim{fill:var(--ill-2)}
   .kind svg rect.line{fill:none;stroke:var(--ill-2);stroke-width:1.2}
-  .kind[aria-pressed="true"]{background:var(--k-raise);color:var(--ink-strong);box-shadow:0 0 0 1px var(--k-raise-line);font-weight:500}
-  .kind:focus-visible,.spot:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .spot:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   /* the overlay's place: a 3 × 3 pad */
   .place{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,24px);gap:2px;background:var(--k-fill);border-radius:var(--r-ctl);padding:4px;width:max-content}
   .spot{border:0;background:transparent;border-radius:var(--r-sw);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background var(--t-snap)}
@@ -79,12 +76,12 @@
   .trim{margin:0 0 12px}
   .trim-bar{position:relative;height:36px;border-radius:var(--r-ctl,8px);overflow:hidden;background:var(--k-fill);cursor:ew-resize;touch-action:none;user-select:none}
   .trim-strip{display:block;width:100%;height:100%}
-  .trim-win{position:absolute;top:0;bottom:0;border-radius:var(--r-chip);box-shadow:0 0 0 999px color-mix(in srgb,var(--k-card,#fff) 66%,transparent),inset 0 0 0 2px var(--ink-strong);cursor:grab}
+  .trim-win{position:absolute;top:0;bottom:0;border-radius:var(--r-chip);box-shadow:0 0 0 999px color-mix(in srgb,var(--k-card,var(--app)) 66%,transparent),inset 0 0 0 2px var(--ink-strong);cursor:grab}
   .trim-bar.drag .trim-win{cursor:grabbing}
   .trim-h{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize}
   .trim-h.in{left:-6px}.trim-h.out{right:-6px}
   .trim-h::after{content:'';position:absolute;left:4px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--ink-strong)}
-  .trim-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+  .trim-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--app);box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
   .trim-head[hidden]{display:none}
   .trim-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}
   .trim-chips .chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:var(--r-chip,6px);background:var(--k-fill);font-size:var(--fs-small);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -141,7 +138,7 @@
 /* 0.10: an open row stays in the soft grey of a closed one (no keyline), so it reads as one box; inside it, what's
    normally a grey fill turns white (a lighter grey in dark), and what holds a choice (segments, the way arrows) sits a
    shade darker than the row with the chosen part white – the panel's own language, a step up */
-body{--det-ctl:#ffffff;--det-ctl-hover:#f7f7f7;--det-track:#e6e6e6;--det-hair:rgba(0,0,0,.1)}
+body{--det-ctl:#ffffff;--det-ctl-hover:#f7f7f7;--det-track:var(--seg);--det-hair:rgba(0,0,0,.1)}
 body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#282828;--det-hair:rgba(255,255,255,.1)}
 .media-list .slot.open{background:var(--k-fill);box-shadow:none}
 .media-list .slot.open:hover{background:var(--k-fill)}
@@ -212,7 +209,7 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .proj-list{display:flex;flex-direction:column;gap:6px}
 .proj-row .slot-top{display:flex;align-items:center;gap:10px}
 .proj-row .slot-main{cursor:pointer}
-.proj-thumb{flex:none;width:36px;height:45px;border-radius:var(--r-sw,4px);background:var(--well,#e6e6e6);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.proj-thumb{flex:none;width:36px;height:45px;border-radius:var(--r-sw,4px);background:var(--well,var(--seg));overflow:hidden;display:flex;align-items:center;justify-content:center}
 .proj-thumb img{display:block;max-width:100%;max-height:100%}
 .proj-row.on{background:var(--k-raise);box-shadow:inset 0 0 0 1px var(--k-raise-line)}
 .proj-row .tag{flex:none;font-size:11.5px;color:var(--muted)}

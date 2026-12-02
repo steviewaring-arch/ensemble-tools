@@ -372,10 +372,10 @@ function markDrawer(i){
   const cur=markBig?st.bigInner:st.inner, k=markBig?st.bigKey:st.key;
   const sel=cur==null?(markBig?'same':'dot'):(k&&k!=='own'?k:'own');
   let h='<div class="seg markseg" role="group" aria-label="Which mark"><button type="button" data-b="0"'+(markBig?'':' class="on"')+'>Mark</button><button type="button" data-b="1"'+(markBig?' class="on"':'')+' title="For marks that span several cells – Mixed">Big mark</button></div><div class="marks">';
-  const tile=(k,t,inner)=>'<button type="button" class="mk'+(sel===k?' on':'')+'" data-k="'+k+'" title="'+t+'" aria-label="'+t+'" aria-pressed="'+(sel===k)+'">'+(inner?'<svg viewBox="0 0 100 100" aria-hidden="true">'+inner+'</svg>':'<span>'+t+'</span>')+'</button>';
+  const tile=(k,t,inner)=>'<button type="button" class="pick mk'+(sel===k?' on':'')+'" data-k="'+k+'" title="'+t+'" aria-label="'+t+'" aria-pressed="'+(sel===k)+'">'+(inner?'<svg viewBox="0 0 100 100" aria-hidden="true">'+inner+'</svg>':'<span>'+t+'</span>')+'</button>';
   h+= markBig? tile('same','Same, scaled',null) : tile('dot','Dot',DOT);
   HOUSE.forEach(m=>{h+=tile(m[0],m[1],m[2]);});
-  h+='<label class="mk own'+(sel==='own'?' on':'')+'" for="'+(markBig?'stBig':'stSvg')+i+'" title="An SVG of your own"><span>'+(sel==='own'?'Your SVG':'Upload')+'</span></label></div>';
+  h+='<label class="pick mk own'+(sel==='own'?' on':'')+'" for="'+(markBig?'stBig':'stSvg')+i+'" title="An SVG of your own"><span>'+(sel==='own'?'Your SVG':'Upload')+'</span></label></div>';
   d.innerHTML=h;
   d.querySelectorAll('.markseg button').forEach(b=>b.onclick=()=>{markBig=b.dataset.b==='1';buildStates();});
   d.querySelectorAll('button.mk').forEach(b=>b.onclick=()=>{setMark(i,b.dataset.k,markBig);buildStates();});

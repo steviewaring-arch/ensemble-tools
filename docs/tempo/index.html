@@ -930,6 +930,25 @@
     #pcap .pc-row{justify-content:flex-end}
   }
 
+  /* ============ Picking one from a grid of icons (2 Dec) =========================
+     Segue's .kind and Tutti's .mk were the same idea built twice: pick one thing
+     from a grid of small drawings. Steve chose Segue's look (2 Dec), which is also
+     the one that follows the house's own rule for a chosen option - a raised fill
+     with a hairline, not a heavy ring.
+     The look is the house's; how big the cell and its drawing are stays each tool's,
+     because Tutti picks from dense 40px squares and Segue from four wide cards. */
+  .pick{border:0;background:var(--k-fill);box-shadow:none;color:var(--muted);
+        border-radius:var(--r-ctl);cursor:pointer;display:flex;flex-direction:column;
+        align-items:center;gap:6px;font:inherit;
+        font-size:var(--fs-small);line-height:1;min-width:0;
+        transition:background var(--t-snap),color var(--t-snap),
+                   box-shadow var(--t-snap),transform var(--t-snap) var(--e-snap)}
+  .pick:hover{background:var(--k-fill-hover);color:var(--ink)}
+  .pick:active{transform:scale(.97)}
+  .pick[aria-pressed="true"],.pick.on{background:var(--k-raise);color:var(--ink-strong);
+        box-shadow:0 0 0 1px var(--k-raise-line);font-weight:500}
+  .pick:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
   /* ============ A grid of tiles (1 Dec) ============================================
      Rubato and Tempo both wrote `.thumb`, same name, same component, drifted apart:
      Rubato on a real 1px border and a literal 12px corner, Tempo on the house
@@ -1082,7 +1101,7 @@
   /* Promo devices (0.9.2) */
   .dev-list{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
   .dev-row{display:flex;align-items:center;gap:8px;padding:4px;border-radius:var(--r-chip);box-shadow:inset 0 0 0 1px var(--keyline)}
-  .dev-row img{width:56px;height:36px;object-fit:contain;background:#F5F5F3;border-radius:var(--r-sw);flex:none}
+  .dev-row img{width:56px;height:36px;object-fit:contain;background:var(--k-panel);border-radius:var(--r-sw);flex:none}
   .dev-text{display:flex;flex-direction:column;flex:1;min-width:0}
   .dev-name{font-size:var(--fs-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dev-meta{font-size:11.5px;color:var(--muted)}
