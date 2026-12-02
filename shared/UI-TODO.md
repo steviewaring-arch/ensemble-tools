@@ -468,6 +468,45 @@ Every suite green against the baselines on main, `tests/corner_check.py` include
 - The **Segue chat** keeps `shared/UI.md` current as Segue moves.
 - Renaming a section or label needs its test changed in the same commit, and the tool's own chat told – labels are the tests' contract.
 
+## Asked for by Steve, 2 Dec – to do at the right moment, not now
+
+Both of these land on all four tools, because both live in the house.
+
+### 1. A keyline under the fixed header
+
+The panel's header (the tool's name and "By ENSEMBLE") sits above the scrolling
+content with nothing between them, so it floats rather than reading as a fixed lid.
+Steve wants **one hairline across the full width of the panel, under the header, in
+the keyline grey** – nothing else. Screenshot sent 2 Dec (top: live; bottom: wanted).
+
+This is deliberately the **last** step of the house work, as the test of whether the
+house actually works: it should be one line in `shared/house.css` landing in all four
+tools. If it takes more than that, the house is not finished, and that is worth
+knowing.
+
+### 2. Guides: the margin is unequal and the cells are not a grid
+
+Both in `shared/view.js`, both wrong for the same reason – they were written as
+shares rather than as a grid.
+
+**The margin is a share of each way across** (`mx=w*m/100, my=h*m/100`), so on a
+1000 × 500 canvas a 5% margin is 50px at the sides and 25px top and bottom. The gap
+is only equal when the canvas is square. Steve: "margins need to work on equal
+spacing on all sizes (with options to increase / decrease – so % doesn't work)."
+→ one measure, the same on all four edges at any canvas size, stepped up and down
+rather than picked from fixed percentages.
+
+**The cells are not rows and columns.** The number is taken as the column count and
+the rows are then derived to keep each cell near square
+(`cw=iw/n; rows=Math.round(ih/cw)`), so asking for 4 does not give 4 × 4. Steve:
+"it should just split up the dartboard into rows and columns equally (2, 4, 6, 8
+etc), from the margin."
+→ split the area inside the margin into equal rows and columns, the number chosen.
+
+The help text under the control says "the margin is a share of each way across; the
+cells sit inside it, kept near square" – it describes the behaviour accurately, which
+is how it survived: it was written down, just not questioned.
+
 ## History
 
 - **2 Dec – step 1 of the house plan.** One file: `shared/tokens.css` +
