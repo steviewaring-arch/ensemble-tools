@@ -1,5 +1,9 @@
 # Changelog
 
+
+## 3 December 2026 – Rubato unlisted
+
+- **Rubato is off the front page** and carries noindex (with /rubato/0.9/), like Segue: still live by URL, code still here, nothing in the tool changed. `UNLISTED` in `build.py` does it; Steve's call, 3 Dec. Tests: split 15/15, Rubato features 48/48, parity all match, licence 4/4.
 ## 2 December 2026 – Tutti 6.8: Export opens in Safari 17; Letter space and Line space; Look says what it's on
 
 - **Fixed – Export in Safari 17** (Steve's 17.6): the sheet slides open from nothing, and Safari before 18 can leave that slide stuck shut, so Export opened onto an empty island. Segue, Rubato and Tempo already opened their sheets flat there; Tutti's own frame didn't. It does now – flat from the start in Safari before 18, and in anything else whose sheet is still shut once the slide should be over. Checked by machine with Safari 17.6's identity.

@@ -5,12 +5,12 @@
 Each app becomes one self-contained HTML file (apart from the Adobe Fonts,
 Google Fonts and opentype.js links it has always had):
 
-    docs/rubato/index.html   Rubato – type in motion
+    docs/rubato/index.html   Rubato – type in motion (unlisted)
     docs/tempo/index.html    Tempo – clock screen saver
     docs/tutti/index.html    Tutti – its own page, on the shared tokens and components
     docs/decentish/index.html  Decentish – prototype, copied after a syntax check
     docs/segue/index.html    Segue – framed loops for case studies (internal, unlisted)
-    docs/index.html          a small page linking to all three
+    docs/index.html          a small page linking to the listed tools (Tutti, Tempo)
     docs/rubato/0.9/         earlier versions kept live, from archive/
 
 Rubato and Tempo each have their own type engine (rubato/engine.js,
@@ -34,6 +34,10 @@ def strip1(s):
 # Earlier versions kept live next to the current one. Each archived file keeps
 # its own settings (it reads the current app's the first time, then saves under
 # its own prefix), so opening an old version never overwrites newer settings.
+# Unlisted: off the front page (shared/home.html) and kept out of search engines (noindex),
+# still live by URL. Rubato unlisted 3 Dec 2026 (Steve). Segue and Decentish are handled below.
+UNLISTED = {'rubato'}
+
 ARCHIVE = [('rubato', '0.9', 'archive/rubato-0.9.html', "const APP='rubato';", "const APP='rubato-0.9';")]
 
 # Previews: a version to try before it goes live, at its own address (docs/<app>/next/), unlisted
@@ -173,6 +177,8 @@ def main():
     ok = True
     for name, cfg in APPS.items():
         html = build_app(name, cfg)
+        if name in UNLISTED:
+            html = html.replace('<head>', '<head>\n<meta name="robots" content="noindex">', 1)
         ok = check_scripts(name, html) and ok
         write(f'{name}/index.html', html)
         print(f'{name} {cfg["version"]}: docs/{name}/index.html ({len(html.encode()) // 1024} KB)')
@@ -235,7 +241,10 @@ def main():
         html = read(src)
         if html.count(a) != 1:
             print(f'  archive {src}: storage line not found'); ok = False
-        write(f'{app}/{ver}/index.html', html.replace(a, b))
+        html = html.replace(a, b)
+        if app in UNLISTED and '<meta name="robots"' not in html:
+            html = html.replace('<head>', '<head>\n<meta name="robots" content="noindex">', 1)
+        write(f'{app}/{ver}/index.html', html)
         print(f'{app} {ver}: docs/{app}/{ver}/index.html (archived)')
     html = read('decentish/index.html')
     ok = check_scripts('decentish', html) and ok

@@ -5,10 +5,11 @@ Ensemble's in-house creative tools. Each one is a single HTML file that runs in 
 | Tool | What it does | Live |
 |---|---|---|
 | **Tutti** | Halftones from images, video, your camera or type | [/tutti/](https://steviewaring-arch.github.io/ensemble-tools/tutti/) |
-| **Rubato** | Type in motion – lockups that pull apart, kinetic tricks, kerning, alternates, styles and variable axes, out as PNG, SVG, GIF or video | [/rubato/](https://steviewaring-arch.github.io/ensemble-tools/rubato/) (0.9 at [/rubato/0.9/](https://steviewaring-arch.github.io/ensemble-tools/rubato/0.9/)) |
 | **Tempo** | A clock screen saver for Mac and Windows – the time in your own typefaces, as figures, written out in words with other fonts mixed in, as columns or rings of words, or as a dial with no type at all. Colour themes through the day, presets, and one download with everything | [/tempo/](https://steviewaring-arch.github.io/ensemble-tools/tempo/) |
 
-All three are linked from https://steviewaring-arch.github.io/ensemble-tools/.
+Both are linked from https://steviewaring-arch.github.io/ensemble-tools/.
+
+**Rubato** is also in here, unlisted since 3 December 2026 (off the front page, noindex, still live by URL): type in motion – lockups that pull apart, kinetic tricks, kerning, alternates, styles and variable axes, out as PNG, SVG, GIF or video. https://steviewaring-arch.github.io/ensemble-tools/rubato/ (0.9 at /rubato/0.9/). To list it again: put its link back in `shared/home.html` and take `'rubato'` out of `UNLISTED` in `build.py`.
 
 Current versions are kept in one place: **Versions** under *Where things are* in `HANDOVER.md` (each live page also shows its own).
 
