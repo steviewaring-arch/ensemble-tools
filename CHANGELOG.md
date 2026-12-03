@@ -1,5 +1,33 @@
 # Changelog
 
+## 3 December 2026 – House: a choice too long for a row becomes a menu
+
+The house rule has always said a row of choices has three rungs: beside its label while every option fits
+its share, full width under the label when it doesn't, and a menu when even that is too tight. Only Segue
+ever had the third one. Rubato and Tempo, which share the core, stopped at a two-row grid – the rung the
+rule never had – and the doc had been carrying "to move to menus" as a note to itself ever since.
+
+- **The menu rung moved into the house.** `addSeg` and `addSegDyn` in `shared/core.js` now build a menu
+  beside every row of choices, on the same state and the same handler; `fitSeg` shows it when the row runs
+  out of room. Lifted from Segue's own frame, where it has been working all along.
+- **Eight rows across Rubato and Tempo** sat on two or three lines. Seven are now menus at 30 px – a house
+  height – and the eighth turned out to fit a row. Nothing is squeezed and no row stands taller than one
+  rung. Tutti and Segue are untouched: both run their own frame.
+- **The two-row grid is gone** – eight CSS rules and the `--cols` custom property with it, confirmed
+  unreachable in all four tools and the kit page at both a wide and a narrow panel first.
+- **Four Tempo switch labels shortened** – Match caps, Pulse separator, Fixed width, Next corner – each of
+  which wrapped to two lines inside the 104 px label column. Every one already carried its full meaning in
+  its tooltip, which is where the house rule puts it. No test named them.
+- **The house check was letting the worst ones through.** Its height axis only looked below 60 px, so an
+  86 px stack of three buttons passed while a 58 px two-row one failed. It now holds a choice row and a
+  switch to a rung at any height, and keeps the ceiling for containers, which are free to be any size.
+- **The tests had the old rung written into them in three separate ways** – clicking through `btn()`,
+  clicking through `get_by_role('group', …)` at 33 call sites, and reading a selection off
+  `button[aria-pressed=true]`. A row that has become a menu is `display:none`, so it leaves the tree the
+  roles are read from and its buttons have no text to read. `choose()` and `chosen()` in
+  `tests/ui_helpers.py` now work at whatever rung a row is on, so a test names the option it wants and not
+  the rung it expects. Board green, 14 suites, 2742 elements read.
+
 ## 3 December 2026 – Segue 1.5.1: move, zoom and turn on the canvas
 
 - A slide filling the canvas (and any tile) has handles of its own: corners and sides **zoom the picture**, a drag moves it.

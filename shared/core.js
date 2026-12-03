@@ -433,14 +433,16 @@ const segRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{const gs=
 function fitSeg(g){const bs=[...g.children].filter(b=>b.tagName==='BUTTON'&&!b.hidden),n=bs.length;if(!n)return;
   if(segRO&&!g._ro){g._ro=1;segRO.observe(g);}
   const ctl=g.closest('.ctl');
-  if(g.closest('.isl-main')||g.classList.contains('choice')||!ctl||ctl.classList.contains('nofit')){g.classList.remove('wrap','loose');g.style.removeProperty('--cols');placeHL(g,true);return;}
+  if(g.closest('.isl-main')||g.classList.contains('choice')||!ctl||ctl.classList.contains('nofit')){if(ctl)ctl.classList.remove('as-menu');placeHL(g,true);return;}
   const W=ctl.offsetWidth;if(!W){placeHL(g,true);return;}
-  const lc=parseFloat(getComputedStyle(ctl).getPropertyValue('--lc'))||104,need=Math.max(...bs.map(b=>kTextW((b.textContent||'').trim())))+16,share=(w,c)=>(w-4-(c-1)*2)/c;
-  const hasLabel=!!ctl.querySelector(':scope>.ctl-head'),inline=hasLabel&&need<=share(W-lc-10,n);
+  const lc=parseFloat(getComputedStyle(ctl).getPropertyValue('--lc'))||104,need=Math.max(...bs.map(b=>kTextW((b.textContent||'').trim())))+16,share=w=>(w-4-(n-1)*2)/n;
+  /* The three rungs of the ladder, in order: beside the label while every option fits its
+     share there; else full width under the label; else a menu in the control's place. A row
+     that has no menu built beside it (a tool writing its own) stops at the second rung. */
+  const hasLabel=!!ctl.querySelector(':scope>.ctl-head'),inline=hasLabel&&need<=share(W-lc-10),block=!inline&&need<=share(W);
   ctl.classList.toggle('seg-inline',inline);
-  let cols=n;if(!inline&&need>share(W,n)){cols=1;for(let c=Math.min(n,4);c>=1;c--)if(need<=share(W,c)&&(n%c===0||n%c>=c-1)){cols=c;break;}}
-  if(cols>=n){g.classList.remove('wrap');g.style.removeProperty('--cols');}else{g.classList.add('wrap');g.style.setProperty('--cols',cols);}
-  g.classList.toggle('loose',cols===1&&n>1);placeHL(g,true);}
+  ctl.classList.toggle('as-menu',!inline&&!block&&!!ctl.querySelector(':scope>.seg-menu'));
+  placeHL(g,true);}
 function enhance(root){if(!root||root.nodeType!==1)return;
   if(root.matches('.ctl>input[type=range]'))upgradeRange(root);root.querySelectorAll('.ctl>input[type=range]').forEach(upgradeRange);
   if(root.matches('.seg,.choice'))fitSeg(root);root.querySelectorAll('.seg,.choice').forEach(fitSeg);}
@@ -469,9 +471,14 @@ function addRange(parent,d){
 function addSeg(parent,d){
   const w=el('div','ctl');d.group=d.group||curGroup;if(d.label){const hd=el('div','ctl-head');hd.append(el('span',null,d.label));const q=qMark(d);if(q)hd.append(q);w.append(hd);}
   const g=el('div','seg');g.setAttribute('role','group');if(d.label)g.setAttribute('aria-label',d.label);
-  const bs=d.opts.map(([v,t])=>{const b=el('button','pill small',t);b.onclick=()=>set(d.k,v);g.append(b);return[v,b];});
-  w.append(g);parent.append(w);
-  const c={d,w,update(){bs.forEach(([v,b])=>b.setAttribute('aria-pressed',S[d.k]===v));placeHL(g);}};controls.push(c);return c;
+  const m=el('select','seg-menu');if(d.label)m.setAttribute('aria-label',d.label);
+  const pick=v=>set(d.k,v);
+  const bs=d.opts.map(([v,t])=>{const b=el('button','pill small',t);b.type='button';b.onclick=()=>pick(v);g.append(b);
+    const op=el('option',null,t);op.value=String(v);m.append(op);return[v,b];});
+  m.onchange=()=>{const o=d.opts[m.selectedIndex];if(o)pick(o[0]);};
+  w.append(g,m);parent.append(w);
+  const c={d,w,update(){bs.forEach(([v,b])=>b.setAttribute('aria-pressed',S[d.k]===v));
+    const i=d.opts.findIndex(o=>o[0]===S[d.k]);if(document.activeElement!==m)m.selectedIndex=i;placeHL(g);}};controls.push(c);return c;
 }
 function addToggle(parent,d){
   const w=el('div','toggle-row'),b=el('button','toggle');b.setAttribute('role','switch');b.setAttribute('aria-label',d.label);d.group=d.group||curGroup;
@@ -490,9 +497,13 @@ function addColour(parent,d){
 }
 function addSegDyn(parent,d){
   const w=el('div','ctl'),hd=el('div','ctl-head');hd.append(el('span',null,d.label));const q=qMark(d);if(q)hd.append(q);d.group=d.group||curGroup;
-  const g=el('div','seg');g.setAttribute('role','group');g.setAttribute('aria-label',d.label);w.append(hd,g);parent.append(w);let sig='',bs=[];
-  const c={d,w,update(){const opts=d.optsFn();const ns=JSON.stringify(opts);if(ns!==sig){sig=ns;g.textContent='';bs=opts.map(([v,t])=>{const b=el('button','pill small',t);b.onclick=()=>set(d.k,v);g.append(b);return[v,b];});}
-    const cur=opts.some(o=>o[0]===S[d.k])?S[d.k]:(opts[0]||[])[0];bs.forEach(([v,b])=>b.setAttribute('aria-pressed',cur===v));fitSeg(g);placeHL(g);}};controls.push(c);return c;
+  const g=el('div','seg');g.setAttribute('role','group');g.setAttribute('aria-label',d.label);
+  const m=el('select','seg-menu');m.setAttribute('aria-label',d.label);w.append(hd,g,m);parent.append(w);let sig='',bs=[],opts=[];
+  m.onchange=()=>{const o=opts[m.selectedIndex];if(o)set(d.k,o[0]);};
+  const c={d,w,update(){opts=d.optsFn();const ns=JSON.stringify(opts);if(ns!==sig){sig=ns;g.textContent='';m.textContent='';bs=opts.map(([v,t])=>{const b=el('button','pill small',t);b.type='button';b.onclick=()=>set(d.k,v);g.append(b);
+      const op=el('option',null,t);op.value=String(v);m.append(op);return[v,b];});}
+    const cur=opts.some(o=>o[0]===S[d.k])?S[d.k]:(opts[0]||[])[0];bs.forEach(([v,b])=>b.setAttribute('aria-pressed',cur===v));
+    const i=opts.findIndex(o=>o[0]===cur);if(document.activeElement!==m)m.selectedIndex=i;fitSeg(g);placeHL(g);}};controls.push(c);return c;
 }
 function addCustom(parent,show,node){const c={d:{show},w:node,update(){}};parent.append(node);controls.push(c);return c;}
 function addHint(parent,text,show){const p=el('p','hint',text);return addCustom(parent,show,p);}

@@ -262,10 +262,17 @@ def main():
                         found['corner'].append(
                             f"{at} is {x['r']}px inside {x['parent']} "
                             f"({x['pr']}px, {x['inset']}px in) – wants {want}px")
-                if x['h'] and x['h'] < 60 and not near(x['h'], HEIGHTS) and not x['data']:
-                    if 'seg' in x['el'] and 'wrap' in x['el']:
-                        why = ' – a choice group on two rows; it wants a menu'
-                    elif 'toggle' in x['el'] and 26 < x['h'] < 34:
+                # Containers are free to be any height, so the general check keeps its ceiling.
+                # A choice row or a switch is a control at every height, though, and the old
+                # blanket `< 60` let the worst ones through – an 86 px stack of three buttons
+                # sailed past while a 58 px two-row one failed.
+                is_seg = '.seg' in '.' + x['el'] and 'seg-menu' not in x['el']
+                is_sw = 'toggle' in x['el'] and 'toggle-row' not in x['el']
+                if x['h'] and not near(x['h'], HEIGHTS) and not x['data'] \
+                        and (is_seg or is_sw or x['h'] < 60):
+                    if is_seg:
+                        why = ' – a row of choices too tall for one rung; it wants a menu'
+                    elif is_sw and 26 < x['h'] < 34:
                         why = ' – a switch whose label runs to two lines; the name is too long'
                     else:
                         why = ' – not a house height'

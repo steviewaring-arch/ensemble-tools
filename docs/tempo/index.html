@@ -203,12 +203,10 @@
   input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--fill-ink);border:none;cursor:pointer}
   input[type=range]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
-  /* segmented control – one row up to four short options, an even grid beyond */
+  /* segmented control – a row of options while they fit; beyond that it becomes the
+     menu built beside it (see 'as-menu'). There is no two-row grid: every row in a
+     column stands one rung high. */
   .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--seg);border-radius:999px;padding:3px}
-  /* more options than fit a row: wrap, and let the last row's options share its width – never one left on its own */
-  .seg.wrap,.btn-row.choice.wrap{display:flex;flex-wrap:wrap;border-radius:calc(var(--h-ctl)/2 + 2px)}
-  .seg.wrap>.pill,.btn-row.choice.wrap>.pill{flex:1 1 calc(100%/var(--cols,3) - 4px)}
-  .seg.wrap.loose>.pill,.btn-row.choice.wrap.loose>.pill{flex:1 1 auto;padding:0 12px}
   .seg .pill{border:none;background:transparent;box-shadow:none;color:var(--muted);font-size:13.5px;height:calc(var(--h-ctl) - 6px);padding:0 8px;border-radius:999px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .seg .pill:hover{color:var(--ink);background:transparent}
   .seg .pill[aria-pressed="true"]{background:var(--fill-ink);color:var(--on-ink)}
@@ -637,7 +635,6 @@
     transition:left var(--t-morph) var(--e-morph),width var(--t-morph) var(--e-morph),opacity var(--t-snap)}
   .seg.hl-ready>.hl{opacity:1}
   .seg:not(.hl-ready)>.pill[aria-pressed="true"]{background:var(--k-raise);box-shadow:0 0 0 1px var(--k-raise-line)}
-  .seg.wrap,.seg.loose{display:flex;flex-wrap:nowrap}
   /* more than fits a row: a menu instead, the same height and corners */
   .seg-menu{display:none}
   .ctl.as-menu>.seg{display:none}
@@ -866,19 +863,15 @@
   .xinfo{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 14px}
   .xinfo .chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:var(--r-chip);background:var(--k-fill);font-size:12px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-0.005em}
   .xinfo .chip:first-child{background:var(--k-raise);box-shadow:inset 0 0 0 1px var(--k-raise-line);color:var(--ink-strong)}
-  /* choices that won't fit one row: an even grid (Tempo, Rubato), the white following into its row */
-  /* a choice group on two rows is still a control, not a lozenge: components.css gave it
-     calc(h/2 + 2) = 17px from before the kit, which left 6px pills inside a 17px box
-     (Steve, 12 Nov: "corner discrepancy"). One ladder: 4 · 6 · 8 · 10 · 12. */
-  .seg.wrap,.btn-row.choice.wrap{border-radius:var(--r-ctl)}
+  /* choices that won't fit one row become a menu, not a two-row grid. The grid used to
+     take calc(h/2 + 2) = 17px from before the kit, which left 6px pills inside a 17px
+     box (Steve, 12 Nov: "corner discrepancy"). One ladder: 4 · 6 · 8 · 10 · 12. */
   /* a slider is a control, so it takes the control's corner – not a lozenge
      (Steve, 5 Nov: "rounded corners, not lozenges. consistent corner logic").
      The panel's sliders are .rng-box and already were; this catches the plain
      ones the island uses for the play bar. */
   input[type=range],input[type=range]::-webkit-slider-runnable-track{border-radius:var(--r-ctl)}
   .rng-box input[type=range]{border-radius:inherit}
-  .seg.wrap{display:grid;grid-auto-flow:row;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
-  .seg.wrap>.pill{flex:none;min-width:0}
   .seg.loose{display:flex;flex-direction:column}
   .seg>.hl{top:2px;height:calc(100% - 4px)}
   .sheet-h{font-size:var(--fs-title);font-weight:700;color:var(--ink-strong);letter-spacing:-0.012em;margin:0 0 14px}
@@ -5322,14 +5315,16 @@ const segRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{const gs=
 function fitSeg(g){const bs=[...g.children].filter(b=>b.tagName==='BUTTON'&&!b.hidden),n=bs.length;if(!n)return;
   if(segRO&&!g._ro){g._ro=1;segRO.observe(g);}
   const ctl=g.closest('.ctl');
-  if(g.closest('.isl-main')||g.classList.contains('choice')||!ctl||ctl.classList.contains('nofit')){g.classList.remove('wrap','loose');g.style.removeProperty('--cols');placeHL(g,true);return;}
+  if(g.closest('.isl-main')||g.classList.contains('choice')||!ctl||ctl.classList.contains('nofit')){if(ctl)ctl.classList.remove('as-menu');placeHL(g,true);return;}
   const W=ctl.offsetWidth;if(!W){placeHL(g,true);return;}
-  const lc=parseFloat(getComputedStyle(ctl).getPropertyValue('--lc'))||104,need=Math.max(...bs.map(b=>kTextW((b.textContent||'').trim())))+16,share=(w,c)=>(w-4-(c-1)*2)/c;
-  const hasLabel=!!ctl.querySelector(':scope>.ctl-head'),inline=hasLabel&&need<=share(W-lc-10,n);
+  const lc=parseFloat(getComputedStyle(ctl).getPropertyValue('--lc'))||104,need=Math.max(...bs.map(b=>kTextW((b.textContent||'').trim())))+16,share=w=>(w-4-(n-1)*2)/n;
+  /* The three rungs of the ladder, in order: beside the label while every option fits its
+     share there; else full width under the label; else a menu in the control's place. A row
+     that has no menu built beside it (a tool writing its own) stops at the second rung. */
+  const hasLabel=!!ctl.querySelector(':scope>.ctl-head'),inline=hasLabel&&need<=share(W-lc-10),block=!inline&&need<=share(W);
   ctl.classList.toggle('seg-inline',inline);
-  let cols=n;if(!inline&&need>share(W,n)){cols=1;for(let c=Math.min(n,4);c>=1;c--)if(need<=share(W,c)&&(n%c===0||n%c>=c-1)){cols=c;break;}}
-  if(cols>=n){g.classList.remove('wrap');g.style.removeProperty('--cols');}else{g.classList.add('wrap');g.style.setProperty('--cols',cols);}
-  g.classList.toggle('loose',cols===1&&n>1);placeHL(g,true);}
+  ctl.classList.toggle('as-menu',!inline&&!block&&!!ctl.querySelector(':scope>.seg-menu'));
+  placeHL(g,true);}
 function enhance(root){if(!root||root.nodeType!==1)return;
   if(root.matches('.ctl>input[type=range]'))upgradeRange(root);root.querySelectorAll('.ctl>input[type=range]').forEach(upgradeRange);
   if(root.matches('.seg,.choice'))fitSeg(root);root.querySelectorAll('.seg,.choice').forEach(fitSeg);}
@@ -5358,9 +5353,14 @@ function addRange(parent,d){
 function addSeg(parent,d){
   const w=el('div','ctl');d.group=d.group||curGroup;if(d.label){const hd=el('div','ctl-head');hd.append(el('span',null,d.label));const q=qMark(d);if(q)hd.append(q);w.append(hd);}
   const g=el('div','seg');g.setAttribute('role','group');if(d.label)g.setAttribute('aria-label',d.label);
-  const bs=d.opts.map(([v,t])=>{const b=el('button','pill small',t);b.onclick=()=>set(d.k,v);g.append(b);return[v,b];});
-  w.append(g);parent.append(w);
-  const c={d,w,update(){bs.forEach(([v,b])=>b.setAttribute('aria-pressed',S[d.k]===v));placeHL(g);}};controls.push(c);return c;
+  const m=el('select','seg-menu');if(d.label)m.setAttribute('aria-label',d.label);
+  const pick=v=>set(d.k,v);
+  const bs=d.opts.map(([v,t])=>{const b=el('button','pill small',t);b.type='button';b.onclick=()=>pick(v);g.append(b);
+    const op=el('option',null,t);op.value=String(v);m.append(op);return[v,b];});
+  m.onchange=()=>{const o=d.opts[m.selectedIndex];if(o)pick(o[0]);};
+  w.append(g,m);parent.append(w);
+  const c={d,w,update(){bs.forEach(([v,b])=>b.setAttribute('aria-pressed',S[d.k]===v));
+    const i=d.opts.findIndex(o=>o[0]===S[d.k]);if(document.activeElement!==m)m.selectedIndex=i;placeHL(g);}};controls.push(c);return c;
 }
 function addToggle(parent,d){
   const w=el('div','toggle-row'),b=el('button','toggle');b.setAttribute('role','switch');b.setAttribute('aria-label',d.label);d.group=d.group||curGroup;
@@ -5379,9 +5379,13 @@ function addColour(parent,d){
 }
 function addSegDyn(parent,d){
   const w=el('div','ctl'),hd=el('div','ctl-head');hd.append(el('span',null,d.label));const q=qMark(d);if(q)hd.append(q);d.group=d.group||curGroup;
-  const g=el('div','seg');g.setAttribute('role','group');g.setAttribute('aria-label',d.label);w.append(hd,g);parent.append(w);let sig='',bs=[];
-  const c={d,w,update(){const opts=d.optsFn();const ns=JSON.stringify(opts);if(ns!==sig){sig=ns;g.textContent='';bs=opts.map(([v,t])=>{const b=el('button','pill small',t);b.onclick=()=>set(d.k,v);g.append(b);return[v,b];});}
-    const cur=opts.some(o=>o[0]===S[d.k])?S[d.k]:(opts[0]||[])[0];bs.forEach(([v,b])=>b.setAttribute('aria-pressed',cur===v));fitSeg(g);placeHL(g);}};controls.push(c);return c;
+  const g=el('div','seg');g.setAttribute('role','group');g.setAttribute('aria-label',d.label);
+  const m=el('select','seg-menu');m.setAttribute('aria-label',d.label);w.append(hd,g,m);parent.append(w);let sig='',bs=[],opts=[];
+  m.onchange=()=>{const o=opts[m.selectedIndex];if(o)set(d.k,o[0]);};
+  const c={d,w,update(){opts=d.optsFn();const ns=JSON.stringify(opts);if(ns!==sig){sig=ns;g.textContent='';m.textContent='';bs=opts.map(([v,t])=>{const b=el('button','pill small',t);b.type='button';b.onclick=()=>set(d.k,v);g.append(b);
+      const op=el('option',null,t);op.value=String(v);m.append(op);return[v,b];});}
+    const cur=opts.some(o=>o[0]===S[d.k])?S[d.k]:(opts[0]||[])[0];bs.forEach(([v,b])=>b.setAttribute('aria-pressed',cur===v));
+    const i=opts.findIndex(o=>o[0]===cur);if(document.activeElement!==m)m.selectedIndex=i;fitSeg(g);placeHL(g);}};controls.push(c);return c;
 }
 function addCustom(parent,show,node){const c={d:{show},w:node,update(){}};parent.append(node);controls.push(c);return c;}
 function addHint(parent,text,show){const p=el('p','hint',text);return addCustom(parent,show,p);}
@@ -5896,7 +5900,7 @@ const howMany=v=>v>=1?'All':v<=.15?'The odd one':pct(v);
     {t:'seg',k:'ssMWhen',label:'Move on',opts:[['change','Each change'],['minute','Every minute'],['hour','Every hour']],show:s=>mixW(s)&&s.ssMMode==='one'},
     {t:'toggle',k:'ssMEach',label:'A font for each word',show:s=>mixW(s)&&(s.ssMMode!=='parts'||wShuffles(s))},
     {t:'toggle',k:'ssMLittle',label:'Little words stay in the core font',show:mixW},
-    {t:'toggle',k:'ssMMatch',label:'Match cap heights',show:mixW},
+    {t:'toggle',k:'ssMMatch',label:'Match caps',show:mixW},
   ]);
   /* the numerals */
   build(b,[{t:'seg',k:'ssNMode',label:'Other fonts come in',opts:[['parts','Each numeral'],['latest','Latest change'],['one','One at a time'],['some','A few at random']],show:mixN}]);
@@ -5907,7 +5911,7 @@ const howMany=v=>v>=1?'All':v<=.15?'The odd one':pct(v);
     {t:'seg',k:'ssNWhen',label:'New font',opts:[['change','When it changes'],['minute','Every minute'],['hour','Every hour']],show:s=>mixN(s)&&((s.ssNMode==='parts'&&nShuffles(s))||s.ssNMode==='some')},
     {t:'seg',k:'ssNWhen',label:'Move on',opts:[['change','Each change'],['minute','Every minute'],['hour','Every hour']],show:s=>mixN(s)&&s.ssNMode==='one'},
     {t:'toggle',k:'ssNEach',label:'A font for each numeral',show:s=>mixN(s)&&(s.ssNMode==='latest'||s.ssNMode==='one')},
-    {t:'toggle',k:'ssNMatch',label:'Match cap heights',show:mixN},
+    {t:'toggle',k:'ssNMatch',label:'Match caps',show:mixN},
     {t:'hint',text:'The other fonts come from those with Shuffle in on (under each font’s name). Cap heights and line spacing follow the core font.',show:s=>canMix()&&poolN()>0},
     {t:'hint',text:'Switch on Shuffle in for a font or two to mix.',show:s=>canMix()&&poolN()===0},
   ]);
@@ -5980,7 +5984,7 @@ try{const b=card('ss-clock','Clock',clk,'saver');
     {t:'seg',k:'ssSep',label:'Separator',opts:[['comma','Comma'],['colon','Colon'],['stop','Full stop'],['space','Space']]},
     {t:'toggle',k:'ssSecs',label:'Seconds'},
     {t:'toggle',k:'ssZero',label:'Leading zero'},
-    {t:'toggle',k:'ssPulse',label:'Pulse the separator',show:s=>s.ssSep!=='space'},
+    {t:'toggle',k:'ssPulse',label:'Pulse separator',show:s=>s.ssSep!=='space'},
     {t:'seg',k:'ssLine2',label:'Second line',opts:[['none','None'],['weekday','Weekday'],['date','Date']]},
     {t:'toggle',k:'ssCaps',label:'Capitals',show:s=>s.ssLine2!=='none'},
     {t:'range',k:'ssTracking',label:'Tracking',min:-150,max:400,step:5,fmt:v=>(v>0?'+':'')+Math.round(v)},
@@ -5993,7 +5997,7 @@ try{const b=card('ss-num','Numerals',clk,'saver');
     {t:'seg',k:'ssAlt',label:'Alternates',opts:[['off','Off'],['each','New one each change'],['cycle','Keep cycling']]},
     {t:'range',k:'ssAltRate',label:'Changes per minute',min:1,max:60,step:1,show:s=>s.ssAlt==='cycle'},
     {t:'hint',text:'Uses every alternate the core font has for its figures.',show:s=>s.ssAlt!=='off'},
-    {t:'toggle',k:'ssTabular',label:'Fixed-width numerals'},
+    {t:'toggle',k:'ssTabular',label:'Fixed width'},
     {t:'toggle',k:'ssOptical',label:'Optical spacing'},
     {t:'range',k:'ssSepSpace',label:'Space around the separator',min:0,max:1.5,step:.05,fmt:v=>v===1?'As between figures':Math.round(v*100)+'% of it',show:s=>clk(s)&&s.ssTabular&&s.ssOptical&&s.ssSep!=='space'},
     {t:'seg',k:'ssLead',label:'A leading 1',opts:[['cell','In its cell'],['ink','On the edge']],show:s=>clk(s)&&s.ssTabular},
@@ -6228,7 +6232,7 @@ try{const b=card('ss-pos','Position',null,'saver');
   build(b,[
     {t:'seg',k:'ssAlign',label:'Align',opts:[['left','Left'],['centre','Centre'],['right','Right']],show:s=>clk(s)&&!s.ssMove},
     {t:'seg',k:'ssVAlign',label:'Vertical',opts:[['top','Top'],['middle','Middle'],['bottom','Bottom']],show:s=>clk(s)&&!s.ssMove},
-    {t:'toggle',k:'ssMove',label:'Next corner each minute',show:clk},
+    {t:'toggle',k:'ssMove',label:'Next corner',show:clk},
     {t:'range',k:'ssSize',label:'Size',min:10,max:100,step:1,fmt:v=>'up to '+Math.round(v)+'%',show:clk},
     {t:'range',k:'ssMargin',label:'Margin',min:0,max:25,step:.5,fmt:v=>roundTo(v,.5)+'%',show:s=>clk(s)&&!s.ssMarginEach},
     {t:'toggle',k:'ssMarginEach',label:'Each side its own',show:clk},

@@ -47,7 +47,7 @@
           <p class="hint">One tile, used for presets, themes, looks and marks. The tool says how wide it wants them with <code>--tile</code>; everything else is the house's. The chosen one carries a two-pixel ring, and a name too long to fit ends in an ellipsis rather than wrapping the grid.</p>
         </div>
       </section>
-      <section class="card" data-id="choices" data-spec="seg pill hl tabs tab lane lanes">
+      <section class="card" data-id="choices" data-spec="seg pill hl tabs tab lane lanes seg-menu as-menu">
         <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Choices</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
         <div class="card-body">
           <div class="ctl seg-inline">
@@ -62,6 +62,16 @@
             <div class="ctl-head"><label for="kitsel">Too many to show</label></div>
             <select id="kitsel"><option>A menu, once the choices will not fit</option><option>Another</option></select>
           </div>
+          <div class="ctl as-menu">
+            <div class="ctl-head"><span>The same row, out of room</span></div>
+            <div class="seg" role="group" aria-label="The same row, out of room">
+              <button class="pill" type="button" aria-pressed="true">Through the hours</button>
+              <button class="pill" type="button" aria-pressed="false">Time-lapse</button>
+              <button class="pill" type="button" aria-pressed="false">Real time</button>
+            </div>
+            <select class="seg-menu" aria-label="The same row, out of room"><option>Through the hours</option><option>Time-lapse</option><option>Real time</option></select>
+          </div>
+          <p class="hint">Three rungs, and no fourth. A row of choices sits beside its label while every option fits its share; it takes the full width under the label when it does not; and when even that is too tight it becomes the menu built beside it. There is no two-row grid, so every row in a column stands the same height. The row above is the same control as the one below it, one rung further down.</p>
         </div>
       </section>
 

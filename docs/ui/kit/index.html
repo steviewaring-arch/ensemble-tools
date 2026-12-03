@@ -197,12 +197,10 @@
   input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--fill-ink);border:none;cursor:pointer}
   input[type=range]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
-  /* segmented control – one row up to four short options, an even grid beyond */
+  /* segmented control – a row of options while they fit; beyond that it becomes the
+     menu built beside it (see 'as-menu'). There is no two-row grid: every row in a
+     column stands one rung high. */
   .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--seg);border-radius:999px;padding:3px}
-  /* more options than fit a row: wrap, and let the last row's options share its width – never one left on its own */
-  .seg.wrap,.btn-row.choice.wrap{display:flex;flex-wrap:wrap;border-radius:calc(var(--h-ctl)/2 + 2px)}
-  .seg.wrap>.pill,.btn-row.choice.wrap>.pill{flex:1 1 calc(100%/var(--cols,3) - 4px)}
-  .seg.wrap.loose>.pill,.btn-row.choice.wrap.loose>.pill{flex:1 1 auto;padding:0 12px}
   .seg .pill{border:none;background:transparent;box-shadow:none;color:var(--muted);font-size:13.5px;height:calc(var(--h-ctl) - 6px);padding:0 8px;border-radius:999px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .seg .pill:hover{color:var(--ink);background:transparent}
   .seg .pill[aria-pressed="true"]{background:var(--fill-ink);color:var(--on-ink)}
@@ -631,7 +629,6 @@
     transition:left var(--t-morph) var(--e-morph),width var(--t-morph) var(--e-morph),opacity var(--t-snap)}
   .seg.hl-ready>.hl{opacity:1}
   .seg:not(.hl-ready)>.pill[aria-pressed="true"]{background:var(--k-raise);box-shadow:0 0 0 1px var(--k-raise-line)}
-  .seg.wrap,.seg.loose{display:flex;flex-wrap:nowrap}
   /* more than fits a row: a menu instead, the same height and corners */
   .seg-menu{display:none}
   .ctl.as-menu>.seg{display:none}
@@ -860,19 +857,15 @@
   .xinfo{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 14px}
   .xinfo .chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:var(--r-chip);background:var(--k-fill);font-size:12px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-0.005em}
   .xinfo .chip:first-child{background:var(--k-raise);box-shadow:inset 0 0 0 1px var(--k-raise-line);color:var(--ink-strong)}
-  /* choices that won't fit one row: an even grid (Tempo, Rubato), the white following into its row */
-  /* a choice group on two rows is still a control, not a lozenge: components.css gave it
-     calc(h/2 + 2) = 17px from before the kit, which left 6px pills inside a 17px box
-     (Steve, 12 Nov: "corner discrepancy"). One ladder: 4 · 6 · 8 · 10 · 12. */
-  .seg.wrap,.btn-row.choice.wrap{border-radius:var(--r-ctl)}
+  /* choices that won't fit one row become a menu, not a two-row grid. The grid used to
+     take calc(h/2 + 2) = 17px from before the kit, which left 6px pills inside a 17px
+     box (Steve, 12 Nov: "corner discrepancy"). One ladder: 4 · 6 · 8 · 10 · 12. */
   /* a slider is a control, so it takes the control's corner – not a lozenge
      (Steve, 5 Nov: "rounded corners, not lozenges. consistent corner logic").
      The panel's sliders are .rng-box and already were; this catches the plain
      ones the island uses for the play bar. */
   input[type=range],input[type=range]::-webkit-slider-runnable-track{border-radius:var(--r-ctl)}
   .rng-box input[type=range]{border-radius:inherit}
-  .seg.wrap{display:grid;grid-auto-flow:row;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
-  .seg.wrap>.pill{flex:none;min-width:0}
   .seg.loose{display:flex;flex-direction:column}
   .seg>.hl{top:2px;height:calc(100% - 4px)}
   .sheet-h{font-size:var(--fs-title);font-weight:700;color:var(--ink-strong);letter-spacing:-0.012em;margin:0 0 14px}

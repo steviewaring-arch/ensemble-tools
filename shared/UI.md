@@ -250,8 +250,10 @@ both).
   its label, tiles (Kind), lists (media, fonts, presets, bands), a text box of more
   than one line – the label goes above and the control takes the full width.
 - **Choices:** beside the label when each option fits its share with 8 px either
-  side; otherwise full width under it; otherwise a menu beside the label. (Tempo and
-  Rubato still use an even grid for long sets – to move to menus.)
+  side; otherwise full width under it; otherwise a menu in the control's place. Three
+  rungs, no fourth: a set that won't fit a row becomes a menu rather than an even grid
+  on two rows, so every row in a column stands the same height. Each choice row is built
+  with its menu beside it, hidden until the width calls for it.
 - **Labels are short** – one or two words that fit the label column. A label that
   wraps is a label to rewrite; the explanation goes in its tooltip.
 - **Hints** are 12 px grey, one or two short lines, with room after them and a

@@ -286,7 +286,7 @@ const howMany=v=>v>=1?'All':v<=.15?'The odd one':pct(v);
     {t:'seg',k:'ssMWhen',label:'Move on',opts:[['change','Each change'],['minute','Every minute'],['hour','Every hour']],show:s=>mixW(s)&&s.ssMMode==='one'},
     {t:'toggle',k:'ssMEach',label:'A font for each word',show:s=>mixW(s)&&(s.ssMMode!=='parts'||wShuffles(s))},
     {t:'toggle',k:'ssMLittle',label:'Little words stay in the core font',show:mixW},
-    {t:'toggle',k:'ssMMatch',label:'Match cap heights',show:mixW},
+    {t:'toggle',k:'ssMMatch',label:'Match caps',show:mixW},
   ]);
   /* the numerals */
   build(b,[{t:'seg',k:'ssNMode',label:'Other fonts come in',opts:[['parts','Each numeral'],['latest','Latest change'],['one','One at a time'],['some','A few at random']],show:mixN}]);
@@ -297,7 +297,7 @@ const howMany=v=>v>=1?'All':v<=.15?'The odd one':pct(v);
     {t:'seg',k:'ssNWhen',label:'New font',opts:[['change','When it changes'],['minute','Every minute'],['hour','Every hour']],show:s=>mixN(s)&&((s.ssNMode==='parts'&&nShuffles(s))||s.ssNMode==='some')},
     {t:'seg',k:'ssNWhen',label:'Move on',opts:[['change','Each change'],['minute','Every minute'],['hour','Every hour']],show:s=>mixN(s)&&s.ssNMode==='one'},
     {t:'toggle',k:'ssNEach',label:'A font for each numeral',show:s=>mixN(s)&&(s.ssNMode==='latest'||s.ssNMode==='one')},
-    {t:'toggle',k:'ssNMatch',label:'Match cap heights',show:mixN},
+    {t:'toggle',k:'ssNMatch',label:'Match caps',show:mixN},
     {t:'hint',text:'The other fonts come from those with Shuffle in on (under each font’s name). Cap heights and line spacing follow the core font.',show:s=>canMix()&&poolN()>0},
     {t:'hint',text:'Switch on Shuffle in for a font or two to mix.',show:s=>canMix()&&poolN()===0},
   ]);
@@ -370,7 +370,7 @@ try{const b=card('ss-clock','Clock',clk,'saver');
     {t:'seg',k:'ssSep',label:'Separator',opts:[['comma','Comma'],['colon','Colon'],['stop','Full stop'],['space','Space']]},
     {t:'toggle',k:'ssSecs',label:'Seconds'},
     {t:'toggle',k:'ssZero',label:'Leading zero'},
-    {t:'toggle',k:'ssPulse',label:'Pulse the separator',show:s=>s.ssSep!=='space'},
+    {t:'toggle',k:'ssPulse',label:'Pulse separator',show:s=>s.ssSep!=='space'},
     {t:'seg',k:'ssLine2',label:'Second line',opts:[['none','None'],['weekday','Weekday'],['date','Date']]},
     {t:'toggle',k:'ssCaps',label:'Capitals',show:s=>s.ssLine2!=='none'},
     {t:'range',k:'ssTracking',label:'Tracking',min:-150,max:400,step:5,fmt:v=>(v>0?'+':'')+Math.round(v)},
@@ -383,7 +383,7 @@ try{const b=card('ss-num','Numerals',clk,'saver');
     {t:'seg',k:'ssAlt',label:'Alternates',opts:[['off','Off'],['each','New one each change'],['cycle','Keep cycling']]},
     {t:'range',k:'ssAltRate',label:'Changes per minute',min:1,max:60,step:1,show:s=>s.ssAlt==='cycle'},
     {t:'hint',text:'Uses every alternate the core font has for its figures.',show:s=>s.ssAlt!=='off'},
-    {t:'toggle',k:'ssTabular',label:'Fixed-width numerals'},
+    {t:'toggle',k:'ssTabular',label:'Fixed width'},
     {t:'toggle',k:'ssOptical',label:'Optical spacing'},
     {t:'range',k:'ssSepSpace',label:'Space around the separator',min:0,max:1.5,step:.05,fmt:v=>v===1?'As between figures':Math.round(v*100)+'% of it',show:s=>clk(s)&&s.ssTabular&&s.ssOptical&&s.ssSep!=='space'},
     {t:'seg',k:'ssLead',label:'A leading 1',opts:[['cell','In its cell'],['ink','On the edge']],show:s=>clk(s)&&s.ssTabular},
@@ -618,7 +618,7 @@ try{const b=card('ss-pos','Position',null,'saver');
   build(b,[
     {t:'seg',k:'ssAlign',label:'Align',opts:[['left','Left'],['centre','Centre'],['right','Right']],show:s=>clk(s)&&!s.ssMove},
     {t:'seg',k:'ssVAlign',label:'Vertical',opts:[['top','Top'],['middle','Middle'],['bottom','Bottom']],show:s=>clk(s)&&!s.ssMove},
-    {t:'toggle',k:'ssMove',label:'Next corner each minute',show:clk},
+    {t:'toggle',k:'ssMove',label:'Next corner',show:clk},
     {t:'range',k:'ssSize',label:'Size',min:10,max:100,step:1,fmt:v=>'up to '+Math.round(v)+'%',show:clk},
     {t:'range',k:'ssMargin',label:'Margin',min:0,max:25,step:.5,fmt:v=>roundTo(v,.5)+'%',show:s=>clk(s)&&!s.ssMarginEach},
     {t:'toggle',k:'ssMarginEach',label:'Each side its own',show:clk},
