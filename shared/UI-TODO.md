@@ -1,5 +1,10 @@
 # UI stream – to do
 
+## From the Segue stream – for the house (3 Dec)
+
+- **One section open at a time, with a pin** (Segue 1.4.1, 1 Dec): opening a section shuts the others except pinned ones (a pin in each head, shown on hover); ⌘/Ctrl/Shift for one click keeps the rest open; a section with a switch folds by its name and the box switches it. In Segue's `frame.js` `card()` and `app.css` (`.pin`). To take to Tutti, Rubato and Tempo when the house is ready for it.
+- **Room round the canvas** (found 3 Dec, Segue 1.5.1): at the fitted size in a 1440 × 900 window the canvas's corners sit under the zoom tools (top right) and the presets button (bottom right), so "just outside a corner turns" can't be reached there. Segue 1.5.1 adds a round turn handle just inside the top edge of what's selected (always reachable) and lets the stage pass on handle presses off the canvas – but a little pasteboard clear of the bars at the fitted size (the view's padding) would let the corners work as Figma's do. The view's padding is the house's, so it's left to this stream.
+
 ## The 25 November rollout (Steve's five steps, one at a time, each tested before it goes live)
 
 1. **The house check, widened** – done, and widened again to everything behind a click. 2. Tutti: break up Fine tuning – done. 3. Tempo onto the house style – the picker is on the house looks (0.18.4); change dots, Reset and undo still to come. 4. Rubato: menus, one "Stretch", change dots, kerning by drag, an audit. 5. Tutti: row notes instead of "?", and the house colour picker.

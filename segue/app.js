@@ -391,16 +391,36 @@ const cornersOf=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
 const edgesOf=r=>[[r.x+r.w/2,r.y],[r.x+r.w,r.y+r.h/2],[r.x+r.w/2,r.y+r.h],[r.x,r.y+r.h/2]];
 const edgesFit=r=>r.w*scrPx()>56&&r.h*scrPx()>56;
 /* 1.0 – as Figma: on a corner sizes it, just outside a corner turns it */
-const turnZone=(r,x,y)=>{const tol=9/scrPx(),out=26/scrPx();if(x>=r.x-tol&&x<=r.x+r.w+tol&&y>=r.y-tol&&y<=r.y+r.h+tol)return-1;
+const HTOL=11;   /* 1.5.1: a handle's reach, in screen px (was 9) */
+/* 1.5.1 – the turn handle: a round knob just inside the top edge of what's selected. Turning just outside a corner stays,
+   but with the canvas fitted to the window those corners sit under the zoom tools and the presets – the knob is always
+   there to grab. Only on a piece tall enough to have room for it. */
+const KNOB=24,knobOf=r=>r.h*scrPx()>=96&&r.w*scrPx()>=48?[r.x+r.w/2,r.y+KNOB/scrPx()]:null;
+const turnZone=(r,x,y)=>{const tol=HTOL/scrPx(),out=30/scrPx();if(x>=r.x-tol&&x<=r.x+r.w+tol&&y>=r.y-tol&&y<=r.y+r.h+tol)return-1;
   for(const [i,[cx,cy]] of cornersOf(r).entries())if(Math.hypot(x-cx,y-cy)<=out)return i;return-1;};
 /* 1.3.1 – where a piece's frame is fixed (a slide filling the canvas, the kinds that tile), just outside a corner of
    the frame turns the picture inside it – no need to double-click first (Steve, 24 Nov: "you can rotate a video in
    the crop, but you can't do it on the canvas") */
+/* 1.5.1 – a frame that's fixed (a slide filling the canvas, a tile) has handles of its own, as Figma's crop does (Steve,
+   3 Dec: "move, rotate and zoom … all on canvas"): its corners and sides zoom the picture inside it about the middle, just
+   outside a corner turns it, a drag moves it. Before, those corners only moved it, and zooming meant a double-click to a
+   picture whose corners lay off the canvas, where no click could reach them. A touch more room to hit a handle too. */
+/* a fixed frame's handles – also while cropping, where the picture's own corners are often under the panel or the bars */
+function frameHandle(o,x,y,noOut){const fr=frameOf(o),tol=HTOL/scrPx(),[lx,ly]=toLocal(o,x,y);
+  for(const [i,[cx,cy]] of cornersOf(fr).entries())if(Math.abs(lx-cx)<=tol&&Math.abs(ly-cy)<=tol)return{o,i,edge:false,pic:true,zoom:true};
+  if(edgesFit(fr))for(const [i,[cx,cy]] of edgesOf(fr).entries())if(Math.abs(lx-cx)<=tol&&Math.abs(ly-cy)<=tol)return{o,i,edge:true,pic:true,zoom:true};
+  {const k=knobOf(fr);if(k&&Math.hypot(lx-k[0],ly-k[1])<=tol)return{o,i:0,turn:true,pic:true,knob:true};}
+  if(noOut)return null;const t=turnZone(fr,lx,ly);return t>=0?{o,i:t,turn:true,pic:true}:null;}
+function zoomGrab(o,x,y){const [cx,cy]=midOf(frameOf(o)),[lx,ly]=toLocal(o,x,y),[lo,hi]=zRange(o);
+  grab={mode:'scale',it:o.item,o,zk:'zm',zm0:+o.item.zm||100,cx,cy,edge:true,d0:Math.max(1e-6,Math.hypot(lx-cx,ly-cy)),lo,hi,x0:lx,y0:ly,moved:false,pt:(a,b)=>toLocal(o,a,b)};}
+function picTurnGrab(o,x,y,i){const c=midOf(frameOf(o)),[lx,ly]=toLocal(o,x,y);
+  grab={mode:'turn',it:o.item,o,key:'prot',c,a0:Math.atan2(ly-c[1],lx-c[0]),r0:+o.item.prot||0,pt:(a,b)=>toLocal(o,a,b),corner:i,x0:x,y0:y,px:x,py:y,moved:false};}
 function handleAt(x,y){const o=opOf(selId);if(!o)return null;
-  if(!(o.whole||o.frame)){if(!canCrop(o))return null;const [lx,ly]=toLocal(o,x,y),t=turnZone(frameOf(o),lx,ly);return t>=0?{o,i:t,turn:true,pic:true}:null;}
-  const tol=9/scrPx();[x,y]=toLocal(o,x,y);
+  if(!(o.whole||o.frame))return canCrop(o)?frameHandle(o,x,y):null;
+  const tol=HTOL/scrPx();[x,y]=toLocal(o,x,y);
   for(const [i,[cx,cy]] of cornersOf(o.rect).entries())if(Math.abs(x-cx)<=tol&&Math.abs(y-cy)<=tol)return{o,i,edge:false};
   if(edgesFit(o.rect))for(const [i,[cx,cy]] of edgesOf(o.rect).entries())if(Math.abs(x-cx)<=tol&&Math.abs(y-cy)<=tol)return{o,i,edge:true};
+  {const k=knobOf(o.rect);if(k&&Math.hypot(x-k[0],y-k[1])<=tol)return{o,i:0,turn:true,knob:true};}
   const t=turnZone(o.rect,x,y);if(t>=0)return{o,i:t,turn:true};
   return null;}
 /* the cursors: sizing along the way the corner points (turned with the piece), and a curved arrow for turning */
@@ -455,7 +475,7 @@ function drawUI(){if($('.app').classList.contains('preview'))return;const [W,H]=
     ctx.restore();}
   const so=opOf(selId),hid=hoverOp&&hoverOp.item?hoverOp.item.id:hoverRow,ho=hid&&hid!==selId?opOf(hid):null;
   if(cropId&&(cropId!==selId||!so||!canCrop(so)))cropId=null;
-  {const t=!so?'':cropId?'Drag the picture · corners zoom · outside a corner turns · click away to finish':so.layer||so.whole?'Drag to move · corners size · outside a corner turns':so.frame?(canCrop(so)?'Drag to move · corners size · outside a corner turns · double-click for the picture':'Drag to move · corners size · outside a corner turns'):canCrop(so)?'Drag the picture in its frame · outside a corner turns it · double-click to zoom':'';
+  {const t=!so?'':cropId?'Drag the picture · corners zoom · the round handle turns · click away to finish':so.layer||so.whole?'Drag to move · corners size · the round handle turns':so.frame?(canCrop(so)?'Drag to move · corners size · the round handle turns · double-click for the picture':'Drag to move · corners size · the round handle turns'):canCrop(so)?(()=>{const [a,b]=spare(so);return a<.5&&b<.5?'Corners zoom in – then drag to move it · the round handle turns · double-click to see all of it':'Drag to move · corners zoom · the round handle turns · double-click to see all of it';})():'';
     const sh=$('#selHint');if(sh&&sh.textContent!==t){sh.textContent=t;topFit();}}
   if(ho)inPiece(ho,false,()=>box(ho.rect,false));
   if(so){const ready=so.item.src&&(so.item.kind!=='video'||so.item.src.readyState>=2),inCrop=cropId===so.item.id,sq=(cx,cy,n)=>{const hs=(n||7)*lw;ctx.fillStyle='#FFFFFF';ctx.fillRect(cx-hs/2,cy-hs/2,hs,hs);ctx.lineWidth=lw;ctx.strokeStyle='#111111';ctx.strokeRect(cx-hs/2,cy-hs/2,hs,hs);};
@@ -464,7 +484,15 @@ function drawUI(){if($('.app').classList.contains('preview'))return;const [W,H]=
       ctx.save();ctx.setLineDash([4*lw,3*lw]);box(g,false);ctx.restore();if(inCrop)for(const [cx,cy] of cornersOf(g))sq(cx,cy);});
     inPiece(so,false,()=>{box(so.rect,true);
     if(!inCrop&&(so.whole||so.frame)){for(const [cx,cy] of cornersOf(so.rect))sq(cx,cy);
-      if(edgesFit(so.rect))for(const [cx,cy] of edgesOf(so.rect))sq(cx,cy,5);}});
+      if(edgesFit(so.rect))for(const [cx,cy] of edgesOf(so.rect))sq(cx,cy,5);}
+    /* 1.5.1 – a fixed frame's handles (they zoom the picture); where it meets the canvas's edge they sit just inside it */
+    if(!(so.whole||so.frame)&&canCrop(so)){const fr=frameOf(so),inW=(v,n,lim)=>clamp(v,n*lw/2,lim-n*lw/2),fits=!so.rot&&!so.lrot;
+      for(const [cx,cy] of cornersOf(fr))sq(fits?inW(cx,7,W):cx,fits?inW(cy,7,H):cy);if(edgesFit(fr))for(const [cx,cy] of edgesOf(fr))sq(fits?inW(cx,5,W):cx,fits?inW(cy,5,H):cy,5);}});
+    /* the turn handle (1.5.1) */
+    if((so.whole||so.frame||canCrop(so))&&!(inCrop&&(so.whole||so.frame))&&!(grab&&grab.moved&&grab.mode!=='turn'))inPiece(so,false,()=>{const R=so.whole||so.frame?so.rect:frameOf(so),k=knobOf(R);if(!k)return;const [kx,ky]=k,rr=8*lw;
+      ctx.save();ctx.beginPath();ctx.arc(kx,ky,rr,0,7);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle='#111111';ctx.stroke();
+      ctx.beginPath();ctx.arc(kx,ky,3.6*lw,-Math.PI*.9,Math.PI*.55);ctx.lineWidth=1.2*lw;ctx.stroke();const ex=kx+3.6*lw*Math.cos(Math.PI*.55),ey=ky+3.6*lw*Math.sin(Math.PI*.55);
+      ctx.beginPath();ctx.moveTo(ex+2*lw,ey-.6*lw);ctx.lineTo(ex,ey);ctx.lineTo(ex-.4*lw,ey-2.2*lw);ctx.stroke();ctx.restore();});
     /* while it's being turned: the angle, beside the pointer */
     if(grab&&grab.mode==='turn'&&grab.moved){const a=+(grab.it[grab.key]||0),t=`${a>0?'+':''}${+a.toFixed(1)}°`,_f=ctx.font=`500 ${11*lw}px "IBM Plex Mono", ui-monospace, monospace`,tw=ctx.measureText(t).width,tx=clamp(grab.px+16*lw,8*lw,W-tw-8*lw),ty=clamp(grab.py-16*lw,16*lw,H-8*lw);ctx.save();ctx.font=_f;
       ctx.fillStyle='rgba(17,17,17,.88)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx-6*lw,ty-13*lw,tw+12*lw,19*lw,5*lw);else ctx.rect(tx-6*lw,ty-13*lw,tw+12*lw,19*lw);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.textBaseline='alphabetic';ctx.fillText(t,tx,ty);ctx.restore();}
@@ -474,7 +502,9 @@ function drawUI(){if($('.app').classList.contains('preview'))return;const [W,H]=
 cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;let [x,y]=canvasPt(e);
   const take=()=>{e.preventDefault();e.stopPropagation();cv.setPointerCapture(e.pointerId);setPlaying(false);};
   /* cropping: the picture's corners zoom it, a drag anywhere on it moves it, a click away finishes */
-  if(cropId){const co=opOf(cropId);if(co&&canCrop(co)){const g=cropBox(co),tol=9/scrPx(),cx=g.x+g.w/2,cy=g.y+g.h/2,[qx,qy]=toPic(co,x,y),[lx,ly]=toLocal(co,x,y);
+  if(cropId){const co=opOf(cropId);if(co&&canCrop(co)){
+      {const fh=frameHandle(co,x,y,true);if(fh&&fh.zoom){take();zoomGrab(co,x,y);return;}if(fh&&fh.knob){take();picTurnGrab(co,x,y,0);return;}}
+      const g=cropBox(co),tol=HTOL/scrPx(),cx=g.x+g.w/2,cy=g.y+g.h/2,[qx,qy]=toPic(co,x,y),[lx,ly]=toLocal(co,x,y);
       if(cornersOf(g).some(([px,py])=>Math.abs(qx-px)<=tol&&Math.abs(qy-py)<=tol)){take();grab={mode:'scale',it:co.item,o:co,zk:'zm',zm0:+co.item.zm||100,cx,cy,d0:Math.max(1e-6,Math.hypot(qx-cx,qy-cy)),lo:100,hi:400,x0:x,y0:y,moved:false,pt:(a,b)=>toPic(co,a,b)};return;}
       /* just outside a corner of the picture: turn it in its frame */
       const tz=turnZone(g,qx,qy);if(tz>=0){take();grab={mode:'turn',it:co.item,o:co,key:'prot',c:[g.fx,g.fy],a0:Math.atan2(ly-g.fy,lx-g.fx),r0:+co.item.prot||0,pt:(a,b)=>toLocal(co,a,b),corner:tz,x0:x,y0:y,px:x,py:y,moved:false};return;}
@@ -482,6 +512,7 @@ cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;let [x,y]=canvasPt(
     cropId=null;dirty=true;}
   {const so=opOf(selId);if(ringAt(so,x,y)){take();panGrab(so,x,y);return;}}
   const h=handleAt(x,y);
+  if(h&&h.zoom){take();zoomGrab(h.o,x,y);return;}
   if(h&&h.pic){take();const o=h.o,c=midOf(frameOf(o)),[lx,ly]=toLocal(o,x,y);
     grab={mode:'turn',it:o.item,o,key:'prot',c,a0:Math.atan2(ly-c[1],lx-c[0]),r0:+o.item.prot||0,pt:(a,b)=>toLocal(o,a,b),corner:h.i,x0:x,y0:y,px:x,py:y,moved:false};return;}
   if(h&&h.turn){take();const o=h.o,c=midOf(o.rect),[px,py]=toParent(o,x,y);
@@ -502,12 +533,20 @@ cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;let [x,y]=canvasPt(
 /* 1.3.1 – a corner at the canvas's own edge (a slide filling it) has its turning zone out on the pasteboard, off the
    canvas element: the stage passes those presses on to the canvas, and shows the turning cursor there */
 {const v=$('#stage');
-  v.addEventListener('pointerdown',e=>{if(e.button!==0||e.target===cv||!selId||cropId)return;const [x,y]=canvasPt(e),h=handleAt(x,y);if(!h||!h.turn)return;
+  /* 1.5.1 – any handle out there, not only turning: a corner zooming a slide that fills the canvas, and the picture's own
+     corners while cropping (they're often off the canvas – the reason zooming there was out of reach) */
+  const cropHit=(x,y)=>{const co=opOf(cropId);if(!co||!canCrop(co))return null;const g=cropBox(co),tol=HTOL/scrPx(),[qx,qy]=toPic(co,x,y),ci=cornersOf(g).findIndex(([px,py])=>Math.abs(qx-px)<=tol&&Math.abs(qy-py)<=tol);
+    if(ci>=0)return{co,ci};const tz=turnZone(g,qx,qy);return tz>=0?{co,tz}:null;};
+  v.addEventListener('pointerdown',e=>{if(e.button!==0||e.target===cv||!selId)return;const [x,y]=canvasPt(e);if(cropId?!cropHit(x,y):!handleAt(x,y))return;
     e.preventDefault();e.stopPropagation();cv.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,pointerType:e.pointerType,button:0,buttons:1,isPrimary:true,shiftKey:e.shiftKey,altKey:e.altKey}));},true);
-  v.addEventListener('pointermove',e=>{if(e.target===cv||grab||e.buttons)return;let c='';if(selId&&!cropId){const [x,y]=canvasPt(e),h=handleAt(x,y);if(h&&h.turn)c=turnCursor(h.o,h.i,h.pic?picTurn(h.o):0);}if(v.style.cursor!==c)v.style.cursor=c;});}
+  v.addEventListener('pointermove',e=>{if(e.target===cv||grab||e.buttons)return;let c='';
+    if(selId){const [x,y]=canvasPt(e);if(cropId){const q=cropHit(x,y);if(q){const o2={rot:q.co.rot,lrot:(q.co.lrot||0)+picTurn(q.co),rotC:q.co.rotC,rect:q.co.rect};c=q.ci!=null?sizeCursor(o2,q.ci,false):turnCursor(o2,q.tz);}}
+      else{const h=handleAt(x,y);if(h)c=h.turn?turnCursor(h.o,h.i,h.pic?picTurn(h.o):0):sizeCursor(h.o,h.i,h.edge);}}
+    if(v.style.cursor!==c)v.style.cursor=c;});}
 cv.addEventListener('pointermove',e=>{const [x,y]=canvasPt(e);
   if(!grab){if(e.buttons)return;if(!cropId&&ringAt(opOf(selId),x,y)){cv.style.cursor='move';return;}
-    if(cropId){const co=opOf(cropId);if(co&&canCrop(co)){const g=cropBox(co),tol=9/scrPx(),[qx,qy]=toPic(co,x,y),ci=cornersOf(g).findIndex(([px,py])=>Math.abs(qx-px)<=tol&&Math.abs(qy-py)<=tol),tz=ci<0?turnZone(g,qx,qy):-1;
+    if(cropId){const co=opOf(cropId);if(co&&canCrop(co)){const fh=frameHandle(co,x,y,true);if(fh){cv.style.cursor=fh.turn?turnCursor(co,0,picTurn(co)):sizeCursor(co,fh.i,fh.edge);cv.classList.remove('grab');return;}
+      const g=cropBox(co),tol=HTOL/scrPx(),[qx,qy]=toPic(co,x,y),ci=cornersOf(g).findIndex(([px,py])=>Math.abs(qx-px)<=tol&&Math.abs(qy-py)<=tol),tz=ci<0?turnZone(g,qx,qy):-1;
         if(ci>=0||tz>=0){const o2={rot:co.rot,lrot:(co.lrot||0)+picTurn(co),rotC:co.rotC,rect:co.rect};cv.style.cursor=ci>=0?sizeCursor(o2,ci,false):turnCursor(o2,tz);cv.classList.remove('grab');return;}}}
     const h=cropId?null:handleAt(x,y);if(h){cv.style.cursor=h.turn?turnCursor(h.o,h.i,h.pic?picTurn(h.o):0):sizeCursor(h.o,h.i,h.edge);cv.classList.remove('grab');setHover(h.o);return;}
     cv.style.cursor='';const o=hitAt(x,y);cv.classList.toggle('grab',!!(o&&(o.frame||croppable(o))));setHover(o);return;}

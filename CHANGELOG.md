@@ -1,5 +1,12 @@
 # Changelog
 
+## 3 December 2026 – Segue 1.5.1: move, zoom and turn on the canvas
+
+- A slide filling the canvas (and any tile) has handles of its own: corners and sides **zoom the picture**, a drag moves it.
+- A round **turn handle** just inside the top of whatever's selected – the corners' turning zones sat under the bars.
+- Double-click ("see all of it") keeps those handles; presses on handles just off the canvas are passed on.
+- `tests/segue_canvas_check.py`: 15 of 15 in Chromium and in WebKit.
+
 
 ## 3 December 2026 – Rubato unlisted
 

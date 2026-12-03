@@ -416,7 +416,7 @@ window.segue={E,S,outSize,sharpChroma,spsExport,get items(){return items;},fonts
   projects:{list:allProjects,get current(){return PROJ;},open:openProject,make:newProject,duplicate:duplicateProject,remove:removeProject,rename:renameProject,save:saveProject,file:projectFile,openFile:openProjectFile,readZip,gc:gcFiles},duplicate:duplicateItem,setZoom,get zoom(){return viewZoom;},
   setClock(t){clock=t;dirty=true;},setPlaying,
   /* 1.5–1.7 */beat:{info:beatListInfo,runSize:setRunSize,ticks:beatTicks,framesFit},track:{add:addTrack,remove:removeTrack,get now(){return TRK;},grid:trackGrid,start:trackStart,forExport:soundForExport,highs:highsAuto,marks:highMarks,holds:highsNow,mark:toggleMark,get playingSound(){return !!SRC;}},
-  colour:{sort:sortByColour,now:toneNow,get waiting(){return toneWaiting();}},reorder,order:orderOf,crisp:{get want(){return crispWant;}},get busy(){return busy;},get sel(){return selId;},momentOf,seekTo,guideLines,get clock(){return clock;},get playing(){return playing;},
+  colour:{sort:sortByColour,now:toneNow,get waiting(){return toneWaiting();}},reorder,order:orderOf,crisp:{get want(){return crispWant;}},get cur(){return cur;},get busy(){return busy;},get sel(){return selId;},momentOf,seekTo,guideLines,get clock(){return clock;},get playing(){return playing;},
   /* the interface, for the checks: every control, the undo history, where each setting started */
   ui:{controls,undo,redo,get undoSteps(){return UNDO.length;},get redoSteps(){return REDO.length;},base,moved,get preset(){return current;},get edited(){return edited;}}};
 /* start-up: each step on its own, so one that fails (an odd saved setting, an older browser) can't stop the rest –

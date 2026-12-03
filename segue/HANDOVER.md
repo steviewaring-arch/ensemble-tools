@@ -1,4 +1,4 @@
-# Segue – handover (2 December 2026, Segue 1.5)
+# Segue – handover (3 December 2026, Segue 1.5.1)
 
 For the Segue chat. Read this, then the repo's `README.md` and `HANDOVER.md` (how the repo, the build, storage and the other streams work). Segue is internal for now: built to `docs/segue/`, live at https://steviewaring-arch.github.io/ensemble-tools/segue/, and not linked from the index page.
 
@@ -95,6 +95,21 @@ The panel was audited as a whole in 0.7 because features had been bolted on piec
 - **No Additionals:** the tier's code and CSS are removed; the panel's order is set at the end of the cards (`canvas, media, layout, motion, captions, overlay`). The Position card is now the fold `place` – **Placement** – in Layout (`nudgeX`, `nudgeY`). Canvas is open by default.
 - **Stepping aside:** Pile up only when slides aren't full bleed (`plan` ignores `pile` there too); Overlay's Margin not for the middle place.
 - **Presets:** `x0` on a preset sets a key only where it's empty; Float with title uses `x:{ovOn:true,ovKind:'text'}` and `x0:{ovText:'Your title'}`.
+
+### 1.5.1 – move, zoom and turn on the canvas (3 Dec)
+
+Steve: "You still cannot adjust an image or motion piece on the artboard – at one point you could, but that feature seems to have gone (you can still in … the crop section) … The ability to move, rotate and zoom would be good, all on canvas, sort of like figma. It states you can … in Safari, it kind of zooms, but not really. very fiddly at best, not working at all at worst." Driven with the mouse in Chromium and WebKit, a slide filling the canvas (Straight cuts):
+- **No zoom on the canvas.** A fixed frame (a slide filling the canvas, any tile) had no corner handles – its corners just moved the picture. Zooming meant a double-click, whose "corners zoom" were the *picture's* own corners: for a picture wider than the canvas they lay under the side panel, for one zoomed in, on the pasteboard or under the bars – and the stage only passed on presses for turning, never while cropping. A picture the canvas's own shape had nothing to move until zoomed, and nothing said so.
+- **Turning out of reach.** At the fitted size the zones just outside the canvas's corners are under the zoom tools (top right) and the presets button (bottom right).
+
+Now (`app.js`):
+- **A fixed frame's handles** (`frameHandle`): its corners and the middles of its sides **zoom the picture** about the frame's middle (`zoomGrab`, `zm` 100–400); a drag inside moves it; just outside a corner turns it (`prot`). Drawn where the frame meets the canvas's edge just inside it. Handle reach 9 → 11 px (`HTOL`), the turning zone 26 → 30.
+- **The turn handle** (`knobOf`, `KNOB` 24 px): a round knob just inside the top edge of whatever's selected – a fixed frame's picture (`prot`), an As it is slide, a shape or a layer (`rot`) – on anything 96 px tall or more on screen. Always reachable, whatever the bars cover.
+- **While cropping** (double-click – now "see all of it"): the frame's corners and sides zoom and the knob turns there too (they're always on the canvas); the picture's own corners still work where they can be reached.
+- **The stage** passes on a press on *any* handle off the canvas – sizing as well as turning, and while cropping (`cropHit`) – and shows the right cursor there.
+- **The guide says what applies:** "Corners zoom in – then drag to move it · the round handle turns · double-click to see all of it" when there's nothing to spare yet; "Drag to move · corners zoom · the round handle turns · …" once there is.
+- The house's view padding (room round the canvas) is the UI stream's: noted in `shared/UI-TODO.md` › From the Segue stream.
+- Tests: `tests/segue_canvas_check.py` – 15 mouse-driven cases a browser (Chromium, then WebKit if Playwright has it).
 
 ### 1.5 – hold on the high points (2 Dec)
 
