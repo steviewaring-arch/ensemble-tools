@@ -136,7 +136,11 @@
       transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .3s,visibility 0s .42s}
     .app.preview.peek .panel-btn{left:calc(var(--pw) + var(--gap)*2)}
   }
-  .brand{flex:none;padding:16px 16px 12px;display:flex;flex-direction:column;gap:2px}
+  /* One line under the fixed header, so it reads as a lid on the scrolling panel
+     rather than floating above it (Steve, 2 Dec). The padding is inside the box,
+     so the line runs the full width of the panel. */
+  .brand{flex:none;padding:16px 16px 12px;display:flex;flex-direction:column;gap:2px;
+         border-bottom:1px solid var(--keyline)}
   .brand .bline{font-size:var(--fs-mark);letter-spacing:-0.045em;line-height:1.05;color:var(--ink-strong);display:flex;align-items:baseline;gap:7px}
   .brand .ver{font-size:var(--fs-mark);color:var(--muted);letter-spacing:-0.035em}
   .brand .bline.caps{font-size:var(--fs-by);color:var(--muted);letter-spacing:-0.045em}
@@ -5006,7 +5010,7 @@ const D={
   GF:'plex',GS:13,GTr:20,GLd:1.2,GC:'#111111',GCase:'as',
   ovOn:false,ovKind:'text',ovText:'',OF:'inter8',OS:120,OTr:-20,OLd:.95,OC:'#111111',OCase:'as',ovPos:'mc',ovM:64,ovX:0,ovY:0,ovBlend:'normal',ovA:100,ovW:40,ovZ:'top',ovFrost:false,ovBlur:36,ovTint:20,
   name:'Segue',xFormat:'mp4',xLoops:1,xGifScale:.5,xGifFps:20,xDither:false,xCrisp:true,xQ:'high',xScale:1,
-  guides:false,guM:64,guN:6,guSnap:true,guDots:true,
+  guides:false,guM:64,guN:4,guSnap:true,guDots:true,
   /* 1.5 the beat, 1.6 a track (neither is carried by presets – they're this reel's) */
   beat:false,bpm:150,bStill:.5,bClip:4,bFill:true,trStartBar:0,trShift:0,trNudge:0,trVol:100,trFade:true,trOut:'include',
   /* 1.5 holding on the high points; hpAt is worked out (sound.js highsNow) – where they come, in beats from the reel's start */
@@ -5540,11 +5544,19 @@ let nudgeT=0;
 /* guides (0.10, from Canvas): the button shows or hides them; its arrow opens their settings – changing one shows them */
 {const pop=$('#guidePop'),more=$('#guidesMore'),btn=$('#guidesBtn');
   pop.append(el('div','pop-title','Guides'));
-  build(pop,[{t:'range',k:'guM',label:'Margin',min:0,max:400,step:1,unit:' px'},
-    {t:'range',k:'guN',label:'Grid',min:0,max:24,step:1,tip:'This many cells across inside the margin, with rows to keep them near square – 0 for none'},
-    {t:'toggle',k:'guSnap',label:'Snap to guides'},
-    {t:'toggle',k:'guDots',label:'Dots on the pasteboard',tip:'The dotted ground around the canvas – off for a plain one'}]);
-  addHint(pop,'On the preview only – nothing of them goes into an export. Hold Alt as you drag to place a piece freely.');
+  /* The same panel Rubato and Tempo have (3 Dec): Margin and Cells as choices, not
+     sliders. Two sliders and two labels that each ran to two or three lines – "Dots
+     on the pasteboard" collided with the hint under it – and a label that wraps is a
+     label to rewrite, with the sentence in its tooltip. Segue's margin stays what it
+     was, a measure in canvas pixels the same on every edge; only the way you pick it
+     has changed. */
+  build(pop,[{t:'seg',k:'guM',label:'Margin',opts:[[0,'None'],[32,'Thin'],[64,'Medium'],[96,'Wide']],
+      tip:'The same space in from every edge, in canvas pixels'},
+    {t:'seg',k:'guN',label:'Cells',opts:[[0,'None'],[2,'2'],[4,'4'],[8,'8']],
+      tip:'Splits what is inside the margin into that many rows and columns'},
+    {t:'toggle',k:'guSnap',label:'Snap',tip:'Pieces you move catch on the guides and the centre. Hold Alt as you drag to place one freely.'},
+    {t:'toggle',k:'guDots',label:'Dots',tip:'The dotted ground around the canvas – off for a plain one'}]);
+  addHint(pop,'Over the preview only – nothing of them goes into an export. The margin is the same space on every edge; the cells split what is inside it into that many rows and columns.');
   const show=o=>{pop.hidden=!o;more.setAttribute('aria-expanded',o);if(o){refreshAll();requestAnimationFrame(()=>syncRanges(pop));}};
   btn.onclick=()=>set('guides',!S.guides);more.onclick=e=>{e.stopPropagation();show(pop.hidden);};
   document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!more.contains(e.target))show(false);},true);

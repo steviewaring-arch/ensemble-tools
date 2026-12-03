@@ -129,7 +129,11 @@
       transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .3s,visibility 0s .42s}
     .app.preview.peek .panel-btn{left:calc(var(--pw) + var(--gap)*2)}
   }
-  .brand{flex:none;padding:16px 16px 12px;display:flex;flex-direction:column;gap:2px}
+  /* One line under the fixed header, so it reads as a lid on the scrolling panel
+     rather than floating above it (Steve, 2 Dec). The padding is inside the box,
+     so the line runs the full width of the panel. */
+  .brand{flex:none;padding:16px 16px 12px;display:flex;flex-direction:column;gap:2px;
+         border-bottom:1px solid var(--keyline)}
   .brand .bline{font-size:var(--fs-mark);letter-spacing:-0.045em;line-height:1.05;color:var(--ink-strong);display:flex;align-items:baseline;gap:7px}
   .brand .ver{font-size:var(--fs-mark);color:var(--muted);letter-spacing:-0.035em}
   .brand .bline.caps{font-size:var(--fs-by);color:var(--muted);letter-spacing:-0.045em}

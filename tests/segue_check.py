@@ -911,12 +911,15 @@ with sync_playwright() as p:
     pg.evaluate("segue.set('guides',false)"); pg.locator('#guidesBtn').click(); time.sleep(.2); g1 = pg.evaluate("segue.S.guides")
     pg.locator('#guidesBtn').click(); time.sleep(.2)
     pg.locator('#guidesMore').click(); time.sleep(.4)
-    gl = pg.evaluate("[...document.querySelectorAll('#guidePop .ctl-head label,#guidePop .toggle')].filter(e=>e.offsetParent).map(e=>e.textContent||e.getAttribute('aria-label'))")
+    # 3 Dec: the panel is the house's now - Margin and Cells are segmented controls,
+    # whose label is a span, where a range's is a label. Read both.
+    gl = pg.evaluate("[...document.querySelectorAll('#guidePop .ctl-head span,#guidePop .ctl-head label,#guidePop .toggle')].filter(e=>e.offsetParent).map(e=>e.textContent||e.getAttribute('aria-label'))")
     pg.evaluate("segue.set('guM',80)"); time.sleep(.2); g2 = pg.evaluate("segue.S.guides")
     pg.keyboard.press('Escape'); time.sleep(.2); g3 = pg.evaluate("document.querySelector('#guidePop').hidden")
     pg.keyboard.press('Control+;'); time.sleep(.2); g4 = pg.evaluate("segue.S.guides")
-    check('Guides in the top bar: the button shows and hides them; its arrow opens Margin, Grid, Snap (0.11 – no columns) – changing one shows them; Esc shuts it; ⌘; too',
-          g1 is True and 'Margin' in gl and 'Grid' in gl and 'Columns' not in gl and 'Gutter' not in gl and g2 is True and g3 and g4 is False and not pg.evaluate("!!document.querySelector('#panel section[data-id=canvas] .fold-head span')&&[...document.querySelectorAll('#panel section[data-id=canvas] .fold-head span')].some(e=>e.textContent==='Guides')"), f'{g1} {gl} {g2} {g3} {g4}')
+    check('Guides in the top bar: the button shows and hides them; its arrow opens Margin, Cells, Snap and Dots – the same panel Rubato and Tempo have (3 Dec) – changing one shows them; Esc shuts it; ⌘; too',
+          g1 is True and 'Margin' in gl and 'Cells' in gl and 'Snap' in gl and 'Dots' in gl
+          and 'Grid' not in gl and 'Columns' not in gl and 'Gutter' not in gl and g2 is True and g3 and g4 is False and not pg.evaluate("!!document.querySelector('#panel section[data-id=canvas] .fold-head span')&&[...document.querySelectorAll('#panel section[data-id=canvas] .fold-head span')].some(e=>e.textContent==='Guides')"), f'{g1} {gl} {g2} {g3} {g4}')
     pg.evaluate("segue.set('guM',64);segue.set('guides',false);segue.applyPreset('Card stack');segue.set('ovOn',false)")
 
     # ---- 0.11: a blend makes a layer, the play bar's ticks, movement in other kinds, guides as margin and grid, ----
