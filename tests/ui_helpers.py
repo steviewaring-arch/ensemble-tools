@@ -57,3 +57,16 @@ def reveal(loc):
 
 def sheet(page, name):
     page.evaluate("n=>window.ensembleUI&&ensembleUI.open(n)", name); time.sleep(0.5)
+
+
+def choose(scope, group, option, exact_group=False, exact=False):
+    """Choose an option from a row of choices, at whatever rung the row is on: the button
+    while the row is showing, the menu once the row has become one. Which rung a row is on
+    depends on the width it is given, so a test says what it wants chosen and not how."""
+    g = scope.get_by_role('group', name=group, exact=exact_group)
+    menu = g.locator('xpath=ancestor::*[contains(concat(" ",@class," ")," ctl ")][1]').locator('select.seg-menu')
+    if menu.count() and menu.first.is_visible():
+        menu.first.select_option(label=option)
+        time.sleep(0.12)
+        return
+    g.get_by_role('button', name=option, exact=exact).click()

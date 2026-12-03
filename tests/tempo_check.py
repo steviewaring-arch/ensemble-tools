@@ -74,7 +74,7 @@ def main():
         expand = "document.querySelectorAll('section.card.collapsed .card-toggle').forEach(b=>b.click())"
         # the shared one: it opens the sheet a button is in, and picks from the menu
         # where a row of choices has become one (house: three rungs, no two-row grid)
-        from ui_helpers import btn
+        from ui_helpers import btn, choose
         def mix():
             # Mixing is a fold in Fonts, shut to start
             pg.evaluate("document.querySelectorAll('.fold-head[aria-expanded=false]').forEach(b=>{if(/Mixing/.test(b.textContent))b.click()})"); wait(100)
@@ -125,7 +125,7 @@ def main():
         check('Windows host says Tempo, not Rubato', u16('Tempo Screen Savers') in scr and u16('Made with Tempo') in scr and u16('Rubato') not in scr)
 
         # 3. In words
-        pg.get_by_role('group', name='Show').get_by_role('button', name='In words').click(); wait(400); pg.evaluate(expand)
+        choose(pg, 'Show', 'In words'); wait(400); pg.evaluate(expand)
         cards = [t.split('\n')[0] for t in pg.locator('section.card:visible h2').all_inner_texts()]
         check('In words shows its own cards (Show, Presets and Export are in the island and the Presets capsule), and no Looks', cards == ['Fonts', 'Sentence', 'Type', 'Change', 'Position', 'Colour', 'Promo'] and pg.get_by_role('group', name='Looks').count() == 0, json.dumps(cards))
         parts = pg.get_by_role('group', name='Sentence parts').get_by_role('button').all_inner_texts()
@@ -261,7 +261,7 @@ def main():
         # changes: every style draws mid-change
         okc = True
         for style in ['Roll', 'Fade', 'Type', 'Cut']:
-            pg.get_by_role('group', name='When a word changes').get_by_role('button', name=style).click(); wait(100)
+            choose(pg, 'When a word changes', style); wait(100)
             if style != 'Cut':
                 btn(pg, 'Play a change').click(); wait(150)
             okc = okc and len(canvas()) > 5000
@@ -272,9 +272,9 @@ def main():
         for _ in range(30): wait(50); time.sleep(.02)
         pg.evaluate(expand); wait(200)
         # what the Social look used to set: no seconds, stacked to fit, the time and the day shuffled
-        pg.get_by_role('group', name='Sentence parts').get_by_role('button', name='Seconds').click()
-        pg.get_by_role('group', name='Layout').get_by_role('button', name='Stacked').click()
-        pg.get_by_role('group', name='Size').get_by_role('button', name='Fit the screen').click()
+        choose(pg, 'Sentence parts', 'Seconds')
+        choose(pg, 'Layout', 'Stacked')
+        choose(pg, 'Size', 'Fit the screen')
         mix(); pg.select_option('#c_ssMTime', 'shuffle'); mix(); pg.select_option('#c_ssMWeekday', 'shuffle'); wait(300)
         cards = [t.split('\n')[0] for t in pg.locator('section.card:visible h2').all_inner_texts()]
         check('Mixing lives in Fonts: no separate Typefaces card', cards == ['Fonts', 'Sentence', 'Type', 'Change', 'Position', 'Colour', 'Promo'], json.dumps(cards))
@@ -346,13 +346,13 @@ def main():
         pg.locator('#trk_' + reg).evaluate("e=>{e.value=0;e.dispatchEvent(new Event('input'))}"); wait(300)
 
         # 6. The time: a font for each numeral
-        pg.get_by_role('group', name='Show').get_by_role('button', name='The time').click(); wait(300); pg.evaluate(expand)
+        choose(pg, 'Show', 'The time'); wait(300); pg.evaluate(expand)
         nlab = fonts_card.locator('.colour-row:visible label').all_inner_texts()
         check('The time: each numeral gets a font', nlab == ['Hours, tens', 'Hours, units', 'Minutes, tens', 'Minutes, units'], json.dumps(nlab))
-        pg.get_by_role('switch', name='Seconds').click(); pg.get_by_role('group', name='Second line').get_by_role('button', name='Weekday').click(); wait(200)
+        pg.get_by_role('switch', name='Seconds').click(); choose(pg, 'Second line', 'Weekday'); wait(200)
         nlab = fonts_card.locator('.colour-row:visible label').all_inner_texts()
         check('Seconds and the second line join in when they\'re on', nlab[-3:] == ['Seconds, tens', 'Seconds, units', 'Second line'], json.dumps(nlab))
-        pg.get_by_role('switch', name='Seconds').click(); pg.get_by_role('group', name='Second line').get_by_role('button', name='None').click()
+        pg.get_by_role('switch', name='Seconds').click(); choose(pg, 'Second line', 'None')
         mix(); pg.select_option('#c_ssNH2', label='Poppins Bold'); mix(); pg.select_option('#c_ssNM2', label='Shuffle'); wait(300)
         khtml, kfn = download(lambda: btn(pg, 'Download HTML file').click())
         kcfg = config(khtml); N = kcfg['clock']['mixed']
@@ -417,7 +417,7 @@ def main():
               and 'Poppins Medium' in rows and 'Poppins Light' in rows and len(rows) == 5, toast + ' | ' + json.dumps(list(rows)))
         check("The pack's settings apply: a font starts off, another with its tracking", rows.get('Poppins Light') == 'Off' and 'tracking +25' in rows.get('Poppins Medium', ''), json.dumps(rows))
         check('The list runs core first, then on, then off', list(rows)[0] == 'Poppins Regular' and list(rows)[-1] == 'Poppins Light', json.dumps(list(rows)))
-        pg.get_by_role('group', name='Show').get_by_role('button', name='The time').click(); wait(200); pg.evaluate(expand)
+        choose(pg, 'Show', 'The time'); wait(200); pg.evaluate(expand)
         k2, _ = download(lambda: btn(pg, 'Download HTML file').click()); k2 = config(k2)
         check('A font switched off stays out of the export', sorted(f['name'] for f in k2['fonts']) == ['Poppins Bold', 'Poppins Light Italic', 'Poppins Medium', 'Poppins Regular'])
         pg.get_by_role('switch', name='On – Poppins Light', exact=True).click(); wait(400)
@@ -440,7 +440,7 @@ def main():
         got = ' '.join(w if f == '' else f'[{w}]' for w, f in r['faces'])
         check('Words, a few at random at All: every part but the little words comes in another font', got == 'It is [eleven] [forty] [seven] on [Wednesday] the [twenty] [eighth] of [October] [twenty] [twenty] [six]', got)
         # folds inside the cards remember being shut
-        pg.get_by_role('group', name='Show').get_by_role('button', name='In words').click(); wait(200); pg.evaluate(expand)
+        choose(pg, 'Show', 'In words'); wait(200); pg.evaluate(expand)
         pg.locator('button.fold-head', has_text='Spacing').click(); wait(200)
         shut = pg.locator('#c_ssWLeading').is_hidden()
         pg.reload(); wait(1500); pg.evaluate(expand); wait(200)
@@ -494,7 +494,7 @@ def main():
         emb.close()
 
         # 9. Tempo 0.5: As a dial – no type, only lines
-        pg.get_by_role('group', name='Show').get_by_role('button', name='As a dial').click(); wait(300); pg.evaluate(expand)
+        choose(pg, 'Show', 'As a dial'); wait(300); pg.evaluate(expand)
         cards = [t.split('\n')[0] for t in pg.locator('section.card:visible h2').all_inner_texts()]
         check('As a dial: its own cards, and Fonts steps aside', cards == ['Face', 'Hands', 'Fill', 'Layers', 'Position', 'Colour', 'Promo'], json.dumps(cards))
         dcol = pg.locator('section.card:visible', has=pg.locator('h2', has_text='Colour'))
@@ -563,7 +563,7 @@ def main():
         check('Exported dial page draws the same frame as Tempo does, offline and without errors', a == b2 and len(a) > 5000 and not e3, '; '.join(e3[:3]))
         p3.close()
         dcol.get_by_role('button', name='Signal', exact=True).click(); wait(200)
-        pg.get_by_role('group', name='Marks', exact=True).get_by_role('button', name='Ticks').click(); wait(200)
+        choose(pg, 'Marks', 'Ticks', exact_group=True); wait(200)
         win, wname = download(lambda: btn(pg, 'Download for Windows').click())
         scr = zipfile.ZipFile(io.BytesIO(win)).read('Tempo Dial.scr')
         check('Windows dial export: named Tempo Dial, the dial’s background behind it', wname == 'Tempo Dial screen saver for Windows.zip' and int.from_bytes(scr[-8:-4], 'little') == 0xFF4F1F, wname)
@@ -576,7 +576,7 @@ def main():
               json.dumps([pg.get_by_role('group', name='Show').locator('button[aria-pressed=true]').all_inner_texts(), pg.get_by_role('group', name='Marks', exact=True).locator('button[aria-pressed=true]').all_inner_texts()]))
         own = json.loads(pg.evaluate("localStorage.getItem('tempo:settings')") or '{}')
         check("Dial settings live in Tempo's own storage", own.get('ssShow') == 'dial' and own.get('ssDialFace') == 'ticks' and not any(k.startswith('ssDial') for k in json.loads(pg.evaluate("localStorage.getItem('rubato:settings')") or '{}')), json.dumps({k: own.get(k) for k in ('ssShow', 'ssDialFace', 'ssDialBg')}))
-        pg.get_by_role('group', name='Show').get_by_role('button', name='The time').click(); wait(300); pg.evaluate(expand)
+        choose(pg, 'Show', 'The time'); wait(300); pg.evaluate(expand)
         check('Back on The time, Fonts returns', 'Fonts' in [t.split('\n')[0] for t in pg.locator('section.card:visible h2').all_inner_texts()])
 
         # 10. Tempo 0.6: presets – save, open, change, a safety net, and downloads opened again
@@ -585,7 +585,7 @@ def main():
         def tiles(page=None): return (page or pg).evaluate("[...document.querySelectorAll('#pcapSheets .thumbs:not([hidden]) .thumb')].map(t=>t.innerText)")
         def pressed_tile(page=None): return (page or pg).evaluate("[...document.querySelectorAll('#pcapSheets .thumb[aria-pressed=true]')].map(t=>t.innerText)")
         status = lambda page=None: (page or pg).locator('.p-status').inner_text()
-        def show(n, page=None): (page or pg).get_by_role('group', name='Show').get_by_role('button', name=n).click(); wait(200)
+        def show(n, page=None): (page or choose(pg), 'Show', n); wait(200)
         def save_new(n): reveal(pg.get_by_label('Preset name')).fill(n); btn(pg, 'Save as new').click(); wait(400)
         def export(page=None):
             h, fn = download(lambda: btn((page or pg), 'Download HTML file').click(), page); return h, fn, config(h)
@@ -609,16 +609,16 @@ def main():
         show('In words')
         mix(); pg.select_option('#c_ssMTime', 'shuffle'); mix(); pg.select_option('#c_ssMWeekday', label='Poppins Bold')
         pg.locator('#trk_' + bold).evaluate("e=>{e.value=60;e.dispatchEvent(new Event('input'))}")
-        pg.get_by_role('group', name='Case').get_by_role('button', name='CAPITALS').click(); wait(300)
+        choose(pg, 'Case', 'CAPITALS'); wait(300)
         save_new('Words one')
         check('Save as new: a tile, marked open and saved', tiles() == ['Words one'] and pressed_tile() == ['Words one'] and status() == 'Open: Words one – saved', status())
-        pg.get_by_role('group', name='Case').get_by_role('button', name='lower case').click(); wait(900)
+        choose(pg, 'Case', 'lower case'); wait(900)
         check('A change shows as changed since saved, with Save changes', 'changed since saved' in status() and btn(pg, 'Save changes').is_visible(), status())
         btn(pg, 'Save changes').click(); wait(400)
         whtml, wfn, wsaved = export()
         check('Save changes keeps it; exports are named after the preset open', status() == 'Open: Words one – saved' and wfn == 'words-one-screensaver.html' and wsaved['edit']['name'] == 'Words one', f'{status()} {wfn}')
         # a dial alongside it
-        show('As a dial'); pg.get_by_role('group', name='Marks', exact=True).get_by_role('button', name='Dots').click()
+        show('As a dial'); choose(pg, 'Marks', 'Dots', exact_group=True)
         pg.locator('section.card:visible', has=pg.locator('h2', has_text='Colour')).get_by_role('button', name='Night', exact=True).click(); wait(200)
         save_new('Dial one'); dhtml, _, dsaved = export()
         check('A second preset joins the first', tiles() == ['Words one', 'Dial one'] and pressed_tile() == ['Dial one'])

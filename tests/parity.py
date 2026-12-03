@@ -189,7 +189,7 @@ def t1(r):
     pg.locator('.axes input[type=range]').first.evaluate("e=>{e.value=650;e.dispatchEvent(new Event('input'))}"); r.wait(300)
     r.put('after axis slider', json.dumps(pg.locator('.font-list .slot-name').all_inner_texts()))
     pg.get_by_role('switch', name='Animate an axis').click()
-    pg.get_by_role('group', name='Swap').get_by_role('button', name='Styles').click(); r.wait(400)
+    choose(pg, 'Swap', 'Styles'); r.wait(400)
     r.put('picker', f"{pg.locator('.pick-row').count()} rows, {pg.locator('.tile').count()} tiles")
     r.cards('Studio panel')
     r.wait(500); pg.reload(); r.wait(2000)
@@ -209,7 +209,7 @@ def t2(r):
         tr.get_by_role('button', name=style).click(); r.wait(100)
         for v in (300, 350, 400, 450):
             r.scrub(v); r.canvas(f'{style} {v}')
-    pg.get_by_role('group', name='Handover').get_by_role('button', name='Together').click()
+    choose(pg, 'Handover', 'Together')
     tr.get_by_role('button', name='Roll').click()
     for v in (300, 350, 400, 450):
         r.scrub(v); r.canvas(f'Together {v}')
@@ -306,11 +306,11 @@ def t4(r):
         r.wait((ms - now % 1000) % 1000 or 1000)
         r.canvas(f'roll at {ms} ms')
     if r.kind == 'ref':  # Saved looks left Tempo in 0.3
-        pg.get_by_role('group', name='Show').get_by_role('button', name='Saved looks').click(); r.wait(300)
+        choose(pg, 'Show', 'Saved looks'); r.wait(300)
         r.put('looks cards', json.dumps([t.split('\n')[0] for t in pg.locator('section.card:visible h2').all_inner_texts()]))
         r.put('drift visible in looks', str(pg.locator('#c_ssDrift').is_visible()))
         r.cards('Screensaver panel, saved looks')
-        pg.get_by_role('group', name='Show').get_by_role('button', name='The time').click(); r.wait(300)
+        choose(pg, 'Show', 'The time'); r.wait(300)
     r.download('Windows zip', lambda: btn(pg, 'Download for Windows').click())
     r.download('Mac zip', lambda: btn(pg, 'Download for Mac').click())
 
@@ -349,7 +349,7 @@ SCENARIOS = {'t1': t1, 't2': t2, 't3': t3, 't4': t4, 't5': t5, 't6': t6}
 # 1.0 is proven against 0.9 by rubato_regress.py; Tempo 0.3 by tempo_check.py
 # and split_check.py. Everything else must still match 0.8.1 exactly.
 import re as _re
-from ui_helpers import btn, reveal, sheet
+from ui_helpers import btn, choose, reveal, sheet
 TEMPO03 = 'Tempo 0.3 stands apart from Rubato (its own fonts and settings, no Saved looks or Rubato text, faces per numeral; from 0.5 a dial, and Noon in for Ultraviolet; from 0.6 presets, and exports carry theirs) – covered by tempo_check.py'
 TEMPO07 = "Tempo 0.7 never names a screen saver after its font (Timeless's licence forbids naming a product after it) – Tempo, Tempo Words or Tempo Dial"
 TEMPO09 = "Tempo 0.9's roll is smoother mid-change: the window reaches past the ink (no figure cut flat as it settles) and figures that stay glide to their new place – stills and settled frames still match"

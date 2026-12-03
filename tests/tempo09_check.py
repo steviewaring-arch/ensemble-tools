@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from serve import start
 from parity import POP, OPENTYPE, FONTS
-from ui_helpers import btn, sheet
+from ui_helpers import btn, choose, sheet
 
 results = []
 def check(name, ok, detail=''):
@@ -120,17 +120,17 @@ def main():
               all(19.99 <= g['bx'] and g['bx'] + g['bw'] <= 780.01 and 19.99 <= g['by'] and g['by'] + g['bh'] <= 480.01 for g in dg) and len({round(g['bx'], 2) for g in dg}) > 2,
               json.dumps([[round(g['bx'], 1), round(g['by'], 1), round(g['bx'] + g['bw'], 1), round(g['by'] + g['bh'], 1)] for g in dg[:4]]))
         # 2. the new modes draw, in the panel's own preview, and their cards are there
-        pg.get_by_role('group', name='Show').get_by_role('button', name='Columns').click(); time.sleep(.6)
+        choose(pg, 'Show', 'Columns'); time.sleep(.6)
         cards = [t.split('\n')[0] for t in pg.locator('section.card:visible h2').all_inner_texts()]
         c1 = pg.evaluate("document.querySelector('#cv').toDataURL()")
-        pg.get_by_role('group', name='Show').get_by_role('button', name='Rings').click(); time.sleep(.6)
+        choose(pg, 'Show', 'Rings'); time.sleep(.6)
         c2 = pg.evaluate("document.querySelector('#cv').toDataURL()")
         check('Columns and Rings have their own cards and draw', cards == ['Fonts', 'Words', 'Change', 'Position', 'Colour', 'Promo'] and c1 != c2 and len(c1) > 5000 and len(c2) > 5000, json.dumps(cards))
         t = tiles()
         check('Columns and Rings: their own themes, As drawn first and chosen', t[:1] == ['Drawn*'] and len(t) == 5, json.dumps(t))
 
         # 3. the time: themes as tiles; changing a built-in theme keeps a copy
-        pg.get_by_role('group', name='Show').get_by_role('button', name='The time').click(); time.sleep(.4)
+        choose(pg, 'Show', 'The time'); time.sleep(.4)
         check('The time: every theme is a tile, Noon chosen', tiles() == ['Noon*', 'Night', 'Paper', 'Signal'], json.dumps(tiles()))
         colour().get_by_role('button', name='Paper', exact=True).click(); time.sleep(.3)
         pg.evaluate("i=>{i.value='#123456';i.dispatchEvent(new Event('input',{bubbles:true}));}", pg.locator('#c_ssP1').element_handle()); time.sleep(.4)
@@ -181,12 +181,12 @@ def main():
         check('…and a saved colour is kept, in the library every tool shares',
               len(kept) == 1 and kept[0].upper() == bgpx.upper(), json.dumps(kept))
         # 4. every hour: tick themes, in order; each lasts n hours; the strip shows the day
-        colour().get_by_role('group', name='Colours').get_by_role('button', name='Every hour').click(); time.sleep(.3)
+        choose(colour(), 'Colours', 'Every hour'); time.sleep(.3)
         strip0 = colour().locator('.hs-cell').count()
         for n in ['Night', 'Ink', 'Signal']:
             colour().get_by_role('checkbox', name='Every hour – ' + n).click(); time.sleep(.15)
         order = colour().locator('.tt-tick.on').evaluate_all('ts=>ts.map(t=>t.getAttribute("aria-label").replace("Every hour – ","")+t.textContent)')
-        colour().get_by_role('group', name='Each theme lasts').get_by_role('button', name='4 hours').click(); time.sleep(.3)
+        choose(colour(), 'Each theme lasts', '4 hours'); time.sleep(.3)
         day = colour().locator('.hs-cell').evaluate_all('cs=>cs.map(c=>c.getAttribute("aria-label").split(" – ")[1])')
         check('Every hour: tick the themes, in order, and each lasts as long as set – the strip shows the day',
               strip0 == 24 and sorted(order, key=lambda x: x[-1]) == ['Night1', 'Ink2', 'Signal3'] and day[:12] == ['Night'] * 4 + ['Ink'] * 4 + ['Signal'] * 4 and day[12:16] == ['Night'] * 4, json.dumps([order, day[:13]]))
@@ -214,7 +214,7 @@ def main():
         check('…and each of its themes can be looked at and changed', pg.locator('#c_ssBg').input_value().upper() == '#FF4013' and colour().get_by_role('textbox', name='Theme name').input_value() == 'Theme 2')
 
         # 6. the dial: fill and hands change the frame
-        pg.get_by_role('group', name='Show').get_by_role('button', name='As a dial').click(); time.sleep(.5)
+        choose(pg, 'Show', 'As a dial'); time.sleep(.5)
         (fn, html), = download(lambda: (sheet(pg, 'export'), btn(pg, 'Download HTML file').click()))
         dcfg = json.loads(html.decode().split('window.__TEMPO__=')[1].split(';</script>')[0])
         # 0.10: the Layers card – bring the fill forward, switch the marks off; Custom keeps the look; a hand picked shows its controls
@@ -223,17 +223,17 @@ def main():
         lay.get_by_role('button', name='Send back – Fill').click(); time.sleep(.2)
         lay.get_by_role('switch', name='Show – Marks').click(); time.sleep(.2)
         rows = lay.locator('.layer-name').all_inner_texts()
-        pg.get_by_role('group', name='Marks', exact=True).get_by_role('button', name='Custom').click(); time.sleep(.2)
+        choose(pg, 'Marks', 'Custom', exact_group=True); time.sleep(.2)
         hc = pg.locator('section.card[data-id=ss-dhands]')
         if 'collapsed' in (hc.get_attribute('class') or ''): hc.locator('.card-toggle').click(); time.sleep(.2)
-        hc.get_by_role('group', name='Hand', exact=True).get_by_role('button', name='Second').click(); time.sleep(.2)
+        choose(hc, 'Hand', 'Second', exact_group=True); time.sleep(.2)
         sec_ctl = pg.get_by_role('switch', name='Show the second hand').is_visible() and not pg.get_by_role('switch', name='Show the hour hand').is_visible()
         (fn, html), = download(lambda: (sheet(pg, 'export'), btn(pg, 'Download HTML file').click()))
         lcfg = json.loads(html.decode().split('window.__TEMPO__=')[1].split(';</script>')[0])['dial']
         check('Layers: the fill sent back one, the marks switched off, Custom keeps the marks it had, and a hand picked shows only its own controls',
               rows[1] == 'Fill' and (lcfg['order'] or [''])[-2] == 'fill' and lcfg['marksOn'] is False and lcfg['face'] == 'custom' and lcfg['marks']['h']['to'] < 1 and sec_ctl, json.dumps([rows, lcfg['order'], lcfg['marksOn']]))
         lay.get_by_role('switch', name='Show – Marks').click(); lay.get_by_role('button', name='Reset the order').click()
-        pg.get_by_role('group', name='Marks', exact=True).get_by_role('button', name='Rays').click(); time.sleep(.2)
+        choose(pg, 'Marks', 'Rays', exact_group=True); time.sleep(.2)
         (fn, html), = download(lambda: (sheet(pg, 'export'), btn(pg, 'Download HTML file').click()))
         dcfg = json.loads(html.decode().split('window.__TEMPO__=')[1].split(';</script>')[0])
         DRAW = """([C,ms])=>{const R=Date;class D extends R{constructor(...a){if(!a.length)super(ms);else super(...a);}static now(){return ms;}}window.Date=D;
@@ -248,7 +248,7 @@ def main():
         check('The dial export carries the new settings', all(k in dcfg['dial'] for k in ['fill', 'fillStyle', 'fillLayer', 'fillTurn', 'fillR', 'fillA', 'fillBlend', 'cap', 'hw', 'tip', 'tipOn', 'weight', 'handA', 'blend']) and 'fill' in dcfg['dial']['colours'])
 
         # 7. Download everything: one zip, named as the screen saver
-        pg.get_by_role('group', name='Show').get_by_role('button', name='The time').click(); time.sleep(.3)
+        choose(pg, 'Show', 'The time'); time.sleep(.3)
         sheet(pg, 'export'); pg.locator('#c_ssName').fill('Night Shift'); time.sleep(.2)
         (fn, data), = download(lambda: btn(pg, 'Download everything').click())
         z = zipfile.ZipFile(io.BytesIO(data)); names = z.namelist(); readme = z.read('Night Shift/Read me.txt').decode()
