@@ -72,11 +72,9 @@ def main():
         def config(html):
             return json.loads(html.decode().split('window.__TEMPO__=')[1].split(';</script>')[0].replace('\\u003c', '<'))
         expand = "document.querySelectorAll('section.card.collapsed .card-toggle').forEach(b=>b.click())"
-        def btn(page, name, exact=False):
-            # a button in a sheet (Export in the island, Presets in its capsule): open that sheet first
-            page.evaluate("""([n,ex])=>{n=n.toLowerCase();const m=[...document.querySelectorAll('.sheet button')].find(b=>{const t=(b.getAttribute('aria-label')||b.textContent||'').trim().toLowerCase();return ex?t===n:t.includes(n);});if(m&&window.ensembleUI)ensembleUI.reveal(m);}""", [name, exact])
-            time.sleep(0.05)
-            return page.get_by_role('button', name=name, exact=exact)
+        # the shared one: it opens the sheet a button is in, and picks from the menu
+        # where a row of choices has become one (house: three rungs, no two-row grid)
+        from ui_helpers import btn
         def mix():
             # Mixing is a fold in Fonts, shut to start
             pg.evaluate("document.querySelectorAll('.fold-head[aria-expanded=false]').forEach(b=>{if(/Mixing/.test(b.textContent))b.click()})"); wait(100)
