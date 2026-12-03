@@ -396,6 +396,12 @@ function scene(S,items,ctx,fonts,W,H,t){
     const seg=P.segs.find(g=>(g.k==='move'&&mod(g.to,P.stops)===mod(i,P.stops))||(g.k==='in'&&mod(i,P.stops)===0));
     const lead=seg?(seg.t1-seg.t0)*(seg.k==='in'?.7:.45):0;return clamp((d-lead)/Math.max(.05,+S.capRevealDur||.8),0,1);};
   const push=(i,rect,o)=>ops.push(Object.assign({i,item:list[i],rect,alpha:1,scale:1,rev:reveal(i),capAlpha:1,time:vt(i),since:since(i)},o||{}));
+  /* 1.6 – Over the last (Steve, 3 Dec: make a slide smaller than the canvas "and then what is below is shown underneath
+     it. if its a film, it continues playing whilst the new ones are on screen" – until now, a layer on the slide above,
+     duplicated, with the copy's layer deleted). A slide set Over the last lands on the slide before, which stays beneath
+     it as it was – and the one beneath that, if it sat over one too – until a slide that isn't over the last comes in. */
+  const U=S.layout==='one'&&real&&!P.pile&&P.kind==='step'&&N>1&&list.some((it,i)=>i>0&&it.join==='over')?underKit(S,P,cam,list,N):null;
+  const pushU=U?(i,rect,o)=>{U.chain(i,rect,o,push);push(i,rect,U.top(i,o));}:push;
   if(stripsOf(S))columnsScene(S,P,cam,list,ctx,fonts,W,H,push);
   else if(S.layout==='frames')framesScene(S,P,cam,list,ctx,fonts,W,H,push);
   else if(S.layout==='float')floatScene(S,P,cam,list,W,H,push,ops);
@@ -403,8 +409,9 @@ function scene(S,items,ctx,fonts,W,H,t){
   else if(S.layout==='one'&&P.pile)pileScene(S,G,P,cam,N,push);
   else if(cam.z>0&&P.kind==='step'&&S.layout!=='grid')pullScene(S,G,P,cam,N,push);
   else if(S.layout==='grid')gridScene(S,G,P,cam,N,push);
-  else if(S.layout==='one'&&cam.seg&&cam.seg.k==='move'&&cam.how!=='slide')oneMove(S,G,cam,N,push);
-  else trackScene(S,G,P,cam,N,push);
+  else if(U&&cam.seg&&cam.seg.k==='move'&&U.over(mod(cam.seg.to,N)))overArrive(S,G,cam,N,push,U);
+  else if(S.layout==='one'&&cam.seg&&cam.seg.k==='move'&&cam.how!=='slide')oneMove(S,G,cam,N,pushU);
+  else trackScene(S,G,P,cam,N,pushU);
   if(S.ratio==='media'&&OWNSLOT.has(S.layout)&&real)ownShapes(S,ops);
   if(S.layout==='one'){oneFinish(S,G,P,cam,ops);if(layers){const lo=layerOps(S,G,ops,layers);ops.length=0;ops.push(...lo);}}
   else innerMove(S,ops,cam.tt!=null?cam.tt:t,P.L);
@@ -446,6 +453,47 @@ function gridScene(S,G,P,cam,N,push){
   const vis=Math.ceil((G.H/2+G.slotH/2)/G.pitch),lg=lagger(S,P,cam,vis,vis+1);
   for(let r=Math.floor(p)-span;r<=Math.ceil(p)+span;r++){const pr=lg?lg.at(r):p,cy=G.cy+(r-pr)*G.pitch*G.sgn;
     for(let c=0;c<C;c++){const cx=G.cx+(c-(C-1)/2)*(G.slotW+G.gap);push(mod(r*C+c,N),shapeIn(G,S,cx,cy,1),{key:'g'+r+'.'+c});}}}
+/* 1.6 – Over the last. What's beneath a slide is the slide before it, and so on down while each sits over the last; they
+   lie in the same frame as the one on top and go with it when it goes. Beneath, they stay as they were when the next
+   one landed – their movement finished, no caption – except a clip, which (by its own Beneath) plays on from where it
+   was, past Out to the end of the file and round from In; or loops In to Out as it did; or holds the frame it was on.
+   The slide on top isn't filled with the shapes' colour, so where its picture doesn't reach, what's beneath shows. */
+function underKit(S,P,cam,list,N){
+  const over=i=>i>0&&i<N&&!!list[i]&&list[i].join==='over',L=P.L,arr=j=>P.arrive[mod(j,P.stops)];
+  const chainOf=i=>{const c=[];let j=mod(i,N);while(over(j)&&c.length<N-1){j--;c.push(j);}return c;};
+  const sinceU=j=>mod(cam.tt-arr(j),L);
+  /* a clip's own time d seconds after it began to arrive (as the scene's own: In to Out round, or fitted) */
+  const slot=j=>{if(!P.gone)return L;const s=mod(j,P.stops);return mod(P.gone[s]-P.arrive[s],L)||L;};
+  const own=(it,j,d)=>{if(it.timeBy==='fit'){const st=+it.start||0;return st+clamp(d/slot(j),0,.9999)*clipLen(it);}return clipTime(it,d);};
+  const timeU=(j,up)=>{const it=list[j];if(!it||it.kind!=='video')return null;const d=sinceU(j),dh=mod(arr(up)-arr(j),L),m=it.under||'on';
+    const e=Math.min(1e-3,dh/2);if(m==='hold'||d<dh)return own(it,j,Math.min(d,dh-e));   /* the frame it was on as it was covered */
+    if(m==='loop'){if(it.timeBy==='fit'){const st=+it.start||0;return st+mod(d/slot(j),1)*clipLen(it);}return clipTime(it,d);}
+    /* plays on: on from where it was when the next began to land, at the speed it was playing */
+    /* (from just before it was covered: a clip whose In to Out fills its time is at Out then, not back at In) */
+    const st=+it.start||0,rate=it.timeBy==='fit'?clipLen(it)/slot(j):1,x=own(it,j,dh-e)+(d-dh+e)*rate,end=+it.dur||0;
+    return end>st+.05&&x>=end-.02?st+mod(x-st,Math.max(.05,end-.02-st)):x;};
+  return{over,
+    /* the ones beneath slide i, the deepest first, in i's frame with i's move */
+    chain(i,rect,o,push){o=o||{};const c=chainOf(i),k0=o.k!=null?o.k:i;
+      for(let d=c.length;d>=1;d--){const j=c[d-1],up=d>=2?c[d-2]:mod(i,N);push(j,rect,Object.assign({},o,{k:k0-d,under:true,capAlpha:0,time:timeU(j,up),since:sinceU(j),key:null}));}},
+    top(i,o){return over(mod(i,N))?Object.assign({},o,{noFill:true}):o;},
+    timeU,sinceU};}
+/* a slide landing over the last: what's there stays put, and only the new one moves – by its own transition, as a slide
+   in Pile up arrives */
+function overArrive(S,G,cam,N,push,U){
+  const kb=cam.seg.to,ka=kb-1,a=mod(ka,N),b=mod(kb,N),e=cam.e==null?cam.k:cam.e,how=cam.how,at=(sc,dx,dy)=>shapeIn(G,S,G.cx+(dx||0),G.cy+(dy||0),sc);
+  U.chain(a,at(1),{k:ka},push);push(a,at(1),U.top(a,{k:ka,capAlpha:1-e,time:U.timeU(a,b),since:U.sinceU(a)}));
+  if(how==='cut'&&e<1)return;
+  let x=0,y=0,scl=1,al=1;const o={k:kb,noFill:true};
+  if(how==='slide'||how==='stack'){const off=(1-e)*G.pitch*G.sgn;if(G.hz)x=off;else y=off;}
+  else if(how==='fade'||how==='dip')al=e;
+  else if(how==='focus'){al=e;o.blur=.05*Math.min(G.W,G.H)*(1-e);}
+  else if(how==='zoom'){scl=.9+.1*e;al=smooth(e*1.15);}
+  else if(how==='through')scl=Math.pow(.12,1-e);
+  else if(how==='wipe'){const W=G.W,H=G.H,d=G.dir,cx=d==='left'?W*(1-e):W*e,cy=d==='up'?H*(1-e):H*e;
+    o.clip=d==='left'?{x:cx,y:0,w:W-cx,h:H}:d==='right'?{x:0,y:0,w:cx,h:H}:d==='up'?{x:0,y:cy,w:W,h:H-cy}:{x:0,y:0,w:W,h:cy};}
+  else if(how==='open'){const w=G.W*e,h=G.H*e;o.clip={x:(G.W-w)/2,y:(G.H-h)/2,w,h};}
+  o.alpha=al;o.scale=scl;push(b,at(scl,x,y),o);}
 /* One: the moves that aren't a slide */
 function oneMove(S,G,cam,N,push){
   const ka=cam.seg.s,kb=cam.seg.to,a=mod(ka,N),b=mod(kb,N),e=cam.e,how=cam.how,at=(sc,dx,dy)=>shapeIn(G,S,G.cx+(dx||0),G.cy+(dy||0),sc);
@@ -530,7 +578,7 @@ function uOf(P,cam,k){
   return clamp((cam.tt-A)/Math.max(1e-6,P.gone[s]-P.arrive[s]),0,1);}
 function oneFinish(S,G,P,cam,ops){
   const own=S.oneFit==='own',amt0=clamp((+S.kbAmt||0)/100,0,.5),where=capWhereOf(S),d=G.dir,hz=horiz(d),sg=sgnOf(d)*-1;
-  for(const o of ops){if(o.k==null||!o.item)continue;let r=o.rect;o.key='s'+o.k;o.space=r;
+  for(const o of ops){if(o.k==null||!o.item)continue;let r=o.rect;o.key='s'+o.k+(o.under?'u':'');o.space=r;
     /* its own shape: As it is – and, from 1.0, In a shape with Each media's own; Align says where in its space it sits */
     if((own||(S.oneFit==='shape'&&S.ratio==='media'))&&o.item.w&&o.item.h){const q=o.item.w/o.item.h,f=own&&G.rel?G.rel(o.item):1;let w=r.w,h=r.h;if(w/h>q)w=h*q;else h=w/q;w*=f;h*=f;
       const av=S.ownV||'mid',ah=S.ownH||'mid';

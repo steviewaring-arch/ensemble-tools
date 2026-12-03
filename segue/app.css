@@ -7,6 +7,10 @@
   .media-list .slot.dragging{opacity:.35}
   .media-list .slot.over,.media-list .slot.open.over{box-shadow:none}
   .media-list .slot.over::after{content:'';position:absolute;left:2px;right:2px;top:-4px;height:2px;border-radius:1px;background:var(--focus);pointer-events:none}
+  /* 1.6 – the row the line hangs on is drawn whole (skipping rows off screen clips what's outside them), and the line
+     can sit below it too */
+  .media-list .slot.over{content-visibility:visible}
+  .media-list .slot.over.below::after{top:auto;bottom:-4px}
   .media-list .slot .grip{width:22px;height:32px;margin:0 -4px 0 -4px}
   /* 1.0 – the page never scrolls on a desktop: the window is the workspace */
   @media (min-width:861px){html,body{height:100%;overflow:hidden}}

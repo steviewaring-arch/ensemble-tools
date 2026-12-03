@@ -1,5 +1,18 @@
 # Changelog
 
+## 3 December 2026 – Segue 1.6: Over the last, smaller than the frame, the drop line
+
+- **Over the last** – a switch on a slide in Media: it lands on the slide before, which stays beneath it (and whatever
+  that one sat over) until a slide that's off comes in. Only the new slide moves as it arrives; a normal slide takes
+  the stack off together. Replaces the layer-duplicate-delete workaround.
+- **Smaller than the frame** – a cropped picture now goes down to 20% (it stopped at 100%, which looked like snapping
+  back). Below its frame both ways, the handles are on the picture, it sizes and turns about its own middle, and a
+  click beside it picks what's beneath. In Slides, going under 100% turns Over the last on, with a note and one Undo.
+- **A clip beneath** plays on past Out (or loops, or holds – its row's Beneath), in the preview and the MP4.
+- **The drop line** in Media shows again (1.4's row skipping clipped it), above or below the row, and the row lands
+  where it says. A drag whose release is missed now ends.
+- Tests: `tests/segue_over_check.py` (28 Chromium, 26 WebKit).
+
 ## 3 December 2026 – House: a choice too long for a row becomes a menu
 
 The house rule has always said a row of choices has three rungs: beside its label while every option fits

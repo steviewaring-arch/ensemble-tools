@@ -68,13 +68,14 @@ Three kinds, sorted 2 Dec 2026 by reading what each rule actually sets:
 | `.tblock-head` | placing only – where it sits in this tool's layout |
 | `.to` | sets a look (background, border) – not yet looked at |
 
-## Segue (89: 65 set a look, 24 placing)
+## Segue (90: 65 set a look, 25 placing)
 
 | component | what it is |
 |---|---|
 | `.arrow` | sets a look (background, color, opacity) – not yet looked at |
 | `.bars` | sets a look (opacity) – not yet looked at |
 | `.beat-fit` | placing only – where it sits in this tool's layout |
+| `.below` | placing only – the house's drop line (`.slot.over::after`) moved under the row instead of over it, when a row will land after the one it's dropped on (Segue 1.6). Only Segue's Media list is dragged to reorder; if another tool's list gets that, it belongs beside the house rule |
 | `.beats` | sets a look (color) – not yet looked at |
 | `.chip-lab` | sets a look (color, font-size) – not yet looked at |
 | `.det-arrows` | placing only – where it sits in this tool's layout |

@@ -968,7 +968,9 @@ with sync_playwright() as p:
     pg.mouse.click(cvb['x'] + cvb['width'] / 2, cvb['y'] + cvb['height'] / 2); time.sleep(.3)
     pg.mouse.move(cvb['x'] + cvb['width'] - 2, cvb['y'] + cvb['height'] - 2); pg.mouse.down(); pg.mouse.move(cvb['x'] + cvb['width'] - 40, cvb['y'] + cvb['height'] - 30, steps=6); pg.mouse.up(); time.sleep(.3)
     hd = pg.evaluate("()=>({zm:segue.items[0].zm,sel:segue.sel===segue.items[0].id,pos:!segue.ui.controls.find(c=>c.d&&c.d.k==='nudgeX').w.closest('.fold').hidden})")
-    check('A full-bleed slide has no corner handles to scale it (it fills its frame – crop zoom does that), and no Position section', hd['zm'] == 100 and hd['sel'] and not hd['pos'], str(hd))
+    # 1.6: its corners zoom the picture (1.5.1), and a corner dragged in now takes it under 100% – smaller than its frame
+    # (Steve, 3 Dec: "make it smaller than the canvas"). This used to assert it stayed at 100%. Still no Position section.
+    check('A full-bleed slide\'s corner sizes the picture inside its frame, down below filling it – and no Position section', hd['zm'] < 100 and hd['sel'] and not hd['pos'], str(hd))
     pj = pg.evaluate("""()=>{const r=e=>document.querySelector(e).getBoundingClientRect();const p=r('#projBox'),v=r('#view'),i=r('#island'),pc=r('#pcap'),h=r('#selHint');
       return {left:Math.round(i.left-v.left),bottom:Math.round(p.bottom-i.bottom),inPanel:!!document.querySelector('#panelBox #projBox'),clearIsl:Math.round(p.left-i.right),clearPc:Math.round(pc.left-p.right),right:Math.round(v.right-pc.right),
         hi:Math.round(h.left-v.left),hTop:Math.round(h.top-r('.topbar').top),same:Math.round(p.height-i.height)};}""")

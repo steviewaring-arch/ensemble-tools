@@ -54,9 +54,9 @@ def run(p, name):
     check(tag + '…then a drag moves it', it('px') > 0 and it('py') > 0, f"{it('px')}, {it('py')}")
     z = it('zm'); drag(L + W - 1, T + H / 2, L + W + 40, T + H / 2)
     check(tag + 'A side zooms too', it('zm') > z, f"{z} → {it('zm')}")
-    pg.evaluate("segue.items[0].zm=150;segue.refresh()"); time.sleep(.3); pg.mouse.click(L + W / 2, T + H / 2); time.sleep(.3)
+    pg.evaluate("segue.items[0].zm=200;segue.refresh()"); time.sleep(.3); pg.mouse.click(L + W / 2, T + H / 2); time.sleep(.3)
     drag(L + W + 6, T + H / 2, L + W - 120, T + H / 2)
-    check(tag + 'A handle pressed just off the canvas (on the pasteboard) still works – zooming out', it('zm') < 150, str(it('zm')))
+    check(tag + 'A handle pressed just off the canvas (on the pasteboard) still works – zooming out', 100 < it('zm') < 200, str(it('zm')))
     drag(L + W / 2, T + 24, L + W / 2 + 120, T + 70)
     check(tag + 'The round handle turns the picture', abs(it('prot')) > 5, str(it('prot')))
     # cropping (double-click): the picture's corners are under the panel – the frame's corners and the handle still work
