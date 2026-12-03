@@ -3,7 +3,7 @@
 
 Two ways a tool rots, both of which have bitten us:
 
-  - a rule whose markup went away. Nine of these had built up: a swatch set, a
+  - a rule whose markup went away, in a tool or in the house itself. Nine of these had built up: a swatch set, a
     GIF panel, a card subtitle, three parts of an illustration, and two rules left
     behind when the colour pickers were merged.
   - a specimen in the kit that the house does not style. The States card kept
@@ -70,6 +70,19 @@ def main():
     kit_body = open(os.path.join(ROOT, 'ui', 'kit', 'body.html'), encoding='utf-8').read()
 
     bad = []
+
+    # The house file itself, which this check could not see until 3 Dec - it only
+    # ever read the tools' own CSS, and the house is the file that matters most.
+    # `.tip-free` had a rule and no markup anywhere.
+    everything = shared + kit_body
+    for t in sorted(make.TOOLS):
+        everything += source_of(t.lower())
+    for c in sorted(house):
+        if c in KEEP:
+            continue
+        if not mentioned(c, everything):
+            bad.append(f'the house: .{c} is styled in shared/house.css and named nowhere else')
+
     for tool, cssp in sorted(make.TOOLS.items()):
         own = make.classes_in(cssp) - house
         src = source_of(tool.lower())

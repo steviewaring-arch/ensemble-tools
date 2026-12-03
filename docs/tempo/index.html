@@ -46,8 +46,6 @@
    split said nothing useful and the load order differed between tools.
    ========================================================================== */
 
-
-
 /* ==========================================================================
    1. THE VALUES
    The named numbers. Nothing here draws anything.
@@ -72,7 +70,7 @@
     --gap:12px;
     box-sizing:border-box; color-scheme:light;
   }
-  body[data-theme="dark"]{
+  body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F;
     --app:#1c1c1e; --card:#252529;
     --btn:#36363c; --btn-hover:#404047; --seg:#303036;
     --ink:#f2f1ee; --ink-strong:#ffffff; --muted:#a3a1a8;
@@ -81,7 +79,6 @@
     --track:rgba(255,255,255,.15); --well:rgba(255,255,255,.04);
     color-scheme:dark;
   }
-
 
 /* ==========================================================================
    2. THE PARTS
@@ -102,7 +99,7 @@
   /* one weight of Aktiv Grotesk throughout: emphasis is colour, never bold */
   b,strong,h1,h2,h3,h4,th{font-weight:inherit}
   .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .glass,.panel,.island,.pcap,.tools,.stage-foot span,.tip-free{background:color-mix(in srgb,var(--app) 92%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+  .glass,.panel,.island,.pcap,.tools,.stage-foot span{background:color-mix(in srgb,var(--app) 92%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
 
   /* ---------------- frame ---------------- */
   .app{position:relative;width:100%;height:100%;overflow:hidden;background:var(--app);transition:background .2s}
@@ -143,7 +140,6 @@
   .brand .bline{font-size:var(--fs-mark);letter-spacing:-0.045em;line-height:1.05;color:var(--ink-strong);display:flex;align-items:baseline;gap:7px}
   .brand .ver{font-size:var(--fs-mark);color:var(--muted);letter-spacing:-0.035em}
   .brand .bline.caps{font-size:var(--fs-by);color:var(--muted);letter-spacing:-0.045em}
-  .tabs-host{flex:none;padding:0 8px 8px}
   .scroll{flex:1;overflow-y:auto;min-height:0;padding:0 8px 8px;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;
     -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%)}
   /* the panel's edge drags to widen it. No mark (it sat over the scrollbar and looked clunky – Steve, Segue 0.15): the pointer
@@ -299,7 +295,6 @@
   .slot.drag{outline:2px dashed var(--fill-ink);outline-offset:4px;border-radius:8px}
   .slot-top{display:flex;align-items:center;gap:6px}
   .slot-main{flex:1;min-width:0}
-  .slot-label{color:var(--muted);font-size:12px;margin-bottom:4px}
   .slot-name{font-size:var(--fs-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .slot-meta{color:var(--muted);font-size:12px;margin-top:3px}
   .slot .toggle-row{margin:10px 0 0}
@@ -375,7 +370,6 @@
   .ebtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .ebtn.icon{width:var(--h-isl);padding:0;justify-content:center;margin-left:-2px}
   .ebtn.icon[aria-expanded="true"]{background:var(--fill-ink);color:var(--on-ink);box-shadow:none}
-  .ep-title{font-size:var(--fs-title);letter-spacing:-0.03em;color:var(--ink-strong);padding:0 4px 0 2px}
   .ep-div{width:1px;height:20px;background:var(--keyline);margin:0 4px;flex:none}
   .act-main{font-size:var(--fs-small);color:var(--muted);letter-spacing:-0.005em;font-variant-numeric:tabular-nums;min-width:78px;text-align:right;padding-right:4px}
   #scrub{width:140px;height:var(--h-isl);background:transparent;box-shadow:none;margin:0 4px}
@@ -387,8 +381,6 @@
   .status{display:none;align-items:center;gap:8px;padding:0 10px 0 12px;font-size:var(--fs-body);color:var(--ink);max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:islIn .3s ease}
   .status.on{display:block;line-height:var(--h-isl)}
   @keyframes islIn{from{opacity:0}to{opacity:1}}
-  .saver-only{display:none!important}
-  body.saver .saver-only{display:flex!important}
   body.saver .studio-only{display:none!important}
 
   /* Presets – bottom right, the island's height */
@@ -458,7 +450,6 @@
   }
   @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
-
 /* ==========================================================================
    3. THE KIT
    What UI round 4 settled, refining the parts above.
@@ -487,6 +478,12 @@
        nine names for these five values - 12px was both --r-frame and --r-surface,
        6px was --r-chip, --r-in and --r-inner, and --r-card held 8px, which is the
        control's corner, while the card's own 10px hid under --r-cardk. */
+    /* The two colours a drawing is made of. UI.md has called these the house's
+       since November - "two colours and no black, the same two everywhere" - but
+       they only ever existed in Segue, so any other tool drawing something had
+       nothing to reach for and drew it black. Same values, moved up. */
+    --ill-1:#8E8D92;   /* the piece in question */
+    --ill-2:#D2D1D5;   /* everything else in the drawing */
     --r-panel:12px;    /* the panel and anything that floats over it */
     --r-card:10px;     /* a section */
     --r-ctl:8px;       /* a control: slider, menu, field, button, segmented */
@@ -835,7 +832,9 @@
   .card-toggle .num{display:none}
   .card-toggle{padding:0 16px;min-height:48px}
   .card-body{padding:2px calc(16px + var(--gutter)) 16px 16px}
-  .scroll{gap:10px;padding:0 10px 10px}
+  /* Room above the first card so it does not sit on the header's keyline (Steve,
+     3 Dec): twice what the sides have, and 20 is on the spacing ladder. */
+  .scroll{gap:10px;padding:20px 10px 10px}
   /* the change dot: blue, with room either side – it sits in the middle of the gutter */
   .cx{right:calc(-1 * var(--gutter))}
   .ctl,.toggle-row,.colour-row{margin:0 0 10px}

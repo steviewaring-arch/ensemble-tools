@@ -129,6 +129,15 @@ READ = r"""([CONTROL, DATA]) => {
       fg: (translucent(fgRaw) || e.style.color) ? null : key(fgRaw),
       fgTok: byColour[key(fgRaw)] || null,
       data: isData,
+      /* A radius of 999px on a 4px-tall bar computes to 2px, because a browser
+         clamps it to half the smaller side. That is a round end, not a corner off
+         the ladder - and nothing had caught it because .progress only shows while
+         a long job runs, where this check never looked. */
+      pill: (() => {
+        const r = parseFloat(cs.borderTopLeftRadius) || 0;
+        const half = Math.min(b.width, b.height) / 2;
+        return half > 0 && r >= half - 0.6;
+      })(),
       /* where it sits, so reading a page twice counts each element once - two
          identical pills are two elements, and the count stays a coverage figure */
       at: (() => {const p=[];let n=e;
@@ -242,6 +251,8 @@ def main():
                 at = f"{app}: {x['el']}" + (' (behind a click)' if x['ov'] else '')
                 if x['inArt']:
                     continue          # a shape inside a drawing, not a house box
+                if x['pill']:
+                    continue          # a round end, clamped to half its own height
                 if x['r'] and x['r'] < ROUND and x['r'] not in LADDER:
                     found['corner'].append(f"{at} has a {x['r']}px corner – off the ladder")
                 if x['r'] and x['pr'] and x['inset'] is not None and 0 <= x['inset'] <= 4 \

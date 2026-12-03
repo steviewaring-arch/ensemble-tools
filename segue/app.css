@@ -280,8 +280,6 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 /* 1.1 – they don't move (Steve, 12 Nov: "remove animations to the little illustrations in presets and layout"), and
    they're drawn in two colours and no black, the same two everywhere: --ill-1 for the piece in question, --ill-2
    for the rest. Flat fills – no part-see-through tones in between. */
-:root{--ill-1:#8E8D92;--ill-2:#D2D1D5}
-body[data-theme="dark"]{--ill-1:#A5A4AA;--ill-2:#5A595F}
 
 /* 0.18 – stepping either side of Play: the same chip as the other round controls, just narrower */
 .island .ebtn.icon{padding:0 8px;min-width:0}
