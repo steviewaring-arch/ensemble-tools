@@ -62,11 +62,30 @@ def sheet(page, name):
 def choose(scope, group, option, exact_group=False, exact=False):
     """Choose an option from a row of choices, at whatever rung the row is on: the button
     while the row is showing, the menu once the row has become one. Which rung a row is on
-    depends on the width it is given, so a test says what it wants chosen and not how."""
-    g = scope.get_by_role('group', name=group, exact=exact_group)
-    menu = g.locator('xpath=ancestor::*[contains(concat(" ",@class," ")," ctl ")][1]').locator('select.seg-menu')
-    if menu.count() and menu.first.is_visible():
-        menu.first.select_option(label=option)
-        time.sleep(0.12)
+    follows from the width it is given, so a test says what it wants chosen and not how.
+
+    The row carries role="group" and the menu role="combobox", both under the same name.
+    A row that has become a menu is display:none, so it leaves the tree the roles are read
+    from - which is exactly how we tell which rung we are on."""
+    row = scope.get_by_role('group', name=group, exact=exact_group)
+    if row.count():
+        row.get_by_role('button', name=option, exact=exact).click()
         return
-    g.get_by_role('button', name=option, exact=exact).click()
+    menu = scope.get_by_role('combobox', name=group, exact=exact_group)
+    if not menu.count():
+        raise AssertionError(f'{group!r}: neither a row of choices nor a menu is showing')
+    menu.first.select_option(label=option)
+    time.sleep(0.12)
+
+
+def chosen(scope, group, exact_group=False):
+    """What is chosen in a row of choices, at whatever rung the row is on - a list, as
+    reading the pressed buttons gave. A row that has become a menu is display:none, so its
+    buttons have no innerText to read and its state has to come off the menu instead."""
+    row = scope.get_by_role('group', name=group, exact=exact_group)
+    if row.count():
+        return row.locator('button[aria-pressed=true]').all_inner_texts()
+    menu = scope.get_by_role('combobox', name=group, exact=exact_group)
+    if not menu.count():
+        return []
+    return menu.first.evaluate('m=>{const o=m.options[m.selectedIndex];return o?[o.text.trim()]:[];}')

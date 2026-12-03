@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from serve import start
 from parity import POP, OPENTYPE, FONTS
-from ui_helpers import btn, choose, sheet
+from ui_helpers import btn, choose, chosen, sheet
 
 results = []
 def check(name, ok, detail=''):
@@ -206,7 +206,7 @@ def main():
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'legacy-hours.html'); os.makedirs(os.path.dirname(path), exist_ok=True)
         open(path, 'w').write(LEGACY % json.dumps(legacy))
         pg.set_input_files('#presetfile', path); time.sleep(1.2)
-        t = tiles(); hourly = colour().get_by_role('group', name='Colours').locator('button[aria-pressed=true]').inner_text()
+        t = tiles(); hourly = (chosen(colour(), 'Colours') or [''])[0]
         ticks = colour().locator('.tt-tick.on').evaluate_all('ts=>ts.map(t=>t.getAttribute("aria-label").replace("Every hour – ",""))')
         check('An old download that changes colour every hour opens with its themes (one renamed, as Paper is taken), every hour, in order',
               hourly == 'Every hour' and 'Theme 1' in [x.rstrip('*') for x in t] and 'Paper 2' in [x.rstrip('*') for x in t] and ticks == ['Theme 1', 'Theme 2', 'Paper 2'], json.dumps([hourly, ticks]))

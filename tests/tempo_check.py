@@ -74,7 +74,7 @@ def main():
         expand = "document.querySelectorAll('section.card.collapsed .card-toggle').forEach(b=>b.click())"
         # the shared one: it opens the sheet a button is in, and picks from the menu
         # where a row of choices has become one (house: three rungs, no two-row grid)
-        from ui_helpers import btn, choose
+        from ui_helpers import btn, choose, chosen
         def mix():
             # Mixing is a fold in Fonts, shut to start
             pg.evaluate("document.querySelectorAll('.fold-head[aria-expanded=false]').forEach(b=>{if(/Mixing/.test(b.textContent))b.click()})"); wait(100)
@@ -382,7 +382,7 @@ def main():
         # 7. Settings saved by Tempo 0.2 carry over
         def reopen(settings):
             pg.evaluate("s=>{localStorage.setItem('tempo:settings',JSON.stringify(s))}", settings); pg.reload(); wait(1500); pg.evaluate(expand); wait(200)
-            pressed = pg.get_by_role('group', name='Show').locator('button[aria-pressed=true]').all_inner_texts()
+            pressed = chosen(pg, 'Show')
             return pressed, json.loads(pg.evaluate("localStorage.getItem('tempo:settings')") or '{}')
         wait(400)
         pressed, st = reopen({'ssShow': 'mixed', 'ssMBase': bold, 'ssMTime': 'shuffle', 'ssMMode': 'parts', 'ssWHi': 'time'})
@@ -397,7 +397,7 @@ def main():
         pressed, _ = reopen({'ssShow': 'looks', 'ssLine2': 'text', 'baseSlot': reg})
         check('0.2 Saved looks opens on The time; a Rubato-text second line becomes none', pressed == ['The time'] and pg.get_by_role('group', name='Second line').locator('button[aria-pressed=true]').all_inner_texts() == ['None'])
         pressed, _ = reopen({'ssVer': 3, 'ssShow': 'words', 'ssWNum': 'figures', 'baseSlot': reg})
-        check('0.3 numbers in figures carry over to every part', [pg.get_by_role('group', name=g).locator('button[aria-pressed=true]').all_inner_texts() for g in ['Time', 'Date', 'Year']] == [['Figures']] * 3)
+        check('0.3 numbers in figures carry over to every part', [chosen(pg, g) for g in ['Time', 'Date', 'Year']] == [['Figures']] * 3)
 
         # 8. Tempo 0.4: the font library – packs, duplicates, on and off, built-in fonts
         import tempfile
@@ -570,10 +570,10 @@ def main():
         mac, mname = download(lambda: btn(pg, 'Download for Mac').click())
         check('Mac dial export builds', mname == 'Tempo Dial screen saver for Mac.zip' and any(n.startswith('Tempo Dial.saver/') for n in zipfile.ZipFile(io.BytesIO(mac)).namelist()), mname)
         pg.reload(); wait(1500); pg.evaluate(expand); wait(200)
-        check('The dial, its face and its colours are remembered', pg.get_by_role('group', name='Show').locator('button[aria-pressed=true]').all_inner_texts() == ['As a dial']
-              and pg.get_by_role('group', name='Marks', exact=True).locator('button[aria-pressed=true]').all_inner_texts() == ['Ticks']
+        check('The dial, its face and its colours are remembered', chosen(pg, 'Show') == ['As a dial']
+              and chosen(pg, 'Marks', exact_group=True) == ['Ticks']
               and pg.locator('section.card:visible', has=pg.locator('h2', has_text='Colour')).get_by_role('button', name='Signal', exact=True).get_attribute('aria-pressed') == 'true',
-              json.dumps([pg.get_by_role('group', name='Show').locator('button[aria-pressed=true]').all_inner_texts(), pg.get_by_role('group', name='Marks', exact=True).locator('button[aria-pressed=true]').all_inner_texts()]))
+              json.dumps([chosen(pg, 'Show'), chosen(pg, 'Marks', exact_group=True)]))
         own = json.loads(pg.evaluate("localStorage.getItem('tempo:settings')") or '{}')
         check("Dial settings live in Tempo's own storage", own.get('ssShow') == 'dial' and own.get('ssDialFace') == 'ticks' and not any(k.startswith('ssDial') for k in json.loads(pg.evaluate("localStorage.getItem('rubato:settings')") or '{}')), json.dumps({k: own.get(k) for k in ('ssShow', 'ssDialFace', 'ssDialBg')}))
         choose(pg, 'Show', 'The time'); wait(300); pg.evaluate(expand)
