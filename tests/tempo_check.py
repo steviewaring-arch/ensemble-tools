@@ -585,7 +585,7 @@ def main():
         def tiles(page=None): return (page or pg).evaluate("[...document.querySelectorAll('#pcapSheets .thumbs:not([hidden]) .thumb')].map(t=>t.innerText)")
         def pressed_tile(page=None): return (page or pg).evaluate("[...document.querySelectorAll('#pcapSheets .thumb[aria-pressed=true]')].map(t=>t.innerText)")
         status = lambda page=None: (page or pg).locator('.p-status').inner_text()
-        def show(n, page=None): (page or choose(pg), 'Show', n); wait(200)
+        def show(n, page=None): choose(page or pg, 'Show', n); wait(200)
         def save_new(n): reveal(pg.get_by_label('Preset name')).fill(n); btn(pg, 'Save as new').click(); wait(400)
         def export(page=None):
             h, fn = download(lambda: btn((page or pg), 'Download HTML file').click(), page); return h, fn, config(h)
