@@ -380,6 +380,8 @@ with sync_playwright() as p:
     pg.evaluate("segue.applyPreset('Straight cuts')"); time.sleep(.3); open_all(pg)
     pg.evaluate("document.querySelector('#panel section[data-id=media]').scrollIntoView()")
     pg.locator('.media-list .slot-main').first.click(); time.sleep(.3)
+    # 1.7: a row's groups start shut unless something in them is its own – open Timing, as you would
+    pg.evaluate("document.querySelectorAll('.media-list .slot.open .fold-head').forEach(h=>{if(h.textContent.startsWith('Timing')&&h.getAttribute('aria-expanded')==='false')h.click()})"); time.sleep(.3)
     op = pg.evaluate("(()=>{const r=document.querySelector('.media-list .slot.open'),c=document.querySelector('.media-list .slot:not(.open)'),k=r&&r.querySelector('.slot-det .rng-box');return r?[getComputedStyle(r).backgroundColor,c?getComputedStyle(c).backgroundColor:null,getComputedStyle(r).boxShadow,k?getComputedStyle(k).backgroundColor:null]:null})()")
     check('a row opens in the soft grey of a closed one, no keyline – its controls white inside it (0.10)', op and op[0] == op[1] and op[2] == 'none' and op[3] == 'rgb(255, 255, 255)', str(op))
     det = pg.locator('.media-list .slot.open .ctl', has=pg.locator('label', has_text='On screen')).first

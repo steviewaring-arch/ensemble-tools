@@ -127,4 +127,4 @@ function beatListInfo(){if(!beatOnNow()||!items.length)return null;const {b,at}=
   for(const h of B.held)note.set(at[h.i],` · holds ${fmtBeats(h.len)}`+(g?` at ${mm(st+h.at*g.sec)}`:''));
   return{head,hide,note};}
 /* ---- the play bar: bar lines, when the beat is on ---- */
-function beatTicks(P){if(!beatOnNow())return null;const bar=4*E.beatSec(S),at=[];for(let t=0;t<P.T-1e-6&&at.length<=80;t+=bar)at.push(t/P.T);return at.length>80?[]:at;}
+function beatTicks(P){if(!beatOnNow())return null;const bar=4*E.beatSec(S),at=[];for(let t=0;t<P.T-1e-6&&at.length<4000;t+=bar)at.push(t/P.T);return at;}   /* 1.7: every bar, however many */

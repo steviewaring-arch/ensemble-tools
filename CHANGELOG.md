@@ -1,5 +1,23 @@
 # Changelog
 
+## 4 December 2026 – Segue 1.7: the timeline, the picture's outline, simpler cards
+
+- **The timeline** – across the stage under the canvas: a line at every cut (it went blank past 80), the bars
+  beside the cuts with the beat on, clips as bands, the piece you've got outlined. Hover for the slide and its
+  thumbnail; double-click to pick it.
+- **The picture's outline past the canvas** – a cropped picture's whole extent drawn out on the pasteboard, with
+  its own corner and side handles, sizing it about its middle.
+- **Shows: After it / Over it / With it** – one choice in place of Layer on above and Over the last.
+- **Cards**: Timing, Movement, Place (one name for Crop and Position), Look – shut unless changed. The canvas does
+  the placing.
+- **Movement per piece** – pan left, right, up or down (or zoom), its own amount, and a feel: Steady, Glides
+  (inertia) or Smooth.
+- **Several at once** – ⌘ or Shift-click rows, set them together with one Undo; Copy settings and Paste.
+- **Finding a piece** – find by name, clips only, changed only; a dot on pieces with their own settings.
+- **The list no longer moves under you in Safari** (undrawn rows were guessed 17px too tall), and a section's name
+  stays at the top of the panel while you're in it.
+- Tests: `tests/segue_17_check.py` (28 Chromium, 28 WebKit).
+
 ## 3 December 2026 – Segue 1.6: Over the last, smaller than the frame, the drop line
 
 - **Over the last** – a switch on a slide in Media: it lands on the slide before, which stays beneath it (and whatever

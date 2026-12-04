@@ -74,13 +74,13 @@ const DB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=i
     all:st=>tx(st,'readonly',s=>s.getAll()),keys:st=>tx(st,'readonly',s=>s.getAllKeys())};})();
 /* ---------------- media ---------------- */
 let items=[];
-const META=['id','ref','name','kind','w','h','dur','start','end','title','line','tags','arrive','timeBy','levels','fixed','hold','moves','px','py','zm','fz','ox','oy','rot','prot','slot','join','place','lfit','blend','opa','lin','lafter','lover','beats','col','under'];
+const META=['id','ref','name','kind','w','h','dur','start','end','title','line','tags','arrive','timeBy','levels','fixed','hold','moves','px','py','zm','fz','ox','oy','rot','prot','slot','join','place','lfit','blend','opa','lin','lafter','lover','beats','col','under','mvAmt','mvFeel'];
 function saveItems(){LS.set('items',items.map(it=>Object.fromEntries(META.map(k=>[k,it[k]]))));itemSteps();if(typeof projTouch==='function')projTouch();}
 /* undo for a piece's own settings (0.9): each save is compared with the one before, and what changed becomes a step –
    the same piece and setting within 0.8 s, or in one drag, join up. Adding, removing and reordering have their own. */
 const ITEM_KEYS=META.filter(k=>!['id','ref','name','kind','w','h','dur','fixed','col'].includes(k));
-const ITEM_LABEL={blend:'Blend',opa:'Opacity',px:'Crop',py:'Crop',zm:'Size',fz:'Size',rot:'Turn',prot:'Turn',slot:'Frame',ox:'Position',oy:'Position',start:'Start at',end:'End at',hold:'On screen',arrive:'Transition',moves:'Movement',
-  join:'Layer',place:'Order',lfit:'Fit',title:'Title',line:'Line',tags:'Tags',levels:'Lift washed-out colours',timeBy:'The clip',lin:'Arrives',lafter:'After',lover:'Over',under:'Beneath'};
+const ITEM_LABEL={blend:'Blend',opa:'Opacity',px:'Place',py:'Place',zm:'Size',fz:'Size',rot:'Turn',prot:'Turn',slot:'Frame',ox:'Place',oy:'Place',start:'Start at',end:'End at',hold:'On screen',arrive:'Transition',moves:'Movement',
+  join:'Shows',place:'Order',lfit:'Fit',title:'Title',line:'Line',tags:'Tags',levels:'Lift washed-out colours',timeBy:'The clip',lin:'Transition',lafter:'After',lover:'Takes',under:'Beneath',mvAmt:'Amount',mvFeel:'Feel'};
 let itemSnap=null,itemReplay=false,itemFold=false;   /* itemFold: what follows is part of the step just taken */
 const snapItems=()=>new Map(items.map(it=>[it.id,Object.fromEntries(ITEM_KEYS.map(k=>[k,it[k]]))]));
 const sameV=(a,b)=>{const na=a==null||a==='',nb=b==null||b==='';if(na||nb)return na&&nb;if(typeof a!==typeof b&&!isNaN(+a)&&!isNaN(+b))return same(+a,+b);return same(a,b);};
@@ -89,7 +89,8 @@ function itemSteps(){const next=snapItems();
   itemSnap=next;}
 /* what an Undo says: the change that leads – a slide put over the last before its size, its size before the crop its
    zoom moved (1.6) */
-function stepLabel(ch){const it=items.find(x=>x.id===ch[0][0]),ov=ch.find(c=>c[1]==='join'&&(c[2]==='over'||c[3]==='over')),zm=ch.find(c=>c[1]==='zm');
+let stepNote=null;   /* 1.7: what a step changing several pieces at once is called */
+function stepLabel(ch){if(stepNote)return stepNote;const it=items.find(x=>x.id===ch[0][0]),ov=ch.find(c=>c[1]==='join'&&(c[2]==='over'||c[3]==='over')),zm=ch.find(c=>c[1]==='zm');
   return`${ov?'Over the last':ITEM_LABEL[(zm||ch[0])[1]]||'Change'}${it?' – '+it.name:''}`;}
 function itemStep(ch){const now=performance.now(),top=UNDO[UNDO.length-1],sig=ch.map(c=>c[0]+'.'+c[1]).sort().join();
   if(itemFold&&top&&top.items){for(const c of ch){const q=top.items.find(x=>x[0]===c[0]&&x[1]===c[1]);if(q)q[3]=c[3];else top.items.push(c);}top.sig=top.items.map(c=>c[0]+'.'+c[1]).sort().join();top.t=now;top.label=stepLabel(top.items);return;}
@@ -327,6 +328,7 @@ function render(quick){
   try{E.paint(ctx,sc,S,FONTS,{scale:cv.width/W,media:drawMedia,bgImg:PICS.bg,ovImg:PICS.ov});}finally{crispNow=false;previewCrisp=false;}
   if(crispPending)crispWant=true;
   drawUI();
+  if(selId!==tlLastSel){tlLastSel=selId;paintTlSel(P);}
   for(const tr of trims){const o=sc.ops.find(q=>q.item===tr.it&&q.time!=null);tr.head.hidden=!o;if(o){const d=Math.max(.01,+tr.it.dur||1);tr.head.style.left=(((o.time%d)+d)%d/d*100)+'%';}}
   if(document.activeElement!==$('#scrub'))$('#scrub').value=Math.round(t/P.T*1000);
   $('#time').textContent=`${t.toFixed(1)} / ${P.T.toFixed(1)} s`;}
@@ -347,6 +349,8 @@ let crispWant=false,lastChange=0;const SETTLE=180;
 function tick(now){const dt=lastT?Math.min(100,now-lastT):0;lastT=now;
   if(playing){clock=typeof soundClock==='function'?soundClock(clock,dt):clock+dt/1000;dirty=true;}
   try{syncSound();}catch(e){}
+  /* the layer over the stage follows the canvas wherever it goes – scrolled, the panel opening, the window resized */
+  if(klOn&&!dirty){const b=cv.getBoundingClientRect();if(b.left!==klAt[0]||b.top!==klAt[1]||b.width!==klAt[2])dirty=true;}
   if(dirty){dirty=false;if(!playing){lastChange=now;crispWant=true;}try{render(!playing);}catch(e){console.error(e);}}
   else if(!playing&&crispWant&&now-lastChange>SETTLE){crispWant=false;try{render(false);}catch(e){console.error(e);}}
   requestAnimationFrame(tick);}
@@ -421,27 +425,31 @@ const turnZone=(r,x,y)=>{const tol=HTOL/scrPx(),out=30/scrPx();if(x>=r.x-tol&&x<
    outside a corner turns it, a drag moves it. Before, those corners only moved it, and zooming meant a double-click to a
    picture whose corners lay off the canvas, where no click could reach them. A touch more room to hit a handle too. */
 /* a fixed frame's handles – also while cropping, where the picture's own corners are often under the panel or the bars */
-function frameHandle(o,x,y,noOut){const fr=frameOf(o),tol=HTOL/scrPx(),[lx,ly]=toLocal(o,x,y);
-  for(const [i,[cx,cy]] of cornersOf(fr).entries())if(Math.abs(lx-cx)<=tol&&Math.abs(ly-cy)<=tol)return{o,i,edge:false,pic:true,zoom:true};
-  if(edgesFit(fr))for(const [i,[cx,cy]] of edgesOf(fr).entries())if(Math.abs(lx-cx)<=tol&&Math.abs(ly-cy)<=tol)return{o,i,edge:true,pic:true,zoom:true};
+function frameHandle(o,x,y,noOut,turnOnly){const fr=frameOf(o),tol=HTOL/scrPx(),[lx,ly]=toLocal(o,x,y);
+  if(!turnOnly)for(const [i,[cx,cy]] of cornersOf(fr).entries())if(Math.abs(lx-cx)<=tol&&Math.abs(ly-cy)<=tol)return{o,i,edge:false,pic:true,zoom:true};
+  if(!turnOnly&&edgesFit(fr))for(const [i,[cx,cy]] of edgesOf(fr).entries())if(Math.abs(lx-cx)<=tol&&Math.abs(ly-cy)<=tol)return{o,i,edge:true,pic:true,zoom:true};
   {const k=knobOf(fr);if(k&&Math.hypot(lx-k[0],ly-k[1])<=tol)return{o,i:0,turn:true,pic:true,knob:true};}
   if(noOut)return null;const t=turnZone(fr,lx,ly);return t>=0?{o,i:t,turn:true,pic:true}:null;}
-function zoomGrab(o,x,y){const [lo,hi]=zRange(o);
-  /* 1.6 – a picture smaller than its frame sizes about its own middle, which stays where it is */
-  if(small(o)){const g=cropBox(o),cx=g.x+g.w/2,cy=g.y+g.h/2,[qx,qy]=toPic(o,x,y);
+function zoomGrab(o,x,y,onPic){const [lo,hi]=zRange(o);
+  /* 1.6 – a picture smaller than its frame sizes about its own middle, which stays where it is; 1.7 – so does any picture
+     held by its own corners ("grab it equally, centering from a center point") */
+  if(onPic||small(o)){const g=cropBox(o),cx=g.x+g.w/2,cy=g.y+g.h/2,[qx,qy]=toPic(o,x,y);
     grab={mode:'scale',it:o.item,o,zk:'zm',zm0:+o.item.zm||100,cx,cy,edge:true,d0:Math.max(1e-6,Math.hypot(qx-cx,qy-cy)),lo,hi,x0:qx,y0:qy,moved:false,pt:(a,b)=>toPic(o,a,b),keep:picCentre(o)};return;}
   const [cx,cy]=midOf(frameOf(o)),[lx,ly]=toLocal(o,x,y);
   grab={mode:'scale',it:o.item,o,zk:'zm',zm0:+o.item.zm||100,cx,cy,edge:true,d0:Math.max(1e-6,Math.hypot(lx-cx,ly-cy)),lo,hi,x0:lx,y0:ly,moved:false,pt:(a,b)=>toLocal(o,a,b),keep:picCentre(o)};}
 /* the handles of a picture smaller than its frame: on the picture */
-function picHandle(o,x,y){const g=cropBox(o),tol=HTOL/scrPx(),[qx,qy]=toPic(o,x,y);
-  for(const [i,[cx,cy]] of cornersOf(g).entries())if(Math.abs(qx-cx)<=tol&&Math.abs(qy-cy)<=tol)return{o,i,edge:false,pic:true,zoom:true,small:true};
-  if(edgesFit(g))for(const [i,[cx,cy]] of edgesOf(g).entries())if(Math.abs(qx-cx)<=tol&&Math.abs(qy-cy)<=tol)return{o,i,edge:true,pic:true,zoom:true,small:true};
+function picHandle(o,x,y,noTurn){const g=cropBox(o),tol=HTOL/scrPx(),[qx,qy]=toPic(o,x,y);
+  for(const [i,[cx,cy]] of cornersOf(g).entries())if(Math.abs(qx-cx)<=tol&&Math.abs(qy-cy)<=tol)return{o,i,edge:false,pic:true,zoom:true,onPic:true};
+  if(edgesFit(g))for(const [i,[cx,cy]] of edgesOf(g).entries())if(Math.abs(qx-cx)<=tol&&Math.abs(qy-cy)<=tol)return{o,i,edge:true,pic:true,zoom:true,onPic:true};
+  if(noTurn)return null;
   {const k=knobOf(g);if(k&&Math.hypot(qx-k[0],qy-k[1])<=tol)return{o,i:0,turn:true,pic:true,knob:true,small:true};}
   const t=turnZone(g,qx,qy);return t>=0?{o,i:t,turn:true,pic:true,small:true}:null;}
 function picTurnGrab(o,x,y,i){const m=midOf(frameOf(o)),pc=picCentre(o),c=[m[0]+pc[0],m[1]+pc[1]],[lx,ly]=toLocal(o,x,y);   /* 1.6: about the picture's own middle, which stays put */
   grab={mode:'turn',it:o.item,o,key:'prot',c,a0:Math.atan2(ly-c[1],lx-c[0]),r0:+o.item.prot||0,pt:(a,b)=>toLocal(o,a,b),corner:i,x0:x,y0:y,px:x,py:y,moved:false,keep:pc};}
 function handleAt(x,y){const o=opOf(selId);if(!o)return null;
-  if(!(o.whole||o.frame))return canCrop(o)?(small(o)?picHandle(o,x,y):frameHandle(o,x,y)):null;
+  /* 1.7 – a cropped picture is held by its own corners and sides, wherever they are; it turns by the round handle on its
+     frame (or on itself, once it's smaller than the frame) */
+  if(!(o.whole||o.frame)){if(!canCrop(o))return null;const sm=small(o);return picHandle(o,x,y,!sm)||(sm?null:frameHandle(o,x,y,false,true));}
   const tol=HTOL/scrPx();[x,y]=toLocal(o,x,y);
   for(const [i,[cx,cy]] of cornersOf(o.rect).entries())if(Math.abs(x-cx)<=tol&&Math.abs(y-cy)<=tol)return{o,i,edge:false};
   if(edgesFit(o.rect))for(const [i,[cx,cy]] of edgesOf(o.rect).entries())if(Math.abs(x-cx)<=tol&&Math.abs(y-cy)<=tol)return{o,i,edge:true};
@@ -484,11 +492,29 @@ function cropBox(o){const fr=frameOf(o),th=picTurn(o),[fx,fy]=midOf(fr),b=th?tur
   return{x:mr.x-sx+clamp(+it.px||0,-100,100)/100*sx,y:mr.y-sy+clamp(+it.py||0,-100,100)/100*sy,w:dw,h:dh,th,fx,fy};}
 /* draw in a piece's own space: the slide's turn, a layer's – and, for its picture, the picture's */
 const toCanvas=(o,x,y)=>{if(o.lrot){const [cx,cy]=midOf(o.rect);[x,y]=rotP(x,y,cx,cy,o.lrot);}if(o.rot){const c=o.rotC?[o.rotC.x,o.rotC.y]:midOf(o.rect);[x,y]=rotP(x,y,c[0],c[1],o.rot);}return[x,y];};
-function inPiece(o,pic,fn){ctx.save();if(o.rot){const c=o.rotC?[o.rotC.x,o.rotC.y]:midOf(o.rect);ctx.translate(c[0],c[1]);ctx.rotate(o.rot);ctx.translate(-c[0],-c[1]);}
-  if(o.lrot){const [cx,cy]=midOf(o.rect);ctx.translate(cx,cy);ctx.rotate(o.lrot);ctx.translate(-cx,-cy);}
-  if(pic){const th=picTurn(o);if(th){const [cx,cy]=midOf(frameOf(o));ctx.translate(cx,cy);ctx.rotate(th);ctx.translate(-cx,-cy);}}
-  try{fn();}finally{ctx.restore();}}
-function drawUI(){if($('.app').classList.contains('preview'))return;const [W,H]=size(),k=cv.width/W,lw=1/scrPx();
+function inPiece(o,pic,fn,x){const c=x||ctx;c.save();if(o.rot){const q=o.rotC?[o.rotC.x,o.rotC.y]:midOf(o.rect);c.translate(q[0],q[1]);c.rotate(o.rot);c.translate(-q[0],-q[1]);}
+  if(o.lrot){const [cx,cy]=midOf(o.rect);c.translate(cx,cy);c.rotate(o.lrot);c.translate(-cx,-cy);}
+  if(pic){const th=picTurn(o);if(th){const [cx,cy]=midOf(frameOf(o));c.translate(cx,cy);c.rotate(th);c.translate(-cx,-cy);}}
+  try{fn();}finally{c.restore();}}
+/* 1.7 – past the artboard (Steve, 4 Dec: "see the size of the image or video as a key line on the outside of the
+   artboard, so I can grab it equally, centering from a center point"). The canvas is the artboard: nothing drawn on it
+   reaches beyond its edge. So a see-through layer over the stage carries a cropped picture's outline – the whole of
+   it, out on the pasteboard – and its handles; and, while it's moved or cropped, the rest of the picture, faintly. */
+const KL=$('#keyline');let klOn=false,klInk='',klAt=[0,0,0];
+function keyCtx(){if(!KL)return null;const st=KL.getBoundingClientRect(),dpr=devicePixelRatio||1,w=Math.max(1,Math.round(st.width*dpr)),h=Math.max(1,Math.round(st.height*dpr));
+  if(KL.width!==w||KL.height!==h){KL.width=w;KL.height=h;}const c=KL.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+  const b=cv.getBoundingClientRect(),k=scrPx();klAt=[b.left,b.top,b.width];c.setTransform(dpr*k,0,0,dpr*k,dpr*(b.left-st.left),dpr*(b.top-st.top));klOn=true;return c;}
+function keyClear(){if(!klOn||!KL)return;KL.getContext('2d').clearRect(0,0,KL.width,KL.height);klOn=false;}
+function keyline(so,inCrop,faint){const c=keyCtx();if(!c)return;const [W,H]=size(),lw=1/scrPx(),g=cropBox(so);
+  if(!klInk)klInk=getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#111111';
+  /* the rest of the picture, faintly, outside the canvas (inside it, the canvas shows it) */
+  if(faint){c.save();c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);c.rect(0,0,W,H);c.clip('evenodd');
+    inPiece(so,true,()=>{c.globalAlpha=.32;try{c.drawImage(so.item.src,g.x,g.y,g.w,g.h);}catch(e){}},c);c.restore();}
+  inPiece(so,true,()=>{c.lineWidth=lw;c.strokeStyle=klInk;c.globalAlpha=.62;c.strokeRect(g.x,g.y,g.w,g.h);c.globalAlpha=1;
+    const sq=(cx,cy,n)=>{const hs=(n||7)*lw;c.fillStyle='#FFFFFF';c.fillRect(cx-hs/2,cy-hs/2,hs,hs);c.lineWidth=lw;c.strokeStyle='#111111';c.strokeRect(cx-hs/2,cy-hs/2,hs,hs);};
+    for(const [cx,cy] of cornersOf(g))sq(cx,cy);if(edgesFit(g))for(const [cx,cy] of edgesOf(g))sq(cx,cy,5);},c);}
+function drawUI(){if($('.app').classList.contains('preview')){keyClear();return;}let kl=false;try{drawUI_(()=>{kl=true;});}finally{if(!kl)keyClear();}}
+function drawUI_(used){const [W,H]=size(),k=cv.width/W,lw=1/scrPx();
   ctx.save();ctx.setTransform(k,0,0,k,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   /* one line, not two (0.15): white through 'difference', so it shows on anything */
   const box=(r,thick)=>{ctx.save();ctx.globalCompositeOperation='difference';ctx.lineWidth=(thick?1.5:1)*lw;ctx.strokeStyle=thick?'#FFFFFF':'rgba(255,255,255,.55)';ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();};
@@ -500,22 +526,21 @@ function drawUI(){if($('.app').classList.contains('preview'))return;const [W,H]=
     ctx.restore();}
   const so=opOf(selId),hid=hoverOp&&hoverOp.item?hoverOp.item.id:hoverRow,ho=hid&&hid!==selId?opOf(hid):null;
   if(cropId&&(cropId!==selId||!so||!canCrop(so)))cropId=null;
-  {const t=!so?'':cropId?'Drag the picture · corners zoom · the round handle turns · click away to finish':so.layer||so.whole?'Drag to move · corners size · the round handle turns':so.frame?(canCrop(so)?'Drag to move · corners size · the round handle turns · double-click for the picture':'Drag to move · corners size · the round handle turns'):small(so)?'Drag to move · corners size · the round handle turns · click beside it for what’s beneath':canCrop(so)?(()=>{const [a,b]=spare(so);return Math.abs(a)<.5&&Math.abs(b)<.5?'Corners zoom in – then drag to move it · the round handle turns · double-click to see all of it':'Drag to move · corners zoom · the round handle turns · double-click to see all of it';})():'';
+  {const t=!so?'':cropId?'Drag the picture · its corners size it · the round handle turns · click away to finish':so.layer||so.whole?'Drag to move · corners size · the round handle turns':so.frame?(canCrop(so)?'Drag to move · corners size · the round handle turns · double-click for the picture':'Drag to move · corners size · the round handle turns'):small(so)?'Drag to move · corners size · the round handle turns · click beside it for what’s beneath':canCrop(so)?(()=>{const [a,b]=spare(so);return Math.abs(a)<.5&&Math.abs(b)<.5?'Its corners size it from the middle – bigger, then drag to move it · the round handle turns':'Drag to move · its outline’s corners size it from the middle · the round handle turns · double-click to see all of it';})():'';
     const sh=$('#selHint');if(sh&&sh.textContent!==t){sh.textContent=t;topFit();}}
   if(ho){if(small(ho))inPiece(ho,true,()=>box(cropBox(ho),false));else inPiece(ho,false,()=>box(ho.rect,false));}
   if(so){const ready=so.item.src&&(so.item.kind!=='video'||so.item.src.readyState>=2),inCrop=cropId===so.item.id,sq=(cx,cy,n)=>{const hs=(n||7)*lw;ctx.fillStyle='#FFFFFF';ctx.fillRect(cx-hs/2,cy-hs/2,hs,hs);ctx.lineWidth=lw;ctx.strokeStyle='#111111';ctx.strokeRect(cx-hs/2,cy-hs/2,hs,hs);};
     /* the whole picture, faintly – while cropping, or while it's being moved inside its frame */
-    if(ready&&canCrop(so)&&(inCrop||(grab&&grab.moved&&grab.mode==='move'&&!grab.whole)))inPiece(so,true,()=>{const g=cropBox(so);ctx.save();ctx.globalAlpha=.32;try{ctx.drawImage(so.item.src,g.x,g.y,g.w,g.h);}catch(e){}ctx.restore();
-      ctx.save();ctx.setLineDash([4*lw,3*lw]);box(g,false);ctx.restore();if(inCrop)for(const [cx,cy] of cornersOf(g))sq(cx,cy);});
+    const moving=!!(grab&&grab.moved&&grab.mode==='move'&&!grab.whole),onPic=!(so.whole||so.frame)&&canCrop(so);
+    if(ready&&canCrop(so)&&(inCrop||moving))inPiece(so,true,()=>{const g=cropBox(so);ctx.save();ctx.globalAlpha=.32;try{ctx.drawImage(so.item.src,g.x,g.y,g.w,g.h);}catch(e){}ctx.restore();});
     const sm=!inCrop&&small(so);
-    /* 1.6 – a picture smaller than its frame: its own outline and handles, on the picture */
-    if(sm)inPiece(so,true,()=>{const g=cropBox(so);box(g,true);for(const [cx,cy] of cornersOf(g))sq(cx,cy);if(edgesFit(g))for(const [cx,cy] of edgesOf(g))sq(cx,cy,5);});
-    else inPiece(so,false,()=>{box(so.rect,true);
+    /* 1.7 – a cropped picture's outline and handles are the picture's own, wherever it reaches – out past the canvas
+       on the layer over the stage; while cropping, its corners there too (the frame's own handles went: they were the
+       frame's corners, not the picture's) */
+    if(onPic||inCrop){keyline(so,inCrop,ready&&(inCrop||moving));used();}
+    if(!sm)inPiece(so,false,()=>{box(so.rect,true);
     if(!inCrop&&(so.whole||so.frame)){for(const [cx,cy] of cornersOf(so.rect))sq(cx,cy);
-      if(edgesFit(so.rect))for(const [cx,cy] of edgesOf(so.rect))sq(cx,cy,5);}
-    /* 1.5.1 – a fixed frame's handles (they zoom the picture); where it meets the canvas's edge they sit just inside it */
-    if(!(so.whole||so.frame)&&canCrop(so)){const fr=frameOf(so),inW=(v,n,lim)=>clamp(v,n*lw/2,lim-n*lw/2),fits=!so.rot&&!so.lrot;
-      for(const [cx,cy] of cornersOf(fr))sq(fits?inW(cx,7,W):cx,fits?inW(cy,7,H):cy);if(edgesFit(fr))for(const [cx,cy] of edgesOf(fr))sq(fits?inW(cx,5,W):cx,fits?inW(cy,5,H):cy,5);}});
+      if(edgesFit(so.rect))for(const [cx,cy] of edgesOf(so.rect))sq(cx,cy,5);}});
     /* the turn handle (1.5.1) */
     if((so.whole||so.frame||canCrop(so))&&!(inCrop&&(so.whole||so.frame))&&!(grab&&grab.moved&&grab.mode!=='turn'))inPiece(so,sm,()=>{const R=sm?cropBox(so):so.whole||so.frame?so.rect:frameOf(so),k=knobOf(R);if(!k)return;const [kx,ky]=k,rr=8*lw;
       ctx.save();ctx.beginPath();ctx.arc(kx,ky,rr,0,7);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle='#111111';ctx.stroke();
@@ -531,16 +556,17 @@ cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;let [x,y]=canvasPt(
   const take=()=>{e.preventDefault();e.stopPropagation();cv.setPointerCapture(e.pointerId);setPlaying(false);};
   /* cropping: the picture's corners zoom it, a drag anywhere on it moves it, a click away finishes */
   if(cropId){const co=opOf(cropId);if(co&&canCrop(co)){
-      {const fh=frameHandle(co,x,y,true);if(fh&&fh.zoom){take();zoomGrab(co,x,y);return;}if(fh&&fh.knob){take();picTurnGrab(co,x,y,0);return;}}
+      {const fh=frameHandle(co,x,y,true,true);if(fh&&fh.knob){take();picTurnGrab(co,x,y,0);return;}}
       const g=cropBox(co),tol=HTOL/scrPx(),cx=g.x+g.w/2,cy=g.y+g.h/2,[qx,qy]=toPic(co,x,y),[lx,ly]=toLocal(co,x,y);
-      if(cornersOf(g).some(([px,py])=>Math.abs(qx-px)<=tol&&Math.abs(qy-py)<=tol)){take();grab={mode:'scale',it:co.item,o:co,zk:'zm',zm0:+co.item.zm||100,cx,cy,d0:Math.max(1e-6,Math.hypot(qx-cx,qy-cy)),lo:20,hi:400,x0:x,y0:y,moved:false,pt:(a,b)=>toPic(co,a,b),keep:picCentre(co)};return;}
+      const onH=([px,py])=>Math.abs(qx-px)<=tol&&Math.abs(qy-py)<=tol;   /* its corners, and its sides' middles (1.7: a wide picture's corners can be past the window) */
+      if(cornersOf(g).some(onH)||(edgesFit(g)&&edgesOf(g).some(onH))){take();grab={mode:'scale',it:co.item,o:co,zk:'zm',zm0:+co.item.zm||100,cx,cy,d0:Math.max(1e-6,Math.hypot(qx-cx,qy-cy)),lo:20,hi:400,x0:x,y0:y,moved:false,pt:(a,b)=>toPic(co,a,b),keep:picCentre(co)};return;}
       /* just outside a corner of the picture: turn it in its frame */
       const tz=turnZone(g,qx,qy);if(tz>=0){take();picTurnGrab(co,x,y,tz);return;}
       const r=co.rect;if((qx>=g.x&&qx<=g.x+g.w&&qy>=g.y&&qy<=g.y+g.h)||(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)){take();panGrab(co,x,y);return;}}
     cropId=null;dirty=true;}
   {const so=opOf(selId);if(ringAt(so,x,y)){take();panGrab(so,x,y);return;}}
   const h=handleAt(x,y);
-  if(h&&h.zoom){take();zoomGrab(h.o,x,y);return;}
+  if(h&&h.zoom){take();zoomGrab(h.o,x,y,h.onPic);return;}
   if(h&&h.pic){take();picTurnGrab(h.o,x,y,h.i);return;}
   if(h&&h.turn){take();const o=h.o,c=midOf(o.rect),[px,py]=toParent(o,x,y);
     grab={mode:'turn',it:o.item,o,key:'rot',c,a0:Math.atan2(py-c[1],px-c[0]),r0:+o.item.rot||0,pt:(a,b)=>toParent(o,a,b),corner:h.i,x0:x,y0:y,px:x,py:y,moved:false};return;}
@@ -604,7 +630,7 @@ let wheelZ0=100;
 function overIfSmall(it,was){if(S.layout!=='one'||S.pile||!(+was>=99.5)||!((+it.zm||100)<99.5))return;const i=items.indexOf(it);if(i<1||isLayer(it,i)||it.join==='over')return;
   let b=null;for(let j=i-1;j>=0;j--)if(!isLayer(items[j],j)){b=items[j];break;}if(!b)return;
   const o=cur&&cur.ops.find(q=>q.item===it);if(o&&o.whole)return;
-  it.join='over';itemFold=true;try{saveItems();}finally{itemFold=false;}dirty=true;toast(`${it.name} now sits over ${b.name}, which shows round it – Over the last, in its row`);refreshAll();}
+  it.join='over';itemFold=true;try{saveItems();}finally{itemFold=false;}dirty=true;toast(`${it.name} now shows over ${b.name}, which shows round it – Shows › Over it, in its row`);refreshAll();}
 /* the arrow keys nudge the selected piece (0.9): a px at a time, ten with Shift – a cropped piece moves its picture inside its frame */
 document.addEventListener('keydown',e=>{if(!selId||!/^Arrow/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;const a=document.activeElement;
   if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable||(a.closest&&a.closest('.ctl,.seg,.kinds,.way,.stp-g,.trim'))))return;
@@ -711,11 +737,47 @@ function jumpTo(id,tip){const card=$(`#panel section.card[data-id=${id}]`);if(!c
 for(const [sel,id,tip] of [['#dims','canvas','The size the loop comes out at – click for Canvas'],['#countChip','media','Click for Media']]){
   const e=$(sel);if(!e)continue;e.classList.add('typable');e.tabIndex=0;e.setAttribute('role','button');e.dataset.tip=tip;
   e.onclick=()=>jumpTo(id);e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();jumpTo(id);}};}
-/* the play bar (0.11): a faint tick where each slide (or stop) begins its time on screen */
-let tickSig='';
-function paintTicks(P){const box=$('#ticks');if(!box)return;const bt=beatTicks(P);if(bt){const sig='b'+P.T.toFixed(3)+':'+bt.length;if(sig===tickSig)return;tickSig=sig;box.textContent='';box.classList.add('bars');for(const x of bt){const i=el('i');i.style.left=(x*100).toFixed(3)+'%';box.append(i);}return;}box.classList.remove('bars');const at=[];for(let k=0;k*P.L<P.T-1e-6&&k<40;k++)for(const g of (P.segs||[]))if(g.k==='hold'||g.k==='grid'){const x=(g.t0+k*P.L)/P.T;if(x>=0&&x<1-1e-6)at.push(x);}
-  const sig=P.T.toFixed(3)+':'+at.map(x=>x.toFixed(4)).join();if(sig===tickSig)return;tickSig=sig;box.textContent='';if(at.length<2||at.length>80)return;
-  for(const x of at){const i=el('i');i.style.left=(x*100).toFixed(3)+'%';box.append(i);}}
+/* the timeline (0.11 as the play bar's ticks; 1.7 across the stage): a line where each slide (or stop) is cut – all of
+   them, however many: that's where the pace shows (it went blank past 80); the bars as notches when the beat is on,
+   alongside the cuts rather than instead of them; the clips as bands; and the piece you've got, outlined. */
+let tickSig='',tlSelSig='',tlLastSel=null;
+const pct=x=>(x*100).toFixed(3)+'%';
+function cutsOf(P){const at=[];for(let k=0;k*P.L<P.T-1e-6&&k<40;k++)for(const g of (P.segs||[]))if(g.k==='hold'||g.k==='grid'){const x=(g.t0+k*P.L)/P.T;if(x>=0&&x<1-1e-6)at.push(x);}return at;}
+/* where a slide is on screen, from arriving to gone, as parts of the timeline – once a loop */
+function spansOf(P,s){if(!P.arrive||!P.gone||!(P.T>0))return[];const out=[];
+  for(let k=0;k*P.L<P.T-1e-6&&k<40;k++){let a=P.arrive[s],b=P.gone[s];if(!(b>a))b+=P.L;a+=k*P.L;b+=k*P.L;
+    for(const [x,y] of [[a,b],[a+P.T,b+P.T],[a-P.T,b-P.T]]){const l=Math.max(0,x/P.T),r=Math.min(1,y/P.T);if(r>l)out.push([l,r]);}}
+  return out;}
+function paintTicks(P){const box=$('#ticks'),bx=$('#bars'),cl=$('#tlClips');if(!box)return;
+  const one=S.layout==='one',B=one?E.slidesOf(items).bases:[],bt=beatTicks(P)||[],at=cutsOf(P),
+    vids=one?B.map((it,s)=>it&&it.kind==='video'?s:-1).filter(s=>s>=0):[];
+  const sig=P.T.toFixed(3)+':'+at.length+':'+(at[1]||0).toFixed(4)+':'+(at[at.length-1]||0).toFixed(4)+':'+bt.length+':'+vids.join()+':'+P.L.toFixed(3);
+  if(sig!==tickSig){tickSig=sig;
+    box.textContent='';if(at.length>=2)for(const x of at.slice(0,4000)){const i=el('i');i.style.left=pct(x);box.append(i);}
+    bx.textContent='';const thin=bt.length>400;bt.forEach((x,n)=>{if(thin&&n%4)return;const i=el('i');i.style.left=pct(x);if(!(n%4))i.className='ph';bx.append(i);});
+    cl.textContent='';for(const s of vids)for(const [l,r] of spansOf(P,s)){const i=el('i');i.style.left=pct(l);i.style.width=pct(r-l);cl.append(i);}}
+  paintTlSel(P);}
+/* the piece you've got (or the slide its layer is on): where it is in the loop */
+function paintTlSel(P){const box=$('#tlSel');if(!box)return;P=P||planNow();let s=-1;
+  if(S.layout==='one'&&selId){const B=E.slidesOf(items).bases;let j=items.findIndex(x=>x.id===selId);
+    while(j>=0&&!B.includes(items[j]))j--;s=j>=0?B.indexOf(items[j]):-1;}
+  const sp=s>=0?spansOf(P,s):[],sig=sp.map(([l,r])=>l.toFixed(4)+'-'+r.toFixed(4)).join();if(sig===tlSelSig)return;tlSelSig=sig;
+  box.textContent='';for(const [l,r] of sp){const i=el('i');i.style.left=pct(l);i.style.width=pct(r-l);box.append(i);}}
+/* which slide is on at a moment t of the whole run (arriving counts as on) */
+function slideAt(P,t){const tt=((t%P.L)+P.L)%P.L;for(const g of (P.segs||[]))if(tt>=g.t0-1e-9&&tt<g.t1)return g.k==='move'?g.to:g.s;return -1;}
+{const tl=$('#timeline'),lab=$('#tlAt'),sc=$('#scrub');
+  const at=e=>{const r=sc.getBoundingClientRect(),x=clamp((e.clientX-r.left-10)/Math.max(1,r.width-20),0,1);return x;};
+  const fmtT=t=>{const m=Math.floor(t/60),sec=t-m*60;return m?`${m}:${sec.toFixed(1).padStart(4,'0')}`:`${sec.toFixed(1)} s`;};
+  tl.addEventListener('pointermove',e=>{if(!items.length){lab.hidden=true;return;}const P=planNow(),x=at(e),t=x*P.T;let name='';
+    if(S.layout==='one'){const B=E.slidesOf(items).bases,s=slideAt(P,t);if(s>=0&&B.length)name=B[((s%B.length)+B.length)%B.length].name;}
+    /* with a thumbnail of the slide, so you can find one by eye */
+    if(name!==lab._n){lab._n=name;lab.textContent='';if(name){const B=E.slidesOf(items).bases,it=B.find(x=>x.name===name);if(it){const th=el('span','tl-th');try{th.append(thumbOf(it));}catch(e){}lab.append(th);}}lab.append(el('span','tl-t'));}
+    lab.querySelector('.tl-t').textContent=(name?name+' · ':'')+fmtT(t);lab.hidden=false;const tr=tl.getBoundingClientRect(),w=lab.offsetWidth;
+    lab.style.left=clamp(e.clientX-tr.left,w/2,tr.width-w/2)+'px';});
+  tl.addEventListener('pointerleave',()=>{lab.hidden=true;});
+  /* double-click a slide on the timeline: it's the one you've got, its row open in Media */
+  tl.addEventListener('dblclick',e=>{if(S.layout!=='one'||!items.length)return;const P=planNow(),B=E.slidesOf(items).bases,s=slideAt(P,at(e)*P.T);
+    if(s<0||!B.length)return;const it=B[((s%B.length)+B.length)%B.length];selectItem(it.id,true);});}
 function appRefresh(){const P=planNow(),lc=$('#loopChip');paintTicks(P);stepBtns();if(!lc.classList.contains('editing'))lc.textContent=loopText();
   const g6=S.layout==='one'?E.slidesOf(items):null;
   $('#countChip').textContent=!items.length?'No media yet':g6&&g6.layers.size?`${items.length} pieces · ${g6.bases.length} slides`:(items.length===1?'1 shape':`${items.length} shapes`);
@@ -778,7 +840,7 @@ const openRows=new Set();let mediaBox;
   const r=el('div','ctl btn-row'),add=el('button','pill','+ Add images or video');add.type='button';add.onclick=()=>$('#mediafile').click();r.append(add);
   const clr=el('button','pill small','Clear all');clr.type='button';clr.onclick=()=>{if(!items.length)return;removeItems(items.map(it=>it.id),items.length===1?'Cleared 1 file':`Cleared ${items.length} files`);};r.append(clr);b.append(r);
   addHint(b,'Drag a row to change the order. Video plays from its start point as its shape arrives.',()=>items.length>1);
-  addHint(b,'Open a row to give that slide its own time, transition or movement. Over the last lands it on the slide before, which stays beneath; Layer on above puts it on that slide, over or under it.',s=>s.layout==='one'&&items.length>0);
+  addHint(b,'Open a row to give that slide its own time, transition or movement, and say how it shows against the one before: After it, Over it (the one before stays beneath) or With it (part of the one before). ⌘- or Shift-click rows to set several at once.',s=>s.layout==='one'&&items.length>0);
   SUMMARY.media=()=>!items.length?'No media yet':`${items.length} · `+(()=>{const v=items.filter(i=>i.kind==='video').length,i=items.length-v;return [v?`${v} video`:'',i?`${i} image${i>1?'s':''}`:''].filter(Boolean).join(', ');})();}
 /* a picture's thumbnail is drawn from it once and kept (1.1) – the Media list was redrawing every one from the full
    picture each time anything changed: two seconds, with 120 */
@@ -808,22 +870,75 @@ function enlargeMap(){const sig=JSON.stringify([S,items.map(it=>META.map(k=>it[k
 function paintMedia(){
   mediaBox.textContent='';trims=[];const enl=enlargeMap();
   if(!items.length){mediaBox.append(el('div','media-empty','Drop images or video here, or anywhere on the page'));return;}
-  const BR=beatListInfo();
+  const BR=beatListInfo();finder();pickedBar();
+  const q=FIND.q.trim().toLowerCase(),fil=!!(q||FIND.clips||FIND.changed),fits=it=>(!q||String(it.name).toLowerCase().includes(q)||String(it.title||'').toLowerCase().includes(q))&&(!FIND.clips||it.kind==='video')&&(!FIND.changed||ownSettings(it));
+  let shown=0;
   items.forEach((it,i)=>{
+    if(fil){if(fits(it)){mediaBox.append(rowOf_(it,i,enl,BR));shown++;}return;}
     if(BR){const h=BR.head.get(i);if(h)mediaBox.append(h);if(BR.hide.has(i))return;}
-    mediaBox.append(rowOf_(it,i,enl,BR));});}
+    mediaBox.append(rowOf_(it,i,enl,BR));});
+  if(fil&&!shown)mediaBox.append(el('div','media-empty','Nothing here matches'));
+  /* how tall a drawn row is, for the ones not drawn yet (1.7) – measured on one that's on screen */
+  requestAnimationFrame(()=>{const pr=$('#panel').getBoundingClientRect();for(const r of mediaBox.querySelectorAll('.slot:not(.open)')){const b=r.getBoundingClientRect();if(b.bottom<pr.top||b.top>pr.bottom)continue;
+    const cs=getComputedStyle(r),h=b.height-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-parseFloat(cs.borderTopWidth)-parseFloat(cs.borderBottomWidth);
+    if(h>20&&h<200)mediaBox.style.setProperty('--row-h',Math.round(h)+'px');break;}});}
+/* 1.7 – the settings a piece can have of its own, and where each starts */
+const OWN_DEF={join:'own',hold:0,beats:'',arrive:'default',timeBy:'loop',moves:'default',mvAmt:0,mvFeel:'steady',zm:100,px:0,py:0,prot:0,ox:0,oy:0,rot:0,fz:100,
+  blend:'normal',opa:100,place:'front',lfit:'own',lin:'with',lafter:.3,lover:.6,under:'on',levels:false};
+const COPY_KEYS=Object.keys(OWN_DEF);
+const isDef=(k,v)=>v==null||v===''||(typeof OWN_DEF[k]==='number'?Math.abs(+v-OWN_DEF[k])<1e-6:v===OWN_DEF[k]);
+const ownSettings=it=>COPY_KEYS.some(k=>!isDef(k,it[k]));
+/* 1.7 – finding a piece: by name, the clips only, or only those with settings of their own */
+const FIND={q:'',clips:false,changed:false};
+function finder(){if(items.length<12&&!FIND.q&&!FIND.clips&&!FIND.changed)return;const w=el('div','media-find'),inp=el('input'),cl=el('button','pill small','Clips'),ch=el('button','pill small','Changed');
+  inp.type='search';inp.placeholder='Find a piece';inp.value=FIND.q;inp.id='mediaFind';inp.setAttribute('aria-label','Find a piece by name');inp.spellcheck=false;
+  inp.oninput=()=>{FIND.q=inp.value;paintMedia();const n=$('#mediaFind');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}};
+  for(const [b,k,tip] of [[cl,'clips','Only the clips'],[ch,'changed','Only pieces with settings of their own – the ones with a dot']]){b.type='button';b.dataset.tip=tip;b.setAttribute('aria-pressed',FIND[k]);b.onclick=()=>{FIND[k]=!FIND[k];paintMedia();};}
+  w.append(inp,cl,ch);mediaBox.append(w);}
+/* 1.7 – several pieces at once (Steve: "the amount of features and options … I'm getting a little bit lost"): pick
+   them with ⌘ or Shift in the list, set what they share once, or paste one piece's settings on all of them */
+const picked=new Set();let pickFrom=null,copied=null;
+function pickToggle(id){if(!picked.size){const o=[...openRows][0];if(o&&o!==id)picked.add(o);}picked.has(id)?picked.delete(id):picked.add(id);pickFrom=id;openRows.clear();paintMedia();}
+function pickRange(a,b){const i=items.findIndex(x=>x.id===a),j=items.findIndex(x=>x.id===b);if(i<0||j<0)return;picked.clear();for(let k=Math.min(i,j);k<=Math.max(i,j);k++)picked.add(items[k].id);openRows.clear();paintMedia();}
+function setPicked(label,fn){const ps=items.filter(x=>picked.has(x.id));if(!ps.length)return;stepNote=`${label} – ${ps.length} pieces`;try{ps.forEach(it=>fn(it,items.indexOf(it)));saveItems();}finally{stepNote=null;}
+  E.resetMeasure();dirty=true;paintMedia();refreshAll();toast(`${label} for ${ps.length} pieces`);}
+function copySettings(it){copied={id:it.id,name:it.name,vals:Object.fromEntries(COPY_KEYS.map(k=>[k,it[k]]))};toast(`Copied ${it.name}’s settings – Paste puts them on another piece, or on several picked`);paintMedia();}
+function pasteSettings(ids){if(!copied)return;const one=S.layout==='one';
+  const put=(it,i)=>{for(const k of COPY_KEYS){if(k==='join'&&!(one&&i>0))continue;const v=copied.vals[k];if(v==null)delete it[k];else it[k]=v;}};
+  if(ids.length===1){const it=items.find(x=>x.id===ids[0]);if(!it)return;stepNote=`Pasted settings – ${it.name}`;try{put(it,items.indexOf(it));saveItems();}finally{stepNote=null;}E.resetMeasure();dirty=true;paintMedia();refreshAll();toast(`${copied.name}’s settings are on ${it.name}`);return;}
+  setPicked('Pasted settings',put);}
+function pickedBar(){if(picked.size<2)return;const one=S.layout==='one',w=el('div','media-picked'),hd=el('div','mp-head'),cx=el('button','pill small','Done');cx.type='button';cx.onclick=()=>{picked.clear();paintMedia();};
+  hd.append(el('span','mp-n',`${picked.size} pieces picked`),cx);w.append(hd);
+  const sel=(label,opts,fn,tip)=>{const c=el('div','ctl sel'),h=el('div','ctl-head'),lb=el('label',null,label),s=el('select');s.id='mp_'+label.replace(/\W/g,'');lb.htmlFor=s.id;if(tip)h.dataset.tip=tip;
+    const o0=el('option',null,'Leave as they are');o0.value='';s.append(o0);for(const [v,t] of opts){const o=el('option',null,t);o.value=v;s.append(o);}
+    s.onchange=()=>{if(s.value==='')return;const v=s.value;setPicked(label,(it,i)=>fn(it,v,i));};h.append(lb);c.append(h,s);w.append(c);};
+  if(one){sel('Shows',[['after','After it'],...(S.pile?[]:[['over','Over it']]),['with','With it']],(it,v,i)=>{if(i<1)return;it.join=v==='with'?'on':v==='over'?'over':'own';});
+    sel('Transition',[['default','As set']].concat(MOVES_ONE.map(o=>[o[0],o[1]])),(it,v)=>{it.arrive=v;});
+    sel('Movement',[['default','As set'],['none','None'],['in','Zoom in'],['out','Zoom out'],['left','Pan left'],['right','Pan right'],['up','Pan up'],['down','Pan down'],['drift','Drift']],(it,v)=>{it.moves=v;});
+    sel('Feel',[['steady','Steady'],['glide','Glides'],['smooth','Smooth']],(it,v)=>{it.mvFeel=v;});
+    if(E.beatOn(S))sel('On screen',[['','As set'],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars']],(it,v)=>{if(v)it.beats=v;else delete it.beats;});}
+  sel('Blend',BLENDS,(it,v)=>{it.blend=v;});
+  const row=el('div','btn-row');
+  if(copied){const p=el('button','pill small',`Paste ${copied.name}’s settings`);p.type='button';p.onclick=()=>pasteSettings([...picked]);row.append(p);}
+  const rs=el('button','pill small','Put back where they were');rs.type='button';rs.dataset.tip='Size, place and turn back to how they came';rs.onclick=()=>setPicked('Put back',it=>{for(const k of ['px','py','ox','oy','rot','prot'])it[k]=0;it.zm=100;it.fz=100;});row.append(rs);
+  w.append(row,el('p','hint','⌘- or Ctrl-click a row to add it or take it out; Shift-click picks every row between.'));mediaBox.append(w);}
 /* 1.4 – with a row open, a slider in Motion (its time, transition, movement) changes what that row says: only it is made again */
 function paintOpenRow(){const id=[...openRows][0],i=items.findIndex(x=>x.id===id),old=id&&mediaBox.querySelector(`.slot[data-id="${id}"]`);if(i<0||!old){paintMedia();return;}
   trims=trims.filter(t=>t.it!==items[i]);const BR=beatListInfo(),n=rowOf_(items[i],i,enlargeMap(),BR);old.replaceWith(n);}
 function rowOf_(it,i,enl,BR){
     const row=el('div','slot'),top=el('div','slot-top'),th=el('span','mthumb'),main=el('div','slot-main'),nm=el('div','slot-name',it.title?it.title.split('\n')[0].replace(/[*{}]|#[0-9a-f]{3,8}:/gi,''):it.name),meta=el('div','slot-meta');
     const lay=isLayer(it,i),trimmed=it.kind==='video'&&(+it.start>0||+it.end>0);
-    th.append(thumbOf(it));meta.textContent=(lay?'Layer'+(it.place==='behind'?', behind':'')+' · ':!S.pile&&S.layout==='one'&&i>0&&it.join==='over'?'Over the last · ':'')+(it.kind==='video'?`Video · ${(+it.dur||0).toFixed(1)} s`+(trimmed?` · plays ${(+it.start||0).toFixed(1)}–${(+it.end>(+it.start||0)?+it.end:+it.dur||0).toFixed(1)} s`:'')+(it.fixed?' · range put right':''):`Image · ${it.w} × ${it.h}`)+(it.blend&&it.blend!=='normal'?` · ${optLabel(BLENDS,it.blend)}`:'')+(it.opa!=null&&+it.opa<100?` · ${Math.round(+it.opa)}%`:'')+(!lay&&S.layout==='one'&&+it.hold>0?` · on for ${+(+it.hold).toFixed(2)} s`:'')+(it.title?` · ${it.name}`:'');if(it.fixed)meta.title='Its stream said full range while the file said video range – Segue made them agree, so the colours come out as they should';
+    th.append(thumbOf(it));meta.textContent=(lay?'With the last'+(it.place==='behind'?', behind':'')+' · ':!S.pile&&S.layout==='one'&&i>0&&it.join==='over'?'Over the last · ':'')+(it.kind==='video'?`Video · ${(+it.dur||0).toFixed(1)} s`+(trimmed?` · plays ${(+it.start||0).toFixed(1)}–${(+it.end>(+it.start||0)?+it.end:+it.dur||0).toFixed(1)} s`:'')+(it.fixed?' · range put right':''):`Image · ${it.w} × ${it.h}`)+(it.blend&&it.blend!=='normal'?` · ${optLabel(BLENDS,it.blend)}`:'')+(it.opa!=null&&+it.opa<100?` · ${Math.round(+it.opa)}%`:'')+(!lay&&S.layout==='one'&&+it.hold>0?` · on for ${+(+it.hold).toFixed(2)} s`:'')+(it.title?` · ${it.name}`:'');if(it.fixed)meta.title='Its stream said full range while the file said video range – Segue made them agree, so the colours come out as they should';
     if(BR&&BR.note.has(i))meta.append(el('span','beats',BR.note.get(i)));
     {const k=enl.get(it);if(k>1.08){const e=el('span','enl',` · shown at ${Math.round(k*100)}%`);e.dataset.tip=`Drawn bigger than its own pixels – up to ${k.toFixed(2)}× – so it can’t be fully crisp. For a crisp export it would need ${Math.ceil(it.w*k)} × ${Math.ceil(it.h*k)} px.`;meta.append(e);}}
+    /* 1.7 – a dot by the name when the piece has settings of its own */
+    {const d=el('span','cdot');d.setAttribute('aria-hidden','true');nm.append(d);if(ownSettings(it)){top.classList.add('chg');d.dataset.tip='Has settings of its own';}}
     main.append(nm,meta);main.setAttribute('role','button');main.tabIndex=0;main.setAttribute('aria-expanded',openRows.has(it.id));main.setAttribute('aria-label',`${i+1}. ${it.name} – details`);
     /* opening a row selects the piece and takes the playhead to it (0.6) */
-    const tog=()=>{if(openRows.has(it.id)){openRows.delete(it.id);if(selId===it.id)selId=null;}else{openRows.clear();openRows.add(it.id);selId=it.id;}seekTo(it);paintMedia();dirty=true;};main.onclick=tog;   /* one piece open at a time (0.18) */
+    const tog=()=>{if(openRows.has(it.id)){openRows.delete(it.id);if(selId===it.id)selId=null;}else{openRows.clear();openRows.add(it.id);selId=it.id;}seekTo(it);paintMedia();dirty=true;};   /* one piece open at a time (0.18) */
+    /* 1.7 – several at once: ⌘ or Ctrl adds a piece to those picked, Shift picks the run from the last one to this */
+    main.onclick=e=>{if(e.metaKey||e.ctrlKey){pickToggle(it.id);return;}if(e.shiftKey&&pickFrom){pickRange(pickFrom,it.id);return;}if(picked.size){picked.clear();}pickFrom=it.id;tog();};
+    if(picked.has(it.id))row.classList.add('picked');
     th.style.cursor='pointer';th.onclick=()=>{selId=it.id;seekTo(it);paintMedia();dirty=true;};main.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}};
     const rm=el('button','pill small icon');rm.type='button';rm.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';rm.dataset.tip='Remove';rm.setAttribute('aria-label','Remove '+it.name);rm.onclick=e=>{e.stopPropagation();removeItems([it.id],`Removed ${it.name}`);};
     const grip=el('span','grip');grip.innerHTML=ICON.grip;grip.setAttribute('aria-hidden','true');top.append(grip,th,main,rm);row.append(top);if(openRows.has(it.id))row.classList.add('open');row.dataset.id=it.id;if(lay)row.classList.add('layer');if(hoverOp&&hoverOp.item===it)row.classList.add('hover');
@@ -860,12 +975,14 @@ function frameAspect(it){const o=cur&&cur.ops.find(q=>q.item===it&&q.rect&&q.rec
 /* A piece's own settings (0.9). What it is comes first – in Slides, whether it's a slide of its own or sits on the
    one before – then groups in the panel's own terms (a rule, a bold title, a chevron; each remembered open or shut
    for every piece): Timing, Position or Crop, Look, Plays, and the Caption, shut until wanted. */
-const DET_SHUT={caption:true,timing:true,look:true,plays:true};   /* 0.14: open are the ones you drag on the canvas – Position, Crop (and a layer's Layer) */
 function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',layer=isLayer(it,i);let cur=det;
   const qm=(w,label,tip)=>{if(!tip)return;const q=el('button','q','?');q.type='button';q.dataset.tip=tip;q.setAttribute('aria-label',label+': '+tip);w.append(q);};
   /* a group: shut or open the same for every piece, its blue dot when shut and something inside has changed */
+  /* 1.7 – a group opens by itself when something in it has been changed for this piece, and is shut otherwise, saying
+     what's set; once you open or shut one yourself, it stays that way for every piece */
   const grp=(id,title,dot,sum)=>{const box=el('div','fold det-fold'),hd=el('button','fold-head'),body=el('div','fold-body'),ch=el('span','chev');hd.type='button';ch.innerHTML=CHEV;
-    const key='piece:'+id,open=FOLDS[key]!=null?FOLDS[key]:!DET_SHUT[id],paint=o=>{body.hidden=!o;hd.setAttribute('aria-expanded',o);if(o)requestAnimationFrame(()=>syncRanges(body));};paint(open);
+    const key='p17:'+id,paint=o=>{body.hidden=!o;hd.setAttribute('aria-expanded',o);if(o)requestAnimationFrame(()=>syncRanges(body));};paint(false);
+    box._init=()=>paint(FOLDS[key]!=null?FOLDS[key]:!!(dot?dot():body.querySelector('.chg')));
     hd.onclick=()=>{const o=body.hidden;FOLDS[key]=o;LS.set('folds',FOLDS);paint(o);};const sm=el('span','sum');hd.append(el('span',null,title),el('span','cdot'),sm,ch);box.append(hd,body);det.append(box);cur=body;if(sum)try{sm.textContent=sum()||'';}catch(e){}
     box._mark=()=>hd.classList.toggle('chg',!!(dot?dot():body.querySelector('.chg')));return box;};
   const groups=[];const G=(id,title,dot,sum)=>{const g=grp(id,title,dot,sum);groups.push(g);return g;};
@@ -876,6 +993,11 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
     const cx=el('button','cx');cx.type='button';cx.dataset.tip='Changed – click to put it back';cx.setAttribute('aria-label',`${label} – changed; put it back`);cx.onclick=e=>{e.stopPropagation();s.value=def;s.onchange();};
     hd.append(lb);qm(hd,label,tip);w.append(hd,s,cx);cur.append(w);mark();return s;};
   const hint=t=>{const p=el('p','hint',t);cur.append(p);return p;};
+  /* a choice of a few short answers, as the panel's own (1.7): buttons side by side, a menu where they don't fit */
+  const segPick=(label,opts,now,on,tip)=>{const w=el('div','ctl'),hd=el('div','ctl-head');hd.append(el('span',null,label));qm(hd,label,tip);w.append(hd);
+    const g=el('div','seg'),m=el('select','seg-menu');g.setAttribute('role','group');g.setAttribute('aria-label',label);m.setAttribute('aria-label',label);
+    for(const [v,t,tp] of opts){const b=el('button','pill small',t);b.type='button';if(tp)b.dataset.tip=tp;b.setAttribute('aria-pressed',v===now);b.onclick=()=>on(v);g.append(b);const op=el('option',null,t);op.value=v;m.append(op);}
+    m.value=now;m.onchange=()=>on(m.value);w.append(g,m);cur.append(w);fitSeg(g);segRO.observe(g);requestAnimationFrame(()=>placeHL(g));return w;};
   const moved=()=>(+it.px||0)!==0||(+it.py||0)!==0||(+it.ox||0)!==0||(+it.oy||0)!==0||(it.zm!=null&&+it.zm!==100)||(it.fz!=null&&+it.fz!==100)||(+it.rot||0)!==0||(+it.prot||0)!==0;
   const turnRow=(key,tip)=>itemRange(cur,it,{label:'Turn',key,min:-180,max:180,step:1,def:0,unit:'°',tip});
   const resetRow=()=>{if(!moved())return;const row=el('div','btn-row'),rs=el('button','pill small','Reset');rs.type='button';rs.dataset.tip='Put it back where it was';rs.onclick=()=>{for(const k of ['px','py','ox','oy','rot','prot'])it[k]=0;it.zm=100;it.fz=100;saveItems();dirty=true;paintMediaKeepFocus();};row.append(rs);cur.append(row);};
@@ -883,47 +1005,62 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
   /* 1.6 – a clip the next slide lands on: what it does beneath it */
   const beneath=()=>{if(!one||S.pile||it.kind!=='video')return;let nx=null;for(let j=i+1;j<items.length;j++)if(!isLayer(items[j],j)){nx=items[j];break;}if(!nx||nx.join!=='over')return;
     pick('Beneath','under',[['on','Plays on'],['loop','Loops'],['hold','Holds']],'on',`While ${nx.name} sits over it. Plays on: on from where it was, past Out to the end of the clip, then round from In. Loops: In to Out, round, as on its own. Holds: stops on the frame it was on.`);};
-  /* Slides: is it a slide of its own, or on the one before? – first, because everything else follows from it */
-  /* Slides: a piece is a slide, or a layer on the piece above it in the list (0.11: a switch in plain words – it was
-     'Sits: Its own slide / On the one before'). A blend turns it into a layer by itself, so the blend has something to work on. */
-  if(one&&i>0){const above=base(),tr=el('div','toggle-row layer-sw'),tb=el('button','toggle');tb.type='button';tb.setAttribute('role','switch');tb.setAttribute('aria-checked',it.join==='on');
-    tb.setAttribute('aria-label','Layer on the piece above');tb.append(el('span','box'),el('span',null,'Layer on above'));
-    tb.onclick=()=>{it.join=it.join==='on'?'own':'on';saveItems();dirty=true;paintMediaKeepFocus();refreshAll();};tr.append(tb);
-    qm(tr,'Layer on the piece above',`Off: it’s a slide of its own, in its turn. On: it sits on ${above?above.name:'the piece above'} – in front or behind, placed and sized anywhere, blended with it – and comes and goes with it.`);det.append(tr);
-    /* 1.6 – a slide of its own that lands on the last, which stays beneath it (and plays on, if it's a clip) */
-    if(!layer&&!S.pile&&above){const ow=el('div','toggle-row layer-sw'),ob=el('button','toggle');ob.type='button';ob.setAttribute('role','switch');ob.setAttribute('aria-checked',it.join==='over');
-      ob.setAttribute('aria-label','Over the last slide');ob.append(el('span','box'),el('span',null,'Over the last'));
-      ob.onclick=()=>{it.join=it.join==='over'?'own':'over';saveItems();dirty=true;paintMediaKeepFocus();refreshAll();};ow.append(ob);
-      qm(ow,'Over the last slide',`Off: it takes the place of ${above.name}. On: it lands on it, in its own turn – ${above.name} stays beneath, a clip playing on, until a slide that’s off comes in. Drag a corner in on the canvas to make it smaller than the frame, and ${above.name} shows round it.`);det.append(ow);}}
+  /* 1.7 – how it shows against the slide before it: one choice, three answers (Steve, 4 Dec: "i cannot tell the
+     difference between 'layer on above' and 'over the last'" – two switches, each hiding the other). After it: its
+     own slide, in its turn, taking the last one's place. Over it: its own slide, in its turn, landing on the last one,
+     which stays beneath. With it: part of the last one, on screen at the same time – a layer, anywhere on it. */
+  const above=one&&i>0?base():null;
+  if(above){const now=layer?'with':it.join==='over'&&!S.pile?'over':'after';
+    segPick('Shows',[['after','After it',`Its own slide – ${above.name} goes`],...(S.pile?[]:[['over','Over it',`Its own slide, landing on ${above.name}, which stays beneath`]]),['with','With it',`Part of ${above.name}, on screen at the same time`]],now,
+      v=>{if(v===now)return;it.join=v==='with'?'on':v==='over'?'over':'own';saveItems();dirty=true;paintMediaKeepFocus();refreshAll();},
+      'How it shows against the slide before it in the list. After it: a slide of its own, in its turn – the one before goes. Over it: a slide of its own, in its turn, landing on the one before, which stays beneath (and a clip there plays on). With it: part of the one before, on screen at the same time – a layer, placed anywhere on it, in front or behind.');
+    hint(now==='after'?`Its own slide, after ${above.name} – which goes.`:now==='over'?`Its own slide, landing on ${above.name} – which stays beneath until a slide shows after it.`:`Part of ${above.name}, on screen with it – drag it anywhere on the canvas.`);}
   /* Frames (0.16): a piece can have a frame of its own */
   if(S.layout==='frames'){const F=Math.max(1,Math.round(+S.fCols)||1)*Math.max(1,Math.round(+S.fRows)||1);cur=det;
     pick('Frame','slot',[['0','Any – dealt round'],...Array.from({length:F},(_,n)=>[String(n+1),`Frame ${n+1}`])],'0','Give this piece a frame of its own. Frames count across, then down. A frame with pieces of its own shows only those, in turn; the rest are dealt round the other frames.');}
+  /* 1.7 – Place: one name for where it sits, whatever it sits in (it was Crop or Position, by kind and by whether it
+     was a layer – Steve: "unify this"). It's moved, sized and turned on the canvas, so the group starts shut, saying
+     what's set; the exact values and Reset are inside. */
+  const placeSum=()=>{const n=k=>+it[k]||0,z=k=>it[k]!=null&&Math.abs(+it[k]-100)>.5,t=[];
+    if(layer){if(it.place==='behind')t.push('Behind');if(it.lfit==='fill')t.push('Fills the slide');}
+    if(S.layout==='one'&&S.oneFit==='shape'&&!layer){if(z('fz'))t.push(`Shape ${Math.round(+it.fz)}%`);if(n('ox')||n('oy'))t.push('shape moved');}
+    if(z('zm'))t.push(`Size ${Math.round(+it.zm)}%`);if(n('px')||n('py')||((layer||(S.layout==='one'&&S.oneFit==='own'))&&(n('ox')||n('oy'))))t.push('moved');
+    const tn=n('rot')||n('prot');if(tn)t.push(`turned ${tn>0?'+':''}${+tn.toFixed(1)}°`);return t.join(' · ')||'As it came';};
+  const placeGroup=fill=>{G('place','Place',()=>moved()||(layer&&((it.place&&it.place!=='front')||(it.lfit&&it.lfit!=='own'))),placeSum);fill();
+    hint('Move it, size it from its corners and turn it on the canvas – the arrow keys nudge it, Shift for ten at a time.');resetRow();};
+  const across=(key,u)=>itemRange(cur,it,u==='%'?{label:'Across',key,min:-100,max:100,step:1,def:0,unit:'%',tip:'Which part shows across: −100% the right edge, 100% the left'}:{label:'Across',key,min:-1200,max:1200,step:1,def:0,unit:' px'});
+  const updown=(key,u)=>itemRange(cur,it,u==='%'?{label:'Up and down',key,min:-100,max:100,step:1,def:0,unit:'%',tip:'Which part shows up and down: −100% the bottom, 100% the top'}:{label:'Up and down',key,min:-1200,max:1200,step:1,def:0,unit:' px'});
+  /* 1.7 – Movement: the picture's own slow move while it's on screen, on top of the transitions (Steve: "simple pan up
+     down left right with inertia / or movement types (and the amount)") */
+  const FEELS=[['steady','Steady'],['glide','Glides'],['smooth','Smooth']];
+  const movementGroup=()=>{const MV=[['none','None'],['in','Zoom in'],['out','Zoom out'],['left','Pan left'],['right','Pan right'],['up','Pan up'],['down','Pan down'],['drift','Drift'],...(S.oneFit==='bleed'?[]:[['parallax','Parallax']])];
+    const glob=optLabel(KB,S.kb==='parallax'&&S.oneFit==='bleed'?'drift':S.kb)||'None',m=it.moves&&it.moves!=='default'?it.moves:null,eff=m||S.kb||'none';
+    G('movement','Movement',null,()=>[m?optLabel(MV,m):`As set · ${glob}`,+it.mvAmt>0?`${+it.mvAmt}%`:'',it.mvFeel&&it.mvFeel!=='steady'?optLabel(FEELS,it.mvFeel):''].filter(Boolean).join(' · '));
+    pick('Type','moves',[['default',`As set · ${glob}`]].concat(MV),'default','A slow move while it’s on screen, on top of the transitions – it pans or zooms in its frame (As it is: the whole slide moves). Drift goes the way Motion’s Direction says.');
+    if(eff!=='none'){itemRange(cur,it,{label:'Amount',key:'mvAmt',min:0,max:30,step:.5,def:0,unit:'%',fmt:v=>v>0?`${+v}%`:`As set · ${+S.kbAmt}%`,tip:'How far it moves while it’s on screen'});
+      pick('Feel','mvFeel',FEELS,'steady','Steady: the same speed all the way. Glides: quick to start, easing to a stop – like something thrown. Smooth: eases in and out.');}};
   if(layer){
-    G('layer','Layer');
-    pick('Order','place',[['front','In front'],['behind','Behind']],'front','In front of the slide, or behind it – behind shows where the slide is see-through or blended');
-    pick('Fit','lfit',[['own','As it is'],['fill','Fill the slide']],'own','As it is: all of it, fitted inside the slide, at the size below. Fill the slide: cropped to cover it.');
-    /* a build: it can arrive after its slide has landed, and stays until the slide goes */
-    pick('Arrives','lin',[['with','With the slide'],['fade','Fades in'],['rise','Rises in'],['grow','Grows in'],['cut','Cuts in']],'with','With the slide, or on its own after the slide has landed – a build, as in a deck. It leaves with the slide.');
+    const LIN=[['with','With the slide'],['fade','Fades in'],['rise','Rises in'],['grow','Grows in'],['cut','Cuts in']];
+    G('timing','Timing',null,()=>{const h=it.lin||'with';return h==='with'?'With the slide':`${optLabel(LIN,h)} after ${(+(it.lafter==null?.3:it.lafter)).toFixed(2)} s`;});
+    /* a build: it can come in after its slide has landed, and stays until the slide goes */
+    pick('Transition','lin',LIN,'with','With the slide, or on its own after the slide has landed – a build, as in a deck. It leaves with the slide.');
     if((it.lin||'with')!=='with'){itemRange(cur,it,{label:'After',key:'lafter',min:0,max:8,step:.05,def:.3,unit:' s',tip:'How long after the slide has landed'});
-      if(it.lin!=='cut')itemRange(cur,it,{label:'Over',key:'lover',min:.1,max:2,step:.05,def:.6,unit:' s'});}
-    G('position','Position');
-    itemRange(cur,it,{label:'Across',key:'ox',min:-1200,max:1200,step:1,def:0,unit:' px'});itemRange(cur,it,{label:'Up and down',key:'oy',min:-1200,max:1200,step:1,def:0,unit:' px'});
-    itemRange(cur,it,{label:'Size',key:'zm',min:5,max:400,step:1,def:100,unit:'%',tip:'100%: as big as fits the slide (or fills it)'});
-    turnRow('rot','Turn it – or drag just outside one of its corners on the canvas');
-    hint('Or drag it on the canvas – its corners size it, just outside a corner turns it; the arrow keys nudge it.');resetRow();}
+      if(it.lin!=='cut')itemRange(cur,it,{label:'Takes',key:'lover',min:.1,max:2,step:.05,def:.6,unit:' s',tip:'How long it takes to come in'});}
+    placeGroup(()=>{pick('Order','place',[['front','In front'],['behind','Behind']],'front','In front of the slide, or behind it – behind shows where the slide is see-through or blended');
+      pick('Fit','lfit',[['own','As it is'],['fill','Fill the slide']],'own','As it is: all of it, fitted inside the slide, at its size. Fill the slide: cropped to cover it.');
+      across('ox');updown('oy');itemRange(cur,it,{label:'Size',key:'zm',min:5,max:400,step:1,def:100,unit:'%',tip:'100%: as big as fits the slide (or fills it)'});turnRow('rot','Turn it');});}
   else{
     /* Slides: this slide's own time, transition and movement – each says what it falls back to */
     /* 1.5 – with the beat on, a slide's own time is in beats (and a clip loops or fits in it) */
     if(one&&E.beatOn(S)){const vid=it.kind==='video',ks=items.filter(x=>!isLayer(x,items.indexOf(x))),B=E.beatSlots(S,ks),s0=Math.max(0,ks.indexOf(it)),nb=B.beats[s0]||1,
         dflt=vid?(+S.bClip>0?fmtBeats(+S.bClip):'its own length'):fmtBeats(S.bStill),held=B.runs.some(r=>r.pad&&r.b-1===s0),after=()=>{paintMediaKeepFocus();refreshAll();};
-      G('timing','Timing',null,()=>[+it.beats>0?fmtBeats(it.beats):'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):'',it.moves&&it.moves!=='default'?optLabel(KB,it.moves):''].filter(Boolean).join(' · ')||'As set');
+      G('timing','Timing',null,()=>[+it.beats>0?fmtBeats(it.beats):'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):''].filter(Boolean).join(' · ')||'As set');
       pick('On screen','beats',[['',`As set · ${dflt}`],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars'],['16','4 bars']],'','This piece’s own time on screen, in beats – a bar is four. As set: Each still or Each clip, in Beat.',after);
       hint(`${fmtBeats(nb)} – ${(nb*B.sec).toFixed(2)} s at ${+(+S.bpm).toFixed(2)} bpm${held?', held to the bar line':''}.`);
       if(vid){pick('The clip','timeBy',[['loop','Loops in its time'],['fit','Fits its time']],'loop','Loops: plays from In, going round between In and Out for as long as it’s on. Fits: sped up or slowed so In to Out fills its time exactly, once.',after);trimBlock(cur,it,()=>{});beneath();}
-      pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());
-      pick('Movement','moves',[['default',`As set · ${optLabel(KB,S.kb)}`]].concat(KB.filter(o=>o[0]!=='vary'&&!(S.oneFit==='bleed'&&o[0]==='parallax')).map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
+      pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
     else if(one){const vid=it.kind==='video',by=vid?(it.timeBy||'loop'):'loop',ownHold=()=>{const k=items.filter(x=>!isLayer(x,items.indexOf(x)));return E.holdFor(S,k,Math.max(0,k.indexOf(it)),+S.hold||0,+S.dur||0);};
-      G('timing','Timing',null,()=>[vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:vid&&by==='fit'?`${(+it.hold>0?+it.hold:+S.hold).toFixed(2)} s · fitted`:+it.hold>0?`${+(+it.hold).toFixed(2)} s`:'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):'',it.moves&&it.moves!=='default'?optLabel(KB,it.moves):''].filter(Boolean).join(' · ')||'As set');
+      G('timing','Timing',null,()=>[vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:vid&&by==='fit'?`${(+it.hold>0?+it.hold:+S.hold).toFixed(2)} s · fitted`:+it.hold>0?`${+(+it.hold).toFixed(2)} s`:'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):''].filter(Boolean).join(' · ')||'As set');
       /* 1.3 – a clip's time and its In and Out are one thing (Steve, 13 Nov: "'plays' … should better link to timing on
          screen … an option to slow or speed to a specific time set"). The clip either sets the time (at its own speed –
          trim it and the time follows), fits the time set (sped up or slowed to fill it, once), or loops in it. */
@@ -936,40 +1073,31 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
       if(vid&&by==='fit'){const p=hint('');speedNote=()=>{const P=planNow(),k=items.filter(x=>!isLayer(x,items.indexOf(x))),s=Math.max(0,k.indexOf(it));let V=P.L;if(P.gone&&P.arrive)V=((P.gone[s]-P.arrive[s])%P.L+P.L)%P.L||P.L;
         const rate=E.clipLen(it)/Math.max(.05,V);p.textContent=`In to Out (${E.clipLen(it).toFixed(2)} s) plays at ${rate>=10?rate.toFixed(0):rate.toFixed(2)}× – it fills the ${V.toFixed(2)} s it’s in view, moves included.`;};speedNote();}
       if(vid){trimBlock(cur,it,()=>{if(by==='clip'){r.inp.value=ownHold();r.val.textContent=`${ownHold().toFixed(2)} s · the clip’s`;refreshAll();}if(speedNote)speedNote();});beneath();}
-      pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());
-      pick('Movement','moves',[['default',`As set · ${optLabel(KB,S.kb)}`]].concat(KB.filter(o=>o[0]!=='vary'&&!(S.oneFit==='bleed'&&o[0]==='parallax')).map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
-    /* where it sits: As it is moves the slide itself; anything cropped moves the picture inside its frame */
+      pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
+    if(one)movementGroup();
+    /* where it sits: As it is moves the slide itself; In a shape moves the shape and the picture in it; anything else
+       cropped moves the picture inside its frame */
     const own=one&&S.oneFit==='own',shp=one&&S.oneFit==='shape',crop=!own&&(S.fit!=='fit'||(one&&S.oneFit==='bleed'));
-    /* In a shape (0.13): the shape itself – where it sits and how big, for this slide */
-    if(shp){G('position','Position');
-      itemRange(cur,it,{label:'Across',key:'ox',min:-1200,max:1200,step:1,def:0,unit:' px'});itemRange(cur,it,{label:'Up and down',key:'oy',min:-1200,max:1200,step:1,def:0,unit:' px'});
-      itemRange(cur,it,{label:'Size',key:'fz',min:20,max:400,step:1,def:100,unit:'%',tip:'This slide’s shape bigger or smaller than the rest'});
-      turnRow('rot','Turn the shape – or drag just outside one of its corners on the canvas');
-      hint('The arrow keys nudge it on the canvas – hold Shift for ten at a time.');if(!crop)resetRow();}   /* what to drag is said once, by the guide top left (0.17) */
-    if(own||crop){G(own?'position':'crop',own?'Position':'Crop');const again=()=>paintMediaKeepFocus();
-      if(own){itemRange(cur,it,{label:'Across',key:'ox',min:-1200,max:1200,step:1,def:0,unit:' px'});itemRange(cur,it,{label:'Up and down',key:'oy',min:-1200,max:1200,step:1,def:0,unit:' px'});
-        itemRange(cur,it,{label:'Size',key:'zm',min:20,max:400,step:1,def:100,unit:'%',tip:'This slide bigger or smaller than the rest'});
-        turnRow('rot','Turn it – or drag just outside one of its corners on the canvas');
-        hint('Or drag it on the canvas – its corners size it, just outside a corner turns it; the arrow keys nudge it.');}
-      else{const fa=frameAspect(it),ia=it.w&&it.h?it.w/it.h:fa,zoomed=Math.abs((+it.zm||100)-100)>.5||!!(+it.prot),wide=ia>fa*1.005,tall=ia<fa/1.005,zm0=+it.zm||100;
-        if(zoomed||wide)itemRange(cur,it,{label:'Across',key:'px',min:-100,max:100,step:1,def:0,unit:'%',tip:'Which part shows across: −100% the right edge, 100% the left'});
-        if(zoomed||tall)itemRange(cur,it,{label:'Up and down',key:'py',min:-100,max:100,step:1,def:0,unit:'%',tip:'Which part shows up and down: −100% the bottom, 100% the top'});
-        itemRange(cur,it,{label:'Zoom',key:'zm',min:20,max:400,step:1,def:100,unit:'%',change:()=>{overIfSmall(it,zm0);again();},tip:one?'Crop in tighter – or, under 100%, smaller than its frame, sitting over the last slide, which shows round it.':'Crop in tighter – or, under 100%, smaller than its frame. Zoomed in, it can move both ways.'});
-        itemRange(cur,it,{label:'Turn',key:'prot',min:-180,max:180,step:1,def:0,unit:'°',change:again,tip:'Turn the picture inside its frame – it grows just enough to keep the frame covered. On the canvas: double-click it, then drag just outside a corner.'});
-        hint(!zoomed&&!wide&&!tall?'It fits its frame exactly – zoom in to move it.':'The arrow keys nudge the picture in its frame – hold Shift for ten at a time.');}
-      resetRow();}}
+    if(own||shp||crop)placeGroup(()=>{const again=()=>paintMediaKeepFocus();
+      if(shp){hint('The shape');across('ox');updown('oy');itemRange(cur,it,{label:'Size',key:'fz',min:20,max:400,step:1,def:100,unit:'%',tip:'This slide’s shape bigger or smaller than the rest'});turnRow('rot','Turn the shape');}
+      if(own){across('ox');updown('oy');itemRange(cur,it,{label:'Size',key:'zm',min:20,max:400,step:1,def:100,unit:'%',tip:'This slide bigger or smaller than the rest'});turnRow('rot','Turn it');}
+      else if(crop){const fa=frameAspect(it),ia=it.w&&it.h?it.w/it.h:fa,zoomed=Math.abs((+it.zm||100)-100)>.5||!!(+it.prot),wide=ia>fa*1.005,tall=ia<fa/1.005,zm0=+it.zm||100;
+        if(shp)hint('The picture in it');
+        if(zoomed||wide)across('px','%');if(zoomed||tall)updown('py','%');
+        itemRange(cur,it,{label:'Size',key:'zm',min:20,max:400,step:1,def:100,unit:'%',change:()=>{overIfSmall(it,zm0);again();},tip:one?'100%: it fills its frame. Bigger crops in; under 100% it’s smaller than the frame, sitting over the last slide, which shows round it.':'100%: it fills its frame. Bigger crops in; under 100% it’s smaller than the frame.'});
+        itemRange(cur,it,{label:'Turn',key:'prot',min:-180,max:180,step:1,def:0,unit:'°',change:again,tip:'Turn the picture in its frame – it grows just enough to keep the frame covered.'});}});}
   /* its own blend and opacity – and, once it blends, what it blends with */
   G('look','Look',null,()=>[it.blend&&it.blend!=='normal'?optLabel(BLENDS,it.blend):'',it.opa!=null&&+it.opa<100?`${Math.round(+it.opa)}%`:''].filter(Boolean).join(' · ')||'Normal');
   pick('Blend','blend',BLENDS,'normal','How it mixes with what’s beneath. Multiply darkens – white goes clear, so a scan or a texture sits into what’s under it. Screen lightens – black goes clear. Overlay deepens contrast; Difference flips colours.',()=>{
     /* Slides: a blend works on the piece above by itself – it becomes a layer on it, filling it (0.11) */
-    if(one&&i>0&&!layer&&it.join!=='over'&&it.blend&&it.blend!=='normal'){const b=base();it.join='on';if(!it.lfit)it.lfit='fill';itemFold=true;try{saveItems();}finally{itemFold=false;}dirty=true;toast(`${it.name} is now a layer on ${b?b.name:'the piece above'}, so the blend works on it`);refreshAll();seekTo(it);}
+    if(one&&i>0&&!layer&&it.join!=='over'&&it.blend&&it.blend!=='normal'){const b=base();it.join='on';if(!it.lfit)it.lfit='fill';itemFold=true;try{saveItems();}finally{itemFold=false;}dirty=true;toast(`${it.name} now shows with ${b?b.name:'the piece above'} – a layer on it – so the blend works on it`);refreshAll();seekTo(it);}
     paintMediaKeepFocus();});
   if(it.blend&&it.blend!=='normal'){const b=layer?base():null;
     hint(layer?(it.place==='behind'?`Behind ${b?b.name:'its slide'} – it shows where that’s see-through or blended.`:`Mixes with ${b?b.name:'its slide'}, beneath it.`):'Mixes with the background.');}
   itemRange(cur,it,{label:'Opacity',key:'opa',min:0,max:100,step:1,def:100,unit:'%',change:()=>paintMediaKeepFocus()});
   /* video: where it plays from and to, seen as frames (0.6) – and how its colours are read */
   /* a clip's In and Out: in Slides they're part of Timing (above); elsewhere, a group of their own */
-  if(it.kind==='video'){if(!one){G('plays','Plays',null,()=>{const a=+it.start||0,b=+it.end>a+.05?+it.end:+it.dur||0;return `${a.toFixed(1)}–${b.toFixed(1)} s`;});trimBlock(cur,it);}
+  if(it.kind==='video'){if(!one){G('timing','Timing',null,()=>{const a=+it.start||0,b=+it.end>a+.05?+it.end:+it.dur||0;return `${a.toFixed(1)}–${b.toFixed(1)} s`;});trimBlock(cur,it);}
     /* in Slides the colour switch sits in Look, with Blend and Opacity */
     const tr=el('div','toggle-row'),tb=el('button','toggle');tb.type='button';tb.setAttribute('role','switch');tb.setAttribute('aria-checked',!!it.levels);tb.setAttribute('aria-label','Lift washed-out colours');tb.append(el('span','box'),el('span',null,'Lift washed-out colours'));
     tb.onclick=()=>{it.levels=!it.levels;tb.setAttribute('aria-checked',it.levels);saveItems();dirty=true;};tr.append(tb);qm(tr,'Lift washed-out colours','For video whose greys look lifted and colours dull – it says it’s full range when it isn’t (Tempo’s promo MP4s up to 0.11.1). Reads it as video range.');cur.append(tr);}
@@ -979,14 +1107,17 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
       inp.id=`i_${key}_${it.id}`;lb.htmlFor=inp.id;inp.value=it[key]||'';inp.placeholder=ph||'';inp.spellcheck=false;
       inp.oninput=()=>{it[key]=inp.value;E.resetMeasure();dirty=true;saveItems();};inp.onchange=()=>{paintMediaKeepFocus();refreshAll();};hd.append(lb);w.append(hd,inp);cur.append(w);};
     txt('Title','title',true,'A title – Enter for a new line');txt('Line','line',true,'A line under it');txt('Tags','tags',false,'Tags, split with commas');}
-  groups.forEach(g=>g._mark());
+  groups.forEach(g=>{g._mark();g._init();});
   /* its foot (0.10): Duplicate on the left; Move up and down as two small arrows, bottom right */
   const r=el('div','det-end'),dup=el('button','pill small'),up=el('button','pill small icon arrow'),dn=el('button','pill small icon arrow');dup.type=up.type=dn.type='button';
   dup.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4 1.5h5a1.5 1.5 0 0 1 1.5 1.5v5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Duplicate</span>';
   dup.dataset.tip='A copy, settings and all, straight after it – ⌘D on the canvas';dup.setAttribute('aria-label','Duplicate '+it.name);dup.onclick=()=>duplicateItem(it.id);
   up.innerHTML=ARROW['-1'];dn.innerHTML=ARROW['1'];up.setAttribute('aria-label','Move up');dn.setAttribute('aria-label','Move down');up.dataset.tip='Move up';dn.dataset.tip='Move down';
   up.disabled=i===0;dn.disabled=i===items.length-1;up.onclick=()=>moveItem(it.id,i-1);dn.onclick=()=>moveItem(it.id,i+1);
-  const arr=el('div','det-arrows');arr.append(up,dn);r.append(dup,arr);det.append(r);
+  /* 1.7 – its settings, to put on others: Copy, then Paste on another piece or on several picked */
+  const cp=el('button','pill small','Copy settings');cp.type='button';cp.dataset.tip='Copy how this piece shows, moves, sits and looks – to paste on others';cp.onclick=()=>copySettings(it);
+  const ps=copied&&copied.id!==it.id?el('button','pill small','Paste'):null;if(ps){ps.type='button';ps.dataset.tip=`Put ${copied.name}’s settings on this piece`;ps.onclick=()=>pasteSettings([it.id]);}
+  const arr=el('div','det-arrows');arr.append(up,dn);r.append(dup,cp);if(ps)r.append(ps);r.append(arr);det.append(r);
   return det;}
 /* A clip's In and Out (0.6): a bar the length of the clip with its frames along it, the part that
    plays lit; drag either end, or the lit part to slide both. The frames at In and Out show under

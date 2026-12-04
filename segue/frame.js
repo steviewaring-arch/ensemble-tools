@@ -148,19 +148,16 @@ function layoutUI(){
   if(pj)pj.style.right=(g+(pcW?pcW+8:0))+'px';
   const rightEdge=()=>W-g-(pcW?pcW+8:0)-(pj&&!away&&pj.offsetWidth?pj.offsetWidth+8:0);
   let limit=rightEdge();
-  const sc=$('#scrub'),st=$('#toast');if(sc){sc.style.width='100px';
+  /* 1.7 – the scrub has gone up to the timeline, the length of the stage: the bottom line keeps Play, the time and
+     Export, and a note shortens itself to the room left */
+  const st=$('#toast');{
     /* a note in the bar comes and goes, so it doesn't count towards the room – it shortens itself instead */
-    const rest=isl.querySelector('.island-in').offsetWidth-100-(st?st.offsetWidth:0),room=()=>limit-base-16-rest;
-    /* the play bar is the thing you use: the project loses its name before the bar gives up much of its length */
-    if(room()<200&&!away){app.classList.add('tight-bar');limit=rightEdge();}
-    /* a note comes and goes, so it never shortens the play bar below 200 – the bar mustn't change length under you;
-       and a note you can press Undo on never goes, because that's the only way back */
+    const rest=isl.querySelector('.island-in').offsetWidth-(st?st.offsetWidth:0),room=()=>limit-base-16-rest;
+    /* a note you can press Undo on never goes, because that's the only way back: it needs about 72 px, and where it
+       hasn't got them the project gives up its name first (1.0) */
     const undoable=!!(st&&st.classList.contains('on')&&st.querySelector('.undo'));
-    /* Undo needs about 72 px to be pressed: where it hasn't got them, the project gives up its name first (1.0) */
-    if(undoable&&room()-200<72&&!away&&!app.classList.contains('tight-bar')){app.classList.add('tight-bar');limit=rightEdge();}
-    const need=st&&st.classList.contains('on')?Math.max(0,Math.min(150,room()-200)):0;
-    const w=Math.round(Math.max(100,Math.min(300,room()-need)));sc.style.width=w+'px';
-    if(st){const nr=room()-w;st.style.maxWidth=Math.max(0,Math.round(Math.min(360,nr)))+'px';st.classList.toggle('squeezed',nr<90&&!undoable);}
+    if(undoable&&room()<72&&!away){app.classList.add('tight-bar');limit=rightEdge();}
+    if(st){const nr=room();st.style.maxWidth=Math.max(0,Math.round(Math.min(360,nr)))+'px';st.classList.toggle('squeezed',nr<90&&!undoable);}
     isl.style.maxWidth=Math.max(240,Math.round(limit-base))+'px';}
   isl.style.left=Math.round(base)+'px';}
 /* the project chip top left and the chips top right share one line: where it's tight the info chips

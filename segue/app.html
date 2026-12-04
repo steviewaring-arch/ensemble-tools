@@ -4,6 +4,13 @@
 <div class="app">
   <main class="stage" id="stage">
     <div class="view" id="view"><canvas id="cv" width="1080" height="1350" aria-label="Preview of the loop"></canvas></div>
+    <!-- 1.7: what lies past the canvas – a selected picture's outline and handles, out on the pasteboard -->
+    <canvas class="keyline" id="keyline" aria-hidden="true"></canvas>
+    <!-- 1.7: the timeline – the loop across the stage, a line at each cut, the bars, the clips, the piece you've got -->
+    <div class="timeline glass" id="timeline">
+      <span class="scrubw"><span class="tl-clips" id="tlClips" aria-hidden="true"></span><span class="tl-sel" id="tlSel" aria-hidden="true"></span><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in loop"><span class="ticks" id="ticks" aria-hidden="true"></span><span class="ticks tl-bars" id="bars" aria-hidden="true"></span></span>
+      <span class="tl-at" id="tlAt" hidden></span>
+    </div>
   </main>
   <aside class="panel" id="panelBox">
     <div class="brand">
@@ -48,7 +55,6 @@
     <div class="island-row"><div class="island-in">
       <div class="isl-main" id="islandMain">
         <button class="ebtn icon" id="stepBack" type="button" aria-label="The slide before" data-tip="The slide before – , "><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.6 2.4 4 6l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ebtn" id="play" type="button" aria-label="Play">Play</button><button class="ebtn icon" id="stepOn" type="button" aria-label="The next slide" data-tip="The next slide – ."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.4 2.4 8 6l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <span class="scrubw"><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in loop"><span class="ticks" id="ticks" aria-hidden="true"></span></span>
         <span class="act-main" id="time">0.0 / 0.0 s</span>
       </div><span class="ep-div"></span>
       <div class="status" id="toast" role="status" aria-live="polite"></div>

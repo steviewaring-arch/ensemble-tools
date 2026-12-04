@@ -68,7 +68,7 @@ Three kinds, sorted 2 Dec 2026 by reading what each rule actually sets:
 | `.tblock-head` | placing only – where it sits in this tool's layout |
 | `.to` | sets a look (background, border) – not yet looked at |
 
-## Segue (90: 65 set a look, 25 placing)
+## Segue (103: 76 set a look, 27 placing)
 
 | component | what it is |
 |---|---|
@@ -76,6 +76,19 @@ Three kinds, sorted 2 Dec 2026 by reading what each rule actually sets:
 | `.bars` | sets a look (opacity) – not yet looked at |
 | `.beat-fit` | placing only – where it sits in this tool's layout |
 | `.below` | placing only – the house's drop line (`.slot.over::after`) moved under the row instead of over it, when a row will land after the one it's dropped on (Segue 1.6). Only Segue's Media list is dragged to reorder; if another tool's list gets that, it belongs beside the house rule |
+| `.keyline` | sets a look (position, pointer) – Segue 1.7's see-through layer over the stage, carrying a selected picture's outline and handles past the canvas. Only Segue draws pieces on a canvas that's an artboard |
+| `.media-find` | sets a look (input field) – 1.7, finding a piece in a long Media list by name, clips or changed. Only Segue's lists run to hundreds |
+| `.media-picked` | sets a look (background, keyline) – 1.7, the box that sets several picked pieces at once |
+| `.mp-head` | placing only – the picked box's top line |
+| `.mp-n` | sets a look (type) – how many are picked |
+| `.ph` | sets a look (opacity) – 1.7, every fourth bar on the timeline, a little stronger |
+| `.picked` | sets a look (outline) – 1.7, a Media row picked to set with others |
+| `.timeline` | sets a look (keyline, corner) – 1.7, the loop across the stage: cuts, bars, clips, the piece you've got. Only Segue has a timeline |
+| `.tl-at` | sets a look (fill, type) – 1.7, which slide is under the pointer on the timeline |
+| `.tl-bars` | placing only – the timeline's bar notches |
+| `.tl-clips` | sets a look (fill) – the timeline's bands where clips play |
+| `.tl-sel` | sets a look (fill, outline) – the piece you've got, outlined on the timeline |
+| `.tl-th` | sets a look (corner, fill) – the slide's thumbnail in the timeline's label |
 | `.beats` | sets a look (color) – not yet looked at |
 | `.chip-lab` | sets a look (color, font-size) – not yet looked at |
 | `.det-arrows` | placing only – where it sits in this tool's layout |

@@ -507,14 +507,17 @@ with sync_playwright() as p:
         row = pg.locator('.media-list .slot').nth(idx)
         if 'open' not in (row.get_attribute('class') or ''): row.locator('.slot-main').click(); time.sleep(.3)
         h = row.evaluate("e=>[...e.querySelectorAll('.slot-det>.fold>.fold-head>span:first-child')].map(x=>x.textContent+(x.parentElement.getAttribute('aria-expanded')==='false'?' (shut)':''))")
-        h = ['Layer switch'] * bool(row.evaluate("e=>!!e.querySelector('.slot-det>.layer-sw button.toggle[role=switch]')")) + h
+        h = ['Shows'] * bool(row.evaluate("e=>!!e.querySelector('.slot-det>.ctl .seg[aria-label=Shows]')")) + h
         row.locator('.slot-main').click(); time.sleep(.2)
         return h
     first_sh, second_sh, clip_sh = subheads(0), subheads(1), subheads(3)
     pg.evaluate("segue.items[2].join='on'"); layer_sh = subheads(2); pg.evaluate("segue.items[2].join='own'")
-    check('a piece’s detail (0.11): the “Layer on the piece above” switch first (from the second slide on), then groups – Timing (a clip’s In and Out in it from 1.3), Crop, Look, and the Caption shut; a layer’s: the switch, Layer, Position, Look',
-          first_sh == ['Timing', 'Crop', 'Look', 'Caption (shut)'] and second_sh == ['Layer switch', 'Timing', 'Crop', 'Look', 'Caption (shut)'] and clip_sh == ['Layer switch', 'Timing', 'Crop', 'Look', 'Caption (shut)']
-          and layer_sh == ['Layer switch', 'Layer', 'Position', 'Look'], f'{first_sh} {second_sh} {clip_sh} {layer_sh}')
+    # 1.7: Shows first (from the second slide on), then Timing, Movement, Place (one name, Crop or Position before), Look,
+    # Caption – each shut unless something in it is this piece's own; a layer's: Shows, Timing, Place, Look
+    nm = lambda h: [x.replace(' (shut)', '') for x in h]
+    check('a piece’s detail: Shows first (from the second slide on), then Timing, Movement, Place, Look and the Caption, shut unless changed; a layer’s: Shows, Timing, Place, Look',
+          nm(first_sh) == ['Timing', 'Movement', 'Place', 'Look', 'Caption'] and nm(second_sh) == ['Shows', 'Timing', 'Movement', 'Place', 'Look', 'Caption'] and nm(clip_sh) == ['Shows', 'Timing', 'Movement', 'Place', 'Look', 'Caption']
+          and nm(layer_sh) == ['Shows', 'Timing', 'Place', 'Look'] and all(x.endswith('(shut)') for x in first_sh[:4]), f'{first_sh} {second_sh} {clip_sh} {layer_sh}')
     pg.evaluate("segue.set('capOn',false)")
 
     # ---- 0.4: type a value; drag a piece; a looser pull back ----
@@ -809,6 +812,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{segue.applyPreset('Straight cuts');segue.set('xFormat','mp4');for(const it of segue.items)Object.assign(it,{join:'own',blend:'normal',ox:0,oy:0,px:0,py:0,zm:100});segue.refresh();const c=document.querySelector('section.card[data-id=media]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();}"); time.sleep(.3)
     pg.locator('#panel .media-list .slot').nth(1).locator('.slot-main').click(); time.sleep(.5)
     iid = pg.evaluate("segue.items[1].id")
+    pg.evaluate("document.querySelectorAll('.media-list .slot.open .fold-head').forEach(h=>{if(h.textContent.startsWith('Look')&&h.getAttribute('aria-expanded')==='false')h.click()})"); time.sleep(.2)   # 1.7: groups start shut unless changed
     pg.select_option(f'#i_blend_{iid}', 'multiply'); time.sleep(.4)
     note = pg.evaluate("[...document.querySelectorAll('.slot.open .hint')].map(h=>h.textContent).join(' | ')")
     pg.mouse.click(5, 5); pg.keyboard.press('Control+z'); time.sleep(.4)
@@ -928,16 +932,17 @@ with sync_playwright() as p:
     pg.evaluate("()=>{segue.applyPreset('Straight cuts');segue.items.forEach(i=>{i.join='own';i.blend='normal';});segue.refresh();const c=document.querySelector('section.card[data-id=media]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();document.querySelectorAll('.media-list .slot.open .slot-main').forEach(e=>e.click());}"); time.sleep(.5)
     pg.locator('#panel .media-list .slot').nth(1).locator('.slot-main').click(); time.sleep(.5)
     bid = pg.evaluate("segue.items[1].id")
+    pg.evaluate("document.querySelectorAll('.media-list .slot.open .fold-head').forEach(h=>{if(h.textContent.startsWith('Look')&&h.getAttribute('aria-expanded')==='false')h.click()})"); time.sleep(.2)   # 1.7: groups start shut unless changed
     pg.select_option(f'#i_blend_{bid}', 'multiply'); time.sleep(.6)
-    bl = pg.evaluate("()=>({join:segue.items[1].join,lfit:segue.items[1].lfit,toast:document.querySelector('#toast').textContent,sw:document.querySelector('.slot.open .layer-sw button.toggle').getAttribute('aria-checked'),clock:segue.clock,want:segue.momentOf(segue.items[1])})")
-    check('A blend on a slide of its own makes it a layer on the piece above, so it has something to mix with – and says so; the switch shows it',
-          bl['join'] == 'on' and bl['lfit'] in ('fill', 'own') and 'is now a layer on' in bl['toast'] and bl['sw'] == 'true' and abs(bl['clock'] - bl['want']) < .06, str(bl))
-    pg.locator('.slot.open .layer-sw button.toggle').click(); time.sleep(.4)
-    check('…and the switch turns it back into a slide of its own', pg.evaluate("segue.items[1].join") == 'own')
+    bl = pg.evaluate("()=>({join:segue.items[1].join,lfit:segue.items[1].lfit,toast:document.querySelector('#toast').textContent,sw:(document.querySelector('.slot.open .seg[aria-label=Shows] .pill[aria-pressed=true]')||{}).textContent,clock:segue.clock,want:segue.momentOf(segue.items[1])})")
+    check('A blend on a slide of its own makes it a layer on the piece above, so it has something to mix with – and says so; Shows says With it',
+          bl['join'] == 'on' and bl['lfit'] in ('fill', 'own') and 'a layer on it' in bl['toast'] and bl['sw'] == 'With it' and abs(bl['clock'] - bl['want']) < .06, str(bl))
+    pg.locator('.slot.open .seg[aria-label=Shows] .pill', has_text='After it').click(); time.sleep(.4)
+    check('…and After it makes it a slide of its own again', pg.evaluate("segue.items[1].join") == 'own')
     pg.evaluate("()=>{segue.items[1].blend='normal';segue.refresh();}"); time.sleep(.3)
     tk = pg.evaluate("""()=>{const P=segue.plan(),hs=P.segs.filter(g=>g.k==='hold'),ts=[...document.querySelectorAll('#ticks i')].map(e=>parseFloat(e.style.left));
       const w=document.querySelector('#scrub').getBoundingClientRect().width;return {n:ts.length,slides:hs.length,ts,want:hs.map(h=>h.t0/P.L*100),w};}""")
-    check('The play bar is longer and marks each slide with a fine tick where it starts', tk['n'] == tk['slides'] and tk['n'] >= 3 and tk['w'] >= 200
+    check('The timeline (1.7: across the stage) marks each slide with a fine line where it starts', tk['n'] == tk['slides'] and tk['n'] >= 3 and tk['w'] >= 500
           and all(abs(a - b) < 1 for a, b in zip(tk['ts'], tk['want'])), str(tk))
     mv = pg.evaluate("""()=>{const c=document.createElement('canvas').getContext('2d'),out={};segue.applyPreset('Masonry drift');
       const shown=()=>segue.ui.controls.filter(x=>x.w&&x.w.isConnected&&!x.w.hidden&&!x.w.closest('[hidden]')).map(x=>x.d.k);out.before=shown().includes('inMove');out.off=segue.S.inMove;
@@ -966,7 +971,11 @@ with sync_playwright() as p:
     pg.evaluate("()=>{segue.applyPreset('Straight cuts');segue.set('oneFit','bleed');segue.items.forEach(i=>{i.join='own';i.zm=100;});segue.refresh();segue.setPlaying(false);segue.setClock(segue.momentOf(segue.items[0]));}"); time.sleep(.4)
     cvb = pg.locator('#cv').bounding_box(); k6 = cvb['width'] / pg.evaluate("segue.E.canvasSize(segue.S)[0]")
     pg.mouse.click(cvb['x'] + cvb['width'] / 2, cvb['y'] + cvb['height'] / 2); time.sleep(.3)
-    pg.mouse.move(cvb['x'] + cvb['width'] - 2, cvb['y'] + cvb['height'] - 2); pg.mouse.down(); pg.mouse.move(cvb['x'] + cvb['width'] - 40, cvb['y'] + cvb['height'] - 30, steps=6); pg.mouse.up(); time.sleep(.3)
+    # 1.7: the handles are the picture's own – here the middle of its bottom side, which sits on the canvas's bottom edge
+    pb = pg.evaluate("(()=>{const r=document.querySelector('#cv').getBoundingClientRect(),[W]=segue.E.canvasSize(segue.S),k=r.width/W,o=segue.cur.ops.find(o=>o.item===segue.items[0]),it=o.item,fr=o.rect,s=Math.max(fr.w/it.w,fr.h/it.h)*(+it.zm||100)/100;return [r.left+(fr.x+fr.w/2)*k,r.top+(fr.y+fr.h/2)*k,it.w*s*k,it.h*s*k]})()")
+    if pb[3] <= cvb['height'] + 2: bx, by, dx, dy = pb[0], pb[1] + pb[3] / 2 - 1, 0, -30   # its bottom side's middle, on the canvas's edge
+    else: bx, by, dx, dy = pb[0] + pb[2] / 2 - 1, pb[1], -30, 0                             # its right side's middle
+    pg.mouse.move(bx, by); pg.mouse.down(); pg.mouse.move(bx + dx, by + dy, steps=6); pg.mouse.up(); time.sleep(.3)
     hd = pg.evaluate("()=>({zm:segue.items[0].zm,sel:segue.sel===segue.items[0].id,pos:!segue.ui.controls.find(c=>c.d&&c.d.k==='nudgeX').w.closest('.fold').hidden})")
     # 1.6: its corners zoom the picture (1.5.1), and a corner dragged in now takes it under 100% – smaller than its frame
     # (Steve, 3 Dec: "make it smaller than the canvas"). This used to assert it stayed at 100%. Still no Position section.
@@ -1063,7 +1072,7 @@ with sync_playwright() as p:
     pg.mouse.move(rr['cx'] - rr['w'] / 4, rr['cy'] + rr['h'] / 4); pg.mouse.down(); pg.mouse.move(rr['cx'] - rr['w'] / 4 + 20, rr['cy'] + rr['h'] / 4, steps=6); pg.mouse.up(); time.sleep(.3)
     s5 = pg.evaluate("(()=>{const i=segue.items[0];return {ox:i.ox,px:i.px||0}})()")
     check('Cropping without Alt (0.15): double-click a shape and a drag moves the picture inside it; Esc, and a drag moves the shape again',
-          'corners zoom' in hint15 and s4['px'] != s3['px'] and s4['ox'] == s3['ox'] and s5['px'] == s4['px'] and s5['ox'] != s4['ox'], f'{hint15} {s3} {s4} {s5}')
+          'corners size' in hint15 and s4['px'] != s3['px'] and s4['ox'] == s3['ox'] and s5['px'] == s4['px'] and s5['ox'] != s4['ox'], f'{hint15} {s3} {s4} {s5}')
     grp = pg.evaluate("[...document.querySelectorAll('.media-list .slot.open .slot-det .sub-h, .media-list .slot.open .slot-det .grp-h, .media-list .slot.open .slot-det h4')].map(e=>e.textContent.trim())")
     check('In a shape (0.13): dragging a slide moves its shape, a corner sizes it, and the ring at its centre moves the picture inside (0.15) – its row has Position as well as Crop',
           s1['ox'] > 0 and s1['oy'] > 0 and s1['px'] == 0 and s1['py'] == 0 and s2['fz'] > 100 and s2['zm'] == 100 and s3['ox'] == s2['ox'] and (s3['px'] != 0 or s3['py'] != 0), f'{s1} {s2} {s3} {grp}')
@@ -1086,15 +1095,18 @@ with sync_playwright() as p:
           rv['format'] and rv['shift'] == 'More in layout' and rv['sum'] and rv['sum'][0] and rv['sum'][1] != 'none', str(rv))
     pg.evaluate("document.querySelectorAll('.media-list .slot.open .slot-main').forEach(e=>e.click())"); time.sleep(.2)
     pg.locator('#panel .media-list .slot').nth(1).locator('.slot-main').click(); time.sleep(.6)
-    pr = pg.evaluate("""()=>{const d=document.querySelector('.media-list .slot.open .slot-det');return {labels:[...d.querySelectorAll('.ctl.sel label')].map(e=>e.textContent),sw:d.querySelector('.layer-sw .toggle span:last-child').textContent,
+    pr = pg.evaluate("""()=>{const d=document.querySelector('.media-list .slot.open .slot-det');return {labels:[...d.querySelectorAll('.ctl.sel label')].map(e=>e.textContent),sw:[...d.querySelectorAll('.seg[aria-label=Shows] .pill')].map(b=>b.textContent).join('/'),
       sums:[...d.querySelectorAll('.det-fold .fold-head')].map(h=>h.querySelector('span').textContent+':'+h.querySelector('.sum').textContent),hint:document.querySelector('#selHint').textContent,hidden:document.querySelector('#selHint').hidden};}""")
-    check('A piece’s row speaks the panel’s words – Transition and Movement, “Layer on above” – its groups say what they hold, and the canvas says what a drag does',
-          'Transition' in pr['labels'] and 'Movement' in pr['labels'] and 'Arrives by' not in pr['labels'] and pr['sw'] == 'Layer on above' and 'Timing:As set' in pr['sums'] and 'Look:Normal' in pr['sums']
-          and pr['hint'].startswith('Drag to move') and 'Alt' not in pr['hint'] and pr['hidden'] is False, str(pr))
+    # 1.7: Shows (After it / Over it / With it) in place of the two switches; Movement a group of its own; Place for Crop and Position
+    check('A piece’s row speaks the panel’s words – Shows, Timing, Movement, Place, Look – its groups say what they hold, and the canvas says what a drag does',
+          'Transition' in pr['labels'] and 'Type' in pr['labels'] and 'Arrives by' not in pr['labels'] and pr['sw'] in ('After it/Over it/With it', 'After it/With it') and 'Timing:As set' in pr['sums'] and 'Look:Normal' in pr['sums']
+          and any(x.startswith('Movement:As set') for x in pr['sums']) and 'Place:As it came' in pr['sums']
+          and pr['hint'] and 'Alt' not in pr['hint'] and pr['hidden'] is False, str(pr))
     ctx2 = b.new_context(viewport={'width': 1440, 'height': 900}); p2 = ctx2.new_page(); p2.goto(url); time.sleep(1.2); p2.set_input_files('#mediafile', IMGS[:2]); time.sleep(1.5)
     p2.evaluate("segue.applyPreset('Straight cuts')"); p2.locator('#panel .media-list .slot').nth(0).locator('.slot-main').click(); time.sleep(.6)
     op = p2.evaluate("[...document.querySelectorAll('.media-list .slot.open .det-fold .fold-head')].map(h=>h.querySelector('span').textContent+':'+h.getAttribute('aria-expanded'))"); ctx2.close()
-    check('…and opens on what you drag: Position and Crop open, Timing and Look shut until wanted', 'Timing:false' in op and 'Look:false' in op and any(x in op for x in ('Crop:true', 'Position:true')), str(op))
+    # 1.7: placing is done on the canvas now, so Place starts shut too – a group opens by itself only for what's this piece's own
+    check('…and opens on what’s its own: a fresh piece’s groups all shut, each saying what it holds', op == ['Timing:false', 'Movement:false', 'Place:false', 'Look:false'], str(op))
 
     # ---- 0.16: the audit – Frames that change whatever the count, a frame of a piece's own, one way to switch things on ----
     pg.keyboard.press('Escape'); time.sleep(.2)

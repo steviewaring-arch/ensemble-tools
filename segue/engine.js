@@ -588,8 +588,15 @@ function oneFinish(S,G,P,cam,ops){
     /* In a shape (0.13): the shape itself can be moved and sized for this slide too – its own Position and Size (fz); the crop keeps px, py, zm */
     else if(S.oneFit==='shape'){const z=clamp((+o.item.fz||100)/100,.2,4),w=r.w*z,h=r.h*z;r={x:r.x-(w-r.w)/2+(+o.item.ox||0)*G.u,y:r.y-(h-r.h)/2+(+o.item.oy||0)*G.u,w,h};o.frame=true;}
     /* 1.5 – a slide holding on a high point pushes in slowly (While it holds › Slow push in): 8%, or the Amount if that's more */
-    const hold=P.held&&P.held.has(mod(o.k,P.stops||1))&&S.hpMove!=='still',m=hold?'in':moveKind(S,o.item,o.i),pre=r,amt=hold?Math.max(amt0,.08):amt0;
-    if(m!=='none'&&amt>0){const u=uOf(P,cam,o.k),off=(m==='back'?-sg:sg)*(u-.5)*amt;
+    /* 1.7 – a piece's own movement (Steve, 4 Dec: "simple pan up down left right with inertia / or movement types (and the
+       amount)"): its own Amount, and its Feel – Steady all the way, Glides (quick to start, easing to a stop, like
+       something thrown) or Smooth (easing in and out) */
+    const it=o.item,own_=it.moves&&it.moves!=='default',amtI=+it.mvAmt>0?clamp(+it.mvAmt/100,0,.5):own_&&!(amt0>0)?.06:amt0;
+    const hold=P.held&&P.held.has(mod(o.k,P.stops||1))&&S.hpMove!=='still',m=hold?'in':moveKind(S,it,o.i),pre=r,amt=hold?Math.max(amtI,.08):amtI;
+    const fe=it.mvFeel||'steady',ease=u=>fe==='glide'?1-Math.pow(1-u,2.4):fe==='smooth'?(1-Math.cos(Math.PI*u))/2:u;
+    if(m==='left'||m==='right'||m==='up'||m==='down'){if(amt>0){const u=ease(uOf(P,cam,o.k)),ph=m==='left'||m==='right',off=(m==='left'||m==='up'?-1:1)*(u-.5)*amt;
+        if(own)r=Object.assign({},r,ph?{x:r.x+off*r.w}:{y:r.y+off*r.h});else o.inner={s:1+amt,x:ph?off:0,y:ph?0:off};}}
+    else if(m!=='none'&&amt>0){const u=ease(uOf(P,cam,o.k)),off=(m==='back'?-sg:sg)*(u-.5)*amt;
       if(m==='in'||m==='out'){const z=1+amt*(m==='in'?u:1-u);if(own){const w=r.w*z,h=r.h*z;r={x:r.x-(w-r.w)/2,y:r.y-(h-r.h)/2,w,h};}else o.inner={s:z,x:0,y:0};}
       else if(m==='drift'||m==='back'){if(own)r=Object.assign({},r,hz?{x:r.x+off*r.w}:{y:r.y+off*r.h});else o.inner={s:1+amt,x:hz?off:0,y:hz?0:off};}
       else if(m==='parallax'){r=Object.assign({},r,hz?{x:r.x+off*r.w}:{y:r.y+off*r.h});o.inner={s:1+amt,x:hz?-off:0,y:hz?0:-off};}}

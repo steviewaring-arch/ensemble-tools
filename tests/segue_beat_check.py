@@ -169,8 +169,9 @@ with sync_playwright() as p:
     n1 = pg.evaluate("document.querySelectorAll('.media-list .slot').length")
     check('A run folds away', n0 - n1 == 8, f'{n0} → {n1}')
     pg.locator('.run-head .run-tog').first.click(); time.sleep(.2)
-    ticks = pg.evaluate("[document.querySelector('#ticks').classList.contains('bars'),document.querySelectorAll('#ticks i').length]")
-    check('The play bar marks the bars', ticks[0] and ticks[1] == 5, str(ticks))
+    # 1.7: the timeline marks the bars alongside the cuts (they used to replace them on the play bar)
+    ticks = pg.evaluate("[document.querySelectorAll('#bars i').length,document.querySelectorAll('#ticks i').length]")
+    check('The timeline marks the bars, and the cuts with them', ticks[0] == 5 and ticks[1] > 5, str(ticks))
     # frames: exact at 30, not at 24 – with a way to fix it
     fit = pg.evaluate("segue.set('fps',24);segue.refresh();(()=>{const f=segue.beat.framesFit();const u=[...document.querySelectorAll('.beat-fit .pill')].find(b=>!b.hidden&&/fps/.test(b.textContent));return [f.ok,u?u.textContent:null]})()")
     check('At 24 fps a 0.2 s still is uneven, and Segue offers 25', fit == [False, 'Use 25 fps'], str(fit))
@@ -291,6 +292,8 @@ with sync_playwright() as p:
     check('A click on a high point in the lane drops it – and the hold goes', 8 in pg.evaluate('segue.S.hpDrop') and 8 not in pg.evaluate('segue.plan();segue.S.hpAt'), str(pg.evaluate('segue.S.hpDrop')))
     pg.locator('.beat-fit .pill', has_text='Back to the ones found').click(); time.sleep(.3)
     check('Back to the ones found', pg.evaluate('segue.S.hpDrop') == [] and 8 in pg.evaluate('segue.plan();segue.S.hpAt'))
+    pg.evaluate("document.querySelector('.wave canvas').scrollIntoView({block:'center'})"); time.sleep(.4)   # pressing the button above may have scrolled it
+    box = pg.evaluate("(()=>{const c=document.querySelector('.wave canvas'),r=c.getBoundingClientRect(),g=segue.track.grid(),D=segue.track.now.buf.duration;return {x:r.left+(g.at(8)+.2)/D*r.width,y:r.top+6,bar:g.bar/D*r.width}})()")
     pg.mouse.click(box['x'] - 4 * box['bar'], box['y']); time.sleep(.3)
     check('A click on an empty bar adds one', 4 in pg.evaluate('segue.S.hpAdd'), str(pg.evaluate('segue.S.hpAdd')))
     pg.evaluate('segue.ui.undo()'); time.sleep(.2)

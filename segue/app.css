@@ -3,7 +3,11 @@
      in the focus colour – not a black edge on half the row */
   .media-list .slot{position:relative}
   /* 1.4 – with a hundred pieces the list is long: rows off screen aren't laid out or drawn until they're scrolled to */
-  .media-list .slot:not(.open){content-visibility:auto;contain-intrinsic-size:auto 64px}
+  /* 1.7 – a row not yet drawn takes the room a drawn one does (measured in paintMedia; 47 is a row's 59 less its padding).
+     It was 64 – content, not the whole row – so every undrawn row stood 17px taller than it is: jump to a piece far down
+     and scroll back, and each grew smaller as it came into view. Chrome holds the list still while that happens; Safari
+     doesn't, so the list moved under you (Steve, 4 Dec: "it moves position … I get lost quite quickly"). */
+  .media-list .slot:not(.open){content-visibility:auto;contain-intrinsic-size:auto var(--row-h,47px)}
   .media-list .slot.dragging{opacity:.35}
   .media-list .slot.over,.media-list .slot.open.over{box-shadow:none}
   .media-list .slot.over::after{content:'';position:absolute;left:2px;right:2px;top:-4px;height:2px;border-radius:1px;background:var(--focus);pointer-events:none}
@@ -218,16 +222,37 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .proj-row.on{background:var(--k-raise);box-shadow:inset 0 0 0 1px var(--k-raise-line)}
 .proj-row .tag{flex:none;font-size:11.5px;color:var(--muted)}
 .proj-pop .hint{margin:12px 0 0}
-/* the play bar (0.11): longer, with a faint tick where each slide begins */
-.scrubw{position:relative;display:inline-flex;align-items:center;flex:none}
-/* the scrub's width is worked out in layoutUI, so the project, the play bar and the presets share the line */
 #island .status{flex:0 1 auto;min-width:0}
 #island .status.squeezed{display:none}
 #island .island-in{max-width:100%}
-#island #scrub,#island .scrubw{flex:none}
 .app.tight .topbar .stage-foot{display:none}
-.ticks{position:absolute;left:10px;right:10px;top:50%;height:12px;margin-top:-6px;pointer-events:none}
-.ticks i{position:absolute;top:0;width:1px;height:10px;margin-left:-.5px;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+/* 1.7 – the timeline (Steve, 4 Dec: "the timeline bars have gone … It was a good place to see where pacing was
+   happening, the vertical lines"). The loop's length across the stage, over the bottom line – a line where each slide
+   is cut, the bars when the beat's on, the clips as bands, the piece you've got in the panel. It was the play bar's
+   scrub, 100 to 300 px wide and blank past 80 cuts. The canvas fits above it. */
+.timeline{position:absolute;left:calc(var(--gap)*2 + var(--pw));right:var(--gap);bottom:calc(var(--gap)*2 + var(--h-bar));height:var(--h-isl);z-index:4;
+  border-radius:var(--r-panel);box-shadow:0 0 0 1px var(--keyline)}
+.app.preview .timeline{display:none}
+@media (min-width:861px){.app:not(.preview) .view{bottom:calc(var(--gap)*3 + var(--h-bar) + var(--h-isl))}}
+@media (max-width:860px){.timeline{left:var(--gap)}.app:not(.preview) .view{bottom:calc(var(--gap)*3 + var(--h-bar) + var(--h-isl))}}
+.scrubw{position:absolute;inset:0 6px;display:flex;align-items:center}
+.timeline #scrub{position:relative;z-index:2;flex:1 1 auto;width:auto;height:100%;cursor:pointer}
+.ticks,.tl-clips,.tl-sel{position:absolute;left:10px;right:10px;top:7px;bottom:7px;pointer-events:none}
+.ticks{z-index:3}
+.ticks i{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:color-mix(in srgb,var(--ink) 26%,transparent)}
+/* a bar: a notch top and bottom, the first of every four a little stronger – they don't hide the cuts between them */
+.tl-bars{top:3px;bottom:3px}
+.tl-bars i{background:linear-gradient(color-mix(in srgb,var(--ink) 42%,transparent) 0 3px,transparent 3px calc(100% - 3px),color-mix(in srgb,var(--ink) 42%,transparent) calc(100% - 3px))}
+.tl-bars i.ph{background:linear-gradient(color-mix(in srgb,var(--ink) 70%,transparent) 0 5px,transparent 5px calc(100% - 5px),color-mix(in srgb,var(--ink) 70%,transparent) calc(100% - 5px))}
+.tl-clips i{position:absolute;top:0;bottom:0;border-radius:var(--r-sw);background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.tl-sel{top:4px;bottom:4px;z-index:1}
+.tl-sel i{position:absolute;top:0;bottom:0;min-width:3px;border-radius:var(--r-sw);background:color-mix(in srgb,var(--focus) 18%,transparent);box-shadow:inset 0 0 0 1px var(--focus)}
+/* which piece is where, over the timeline as you move along it */
+.tl-at{position:absolute;bottom:calc(100% + 6px);transform:translateX(-50%);padding:4px 8px;border-radius:var(--r-chip);pointer-events:none;white-space:nowrap;
+  font-size:var(--fs-small);background:var(--fill-ink);color:var(--on-ink);font-variant-numeric:tabular-nums}
+/* 1.7 – past the canvas: a selected picture's outline and its handles, drawn over the stage */
+.keyline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.app.preview .keyline{display:none}
 
 /* flat sheets for Safari 17 are in shared/components.css from 0.16 (every tool) */
 
@@ -247,10 +272,6 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .panel .fold-head[aria-expanded="false"] .sum{display:block;margin-left:10px;max-width:58%;font-weight:400;font-size:var(--fs-small);color:var(--ink);opacity:.6;letter-spacing:0}
 .panel .fold-head[aria-expanded="false"] .cdot{margin-right:0}
 .panel .fold-head[aria-expanded="false"] .sum{margin-left:auto;padding-left:10px}
-/* the layer switch: its box, then what it does */
-.slot .layer-sw .toggle{display:flex;gap:8px;align-items:center;min-height:var(--h-ctl)}
-.slot .layer-sw .toggle>span:last-child{order:0}
-.slot .layer-sw>.q{position:static;margin:0 0 0 4px}
 
 /* 0.15 – Captions and Overlay: the box (or the name) turns it on and opens it; no arrow */
 /* 1.4.1 – a section with a switch folds by its name like the rest (the chevron's back); off and open, its settings are greyed */
@@ -318,3 +339,31 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .beat-fit .pill{flex:none}
 .chip-lab{font-size:var(--fs-small);color:var(--muted);align-self:center;margin-right:2px}
 #ticks.bars i{opacity:.55}
+
+/* ---------------- 1.7: finding your way round a long reel ---------------- */
+/* a section's name stays at the top of the panel while you're in it (Steve, 4 Dec: "I keep thinking I'm still in the
+   media panel, but actually I'm in the panel below it") */
+@media (min-width:861px){
+  .panel .card:not(.collapsed)>h2{position:sticky;top:0;z-index:3;background:var(--k-card);border-radius:var(--r-card) var(--r-card) 0 0;
+    box-shadow:0 -20px 0 var(--k-panel)}   /* the panel's 20px above it, in the panel's colour, so nothing shows over the name */
+  /* and anything scrolled to (a row opened from the canvas, a control jumped to) stops below the name, not under it */
+  .panel .scroll{scroll-padding-top:72px}
+}
+/* a dot by a piece's name when it has settings of its own */
+.media-list .slot-name .cdot{display:none;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--k-dot);vertical-align:middle}
+.media-list .slot-top.chg .slot-name .cdot{display:inline-block}
+/* pieces picked to set together */
+.media-list .slot.picked{box-shadow:inset 0 0 0 1.5px var(--k-dot)}
+.media-picked{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;padding:10px 10px 4px;border-radius:var(--r-ctl);background:var(--k-fill);box-shadow:inset 0 0 0 1.5px var(--k-dot)}
+.mp-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mp-n{font-size:var(--fs-body);font-weight:500;color:var(--ink-strong)}
+.media-picked .hint{margin:2px 0 6px}
+/* finding a piece by name, or only the clips, or only those with settings of their own */
+.media-find{display:flex;align-items:center;gap:4px;margin:0 0 8px}
+.media-find input{flex:1 1 auto;min-width:0;height:var(--h-ctl);box-sizing:border-box;padding:0 10px;border:0;border-radius:var(--r-ctl);background:var(--btn);box-shadow:inset 0 0 0 1px var(--keyline);color:var(--ink);font:inherit;font-size:var(--fs-body)}
+.media-find input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.media-find .pill[aria-pressed="true"]{background:var(--fill-ink);color:var(--on-ink);box-shadow:none}
+/* the timeline's label: a thumbnail of the slide under the pointer */
+.tl-at{display:flex;align-items:center;gap:8px}
+.tl-at .tl-th{width:28px;height:28px;border-radius:var(--r-sw);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:var(--k-fill-2)}
+.tl-at .tl-th>*{max-width:100%;max-height:100%;display:block}

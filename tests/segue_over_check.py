@@ -57,7 +57,7 @@ def run(p, name):
     st = pg.evaluate("[segue.items[1].zm,segue.items[1].join]")
     check(tag + 'A corner dragged in makes the picture smaller than the frame – no stop at 100%', st[0] < 60, str(st[0]))
     check(tag + '…and the slide sits Over the last, by itself', st[1] == 'over', str(st[1]))
-    check(tag + '…saying so', 'now sits over red.png' in pg.evaluate("document.querySelector('#toast').textContent"), pg.evaluate("document.querySelector('#toast').textContent"))
+    check(tag + '…saying so', 'now shows over red.png' in pg.evaluate("document.querySelector('#toast').textContent"), pg.evaluate("document.querySelector('#toast').textContent"))
     check(tag + 'The slide before shows round it; the picture in the middle', near(px(.05, .05), (220, 40, 40)) and near(px(.5, .5), (40, 60, 220)), f'{px(.05, .05)} {px(.5, .5)}')
     time.sleep(.4); check(tag + 'One Undo takes back both', pg.evaluate("document.querySelector('#undoBtn').dataset.tip").startswith('Undo Over the last – blue'), pg.evaluate("document.querySelector('#undoBtn').dataset.tip"))
     pg.evaluate("segue.undo&&0"); pg.keyboard.press('Meta+z' if sys.platform == 'darwin' else 'Control+z'); time.sleep(.4)
@@ -81,11 +81,12 @@ def run(p, name):
     # the row says so, and switching it off brings the background back round it
     check(tag + 'Its row in Media says Over the last', 'Over the last' in pg.evaluate("document.querySelectorAll('.media-list .slot')[1].querySelector('.slot-meta').textContent"))
     pg.locator('.media-list .slot').nth(1).locator('.slot-main').click(); time.sleep(.4)
-    sw = pg.locator('.media-list .slot.open .toggle', has_text='Over the last')
-    check(tag + 'The row has the switch, on', sw.count() == 1 and sw.get_attribute('aria-checked') == 'true')
-    sw.click(); time.sleep(.3); a, z = hold(1); pg.evaluate(f"segue.setClock({(a + z) / 2})"); time.sleep(.4)
+    # 1.7: one choice, Shows – After it, Over it, With it – in place of two switches
+    sw = pg.locator('.media-list .slot.open .seg .pill', has_text='Over it')
+    check(tag + 'The row’s Shows says Over it', sw.count() == 1 and sw.get_attribute('aria-pressed') == 'true')
+    pg.locator('.media-list .slot.open .seg .pill', has_text='After it').click(); time.sleep(.3); a, z = hold(1); pg.evaluate(f"segue.setClock({(a + z) / 2})"); time.sleep(.4)
     bg = pg.evaluate("segue.S.bg")
-    check(tag + 'Switched off: the background shows round it, not the slide before', not near(px(.05, .05), (220, 40, 40)), f'{px(.05, .05)} (bg {bg})')
+    check(tag + 'After it: the background shows round it, not the slide before', not near(px(.05, .05), (220, 40, 40)), f'{px(.05, .05)} (bg {bg})')
 
     # ---- the engine: a clip beneath plays on, loops or holds; what's beneath stays put as the next arrives ----
     fresh([CLIP, BLUE, GREEN], "segue.items[0].end=1;segue.items[0].hold=1;segue.items[1].join='over';segue.items[1].zm=50;segue.items[1].hold=2")
