@@ -201,7 +201,8 @@ def try_select(pg, c, tally):
 
 def try_text(pg, c, tally):
     k, tid = c['k'], c['tid']; start_v = S(pg, k); into_view(pg, tid); ok = {}
-    f = loc(pg, tid, 'input,textarea'); f.click(); f.fill('Typed 1'); f.press('Tab'); time.sleep(.12)
+    # one field: a bare 'input,textarea' matched every textarea on the page (1.8 – Kerning pairs moved after Overlay's Text)
+    f = loc(pg, tid, ':is(input,textarea)'); f.click(); f.fill('Typed 1'); f.press('Tab'); time.sleep(.12)
     ok['text typed'] = S(pg, k) == 'Typed 1'
     pg.evaluate("([k,v])=>segue.set(k,v)", [k, start_v]); time.sleep(.05)
     for n, v in ok.items(): tally.setdefault(n, []).append((c['label'], v))
@@ -267,7 +268,7 @@ with sync_playwright() as p:
     nums = pg.evaluate("[...document.querySelectorAll('#panel section.card:not([hidden])>h2 .num')].map(e=>e.textContent)")
     titles = pg.evaluate("[...document.querySelectorAll('#panel section.card>h2 .card-toggle>span:first-child')].map(e=>e.textContent)")
     shown_nums = pg.evaluate("[...document.querySelectorAll('#panel section.card>h2 .num')].filter(e=>e.offsetWidth).length")
-    check('sections: titles as they were (Captions, Overlay and Position under Additionals), no numbers shown', shown_nums == 0 and titles == ['Canvas', 'Media', 'Beat', 'Layout', 'Motion', 'Captions', 'Overlay'], f'{shown_nums} numbers showing, {titles}')   # Beat from 1.5
+    check('sections: titles in the order of work, no numbers shown', shown_nums == 0 and titles == ['Canvas', 'Layout', 'Media', 'Beat', 'Motion', 'Overlay'], f'{shown_nums} numbers showing, {titles}')   # Beat from 1.5; 1.8 Layout first, Captions in the locker
 
     # ---- sections open and shut, smoothly, and stay as left ----
     sec = pg.locator('#panel section.card[data-id=layout]')
@@ -297,7 +298,7 @@ with sync_playwright() as p:
              ('Float', "segue.set('layout','float');segue.set('trackMove','step')"),
              ('Wall stepping', "segue.set('layout','wall');segue.set('trackMove','step');segue.set('wPath','stairs');segue.set('wOff',30)"),
              ('Wall drifting', "segue.set('layout','wall');segue.set('trackMove','drift');segue.set('wPath','square');segue.set('wOff',0)"),
-             ('Captions fixed, overlay text', "segue.set('layout','one');segue.set('oneFit','shape');segue.set('capOn',true);segue.set('capWhere','fixed');segue.set('ovOn',true);segue.set('ovKind','text');segue.set('cSize','custom')"),
+             ('Overlay text', "segue.set('layout','one');segue.set('oneFit','shape');segue.set('ovOn',true);segue.set('ovKind','text');segue.set('cSize','custom')"),   # 1.8: Captions in the locker
              ('Overlay image, border and edge', "segue.set('ovKind','image');segue.set('mat',20);segue.set('edge',true);segue.set('cSize','4:5')")]
     if os.environ.get('QUICK'): KINDS = KINDS[:1]   # QUICK=1: one set-up only, while working on the rest
     for label, setup in KINDS:
@@ -416,15 +417,15 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Remove the background image').click(); time.sleep(.5)
     off = pg.evaluate("!segue.pics.bg"); pg.locator('#toast .undo').click(); time.sleep(.8)
     check('background image: in, out, and back with Undo', had and off and pg.evaluate("!!segue.pics.bg"))
-    # 0.11: Fonts shows only while captions or overlay type are on
-    pg.evaluate("""()=>{segue.set('capOn',true);const t=document.querySelector('.tier');if(t&&!t.classList.contains('open'))t.querySelector('.tier-head').click();
-      const c=document.querySelector('#panel section.card[data-id=captions]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();
+    # 0.11: Fonts shows only while overlay type is on (1.8: it's in Overlay – Captions are in the locker)
+    pg.evaluate("""()=>{segue.set('ovOn',true);segue.set('ovKind','text');
+      const c=document.querySelector('#panel section.card[data-id=overlay]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();
       const f=[...c.querySelectorAll('.fold-head')].find(h=>h.textContent.startsWith('Fonts'));if(f&&f.getAttribute('aria-expanded')==='false')f.click();}"""); time.sleep(.5)
     pg.set_input_files('#fontfile', FONT); time.sleep(1.2)
     fonts = pg.evaluate("Object.values(segue.fonts).filter(f=>f.own).map(f=>f.label)")
     if fonts: pg.get_by_role('button', name=f'Remove {fonts[0]}').click(); time.sleep(.4)
     check('a font of your own: added to every Font menu, and removed', len(fonts) == 1 and pg.evaluate("Object.values(segue.fonts).filter(f=>f.own).length") == 0, str(fonts))
-    pg.evaluate("segue.set('capOn',false)")
+    pg.evaluate("segue.set('ovOn',false)")
 
     # ---- the frame: Preview, the panel, its width, light and dark ----
     pg.mouse.click(900, 450); pg.keyboard.press('f'); time.sleep(.7)

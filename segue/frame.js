@@ -144,13 +144,26 @@ function layoutUI(){
   const g=12,W=app.clientWidth,away=app.classList.contains('preview')&&!app.classList.contains('peek'),pw=away?0:$('#panelBox').offsetWidth;
   const pj=$('#projBox'),base=away?g:g*2+pw;
   app.classList.remove('tight-bar');
+  /* 1.8 – one line of set widths, edge to edge under the timeline (Steve, 4 Dec: "presets tab can be same width as … the
+     expanded menu, the same with the 'saved' element … Same with play and export too"). The project and the presets are
+     one width – the presets' menu opens at it, up to the house's 340 – and the play bar takes the rest: Play, the time,
+     a note and Export, at a width that doesn't change as notes come and go. Where that won't fit, it's as it was. */
+  const st=$('#toast'),inr=isl.querySelector('.island-in'),kids=[...inr.children].filter(c=>c!==st&&c.offsetWidth),
+    rest=kids.reduce((a,c)=>a+c.offsetWidth,0)+4*kids.length+8,span=W-g-base,need=rest+110,T=Math.min(340,Math.floor((span-need-g*2)/2)),
+    eq=!away&&!!pj&&!!pc&&!pc.hidden&&T>=260;
+  app.classList.toggle('eq-bar',eq);
+  if(eq){const IW=T<340?span-T*2-g*2:need,undoable=!!(st&&st.classList.contains('on')&&st.querySelector('.undo'));
+    pj.style.width=T+'px';pj.style.maxWidth='none';pj.style.right=(g*2+T)+'px';pc.style.width=T+'px';
+    isl.style.width=IW+'px';isl.style.maxWidth='none';isl.style.left=Math.round(base)+'px';
+    if(st){const nr=IW-rest;st.style.maxWidth=Math.max(0,Math.round(nr))+'px';st.classList.toggle('squeezed',nr<90&&!undoable);}return;}
+  if(pj){pj.style.width='';pj.style.maxWidth='';}if(pc)pc.style.width='';isl.style.width='';
   let pcW=0;if(pc&&!pc.hidden){const row=pc.querySelector('.pc-row');if(!pc.classList.contains('open')||!pc._w)pc._w=row.offsetWidth;pcW=pc.classList.contains('open')?pc._w:row.offsetWidth;}
   if(pj)pj.style.right=(g+(pcW?pcW+8:0))+'px';
   const rightEdge=()=>W-g-(pcW?pcW+8:0)-(pj&&!away&&pj.offsetWidth?pj.offsetWidth+8:0);
   let limit=rightEdge();
   /* 1.7 – the scrub has gone up to the timeline, the length of the stage: the bottom line keeps Play, the time and
      Export, and a note shortens itself to the room left */
-  const st=$('#toast');{
+  {
     /* a note in the bar comes and goes, so it doesn't count towards the room – it shortens itself instead */
     const rest=isl.querySelector('.island-in').offsetWidth-(st?st.offsetWidth:0),room=()=>limit-base-16-rest;
     /* a note you can press Undo on never goes, because that's the only way back: it needs about 72 px, and where it
@@ -313,7 +326,9 @@ function addSeg(parent,d){
   m.onchange=()=>{const o=opts[m.selectedIndex];if(o)pick(o[0]);};
   if(d.opts)paint(d.opts);segRO.observe(g);
   const c={d,w,update(){if(d.optsFn){const o=d.optsFn(),ns=JSON.stringify(o);if(ns!==sig){sig=ns;paint(o);}}const cur=d.val?d.val(S):S[d.k];
-    bs.forEach(([v,b])=>b.setAttribute('aria-pressed',cur===v));const i=opts.findIndex(o=>o[0]===cur);if(document.activeElement!==m)m.selectedIndex=i;placeHL(g);}};
+    bs.forEach(([v,b])=>b.setAttribute('aria-pressed',cur===v));const i=opts.findIndex(o=>o[0]===cur);if(document.activeElement!==m)m.selectedIndex=i;placeHL(g);
+    /* off (1.8, as ranges and toggles): shown, but doing nothing just now – greyed, and says why */
+    if(d.off){const o=!!d.off(S);w.classList.toggle('off',o);bs.forEach(([,b])=>b.disabled=o);m.disabled=o;if(d.offTip)w.dataset.tip=o?d.offTip:'';}}};
   controls.push(c);if(hd)addCx(c,hd);return c;}
 function addToggle(parent,d){
   const w=el('div','toggle-row'),b=el('button','toggle');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label',d.label);d.group=d.group||curGroup;

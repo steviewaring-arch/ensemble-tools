@@ -99,7 +99,7 @@ trkInput.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addTrack(
   addHint(b,'Beat times Slides. Choose Slides in Layout to use it.',s=>!isK('one')(s));
   SUMMARY.beat=()=>!S.beat?'Off':[`${+(+S.bpm).toFixed(2)} bpm`,`${fmtBeats(S.bStill)} a still`,TRK?TRK.name:''].filter(Boolean).join(' · ');}
 /* the cards in the order you work: Beat comes after Media (it groups the list) */
-for(const id of ['canvas','media','beat','layout','motion','captions','overlay']){const c=panel.querySelector(`:scope>section.card[data-id=${id}]`);if(c)panel.append(c);}
+for(const id of ['canvas','layout','media','beat','motion','captions','overlay']){const c=panel.querySelector(`:scope>section.card[data-id=${id}]`);if(c)panel.append(c);}
 /* tempo: tap it, double it, halve it – or back to what the track says */
 function tempoChips(parent){const row=el('div','ctl btn-row'),tap=el('button','pill small','Tap'),dbl=el('button','pill small','×2'),hlf=el('button','pill small','÷2'),back=el('button','pill small','From the track');
   for(const x of [tap,dbl,hlf,back])x.type='button';tap.dataset.tip='Tap along with the music – four taps or more';dbl.dataset.tip='Twice as fast';hlf.dataset.tip='Half as fast';back.dataset.tip='The tempo read from the track';

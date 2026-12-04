@@ -1,5 +1,22 @@
 # Changelog
 
+## 4 December 2026 – Segue 1.8: tidier cards, a clearer choice, Captions in the locker
+
+- **A piece's time in its card** – On screen and Transition sit in the card, under Shows; Movement, Place and Look
+  stay as groups, evenly spaced (the same room above a group's name as below it).
+- **The choice you've made shows** – in a piece's card, the buttons sit bare on the grey and the white chip slides
+  to the one picked (every button had been white).
+- **No clipped card** – a section's name sticks at the very top of the panel without painting over the card above.
+- **Layout before Media.**
+- **Captions in the locker** – put away, not thrown away: each piece's words and every setting are kept. Accent,
+  kerning and Fonts moved to Overlay.
+- **Overlay greys what does nothing** – with Blur behind on, Blend and Opacity are greyed and say why.
+- **The bottom line at set widths** – the project and Presets one width (Presets opens at it), the play bar the
+  rest, edge to edge with the timeline. The timeline a little deeper.
+- **Media's how-to is a tip** on the Add row instead of two paragraphs under the list.
+- **Sort by colour: As set, Smooth, Rainbow, Light** – the one in use shows, and As set puts your order back.
+- Tests: `tests/segue_18_check.py` (13 Chromium, 13 WebKit).
+
 ## 4 December 2026 – Segue 1.7: the timeline, the picture's outline, simpler cards
 
 - **The timeline** – across the stage under the canvas: a line at every cut (it went blank past 80), the bars

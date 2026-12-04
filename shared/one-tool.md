@@ -68,7 +68,7 @@ Three kinds, sorted 2 Dec 2026 by reading what each rule actually sets:
 | `.tblock-head` | placing only – where it sits in this tool's layout |
 | `.to` | sets a look (background, border) – not yet looked at |
 
-## Segue (103: 76 set a look, 27 placing)
+## Segue (105: 76 set a look, 29 placing)
 
 | component | what it is |
 |---|---|
@@ -76,6 +76,8 @@ Three kinds, sorted 2 Dec 2026 by reading what each rule actually sets:
 | `.bars` | sets a look (opacity) – not yet looked at |
 | `.beat-fit` | placing only – where it sits in this tool's layout |
 | `.below` | placing only – the house's drop line (`.slot.over::after`) moved under the row instead of over it, when a row will land after the one it's dropped on (Segue 1.6). Only Segue's Media list is dragged to reorder; if another tool's list gets that, it belongs beside the house rule |
+| `.det-fold` | placing only – 1.8, a group in a piece's open row (Movement, Place, Look): the same room above its name as below, less than the panel's folds. Only Segue's Media rows hold groups |
+| `.eq-bar` | placing only – 1.8, the bottom line at set widths, flush with the timeline: the project and the presets one width (the presets' menu opens at it), the play bar the rest. Only Segue has a project chip on the bottom line |
 | `.keyline` | sets a look (position, pointer) – Segue 1.7's see-through layer over the stage, carrying a selected picture's outline and handles past the canvas. Only Segue draws pieces on a canvas that's an artboard |
 | `.media-find` | sets a look (input field) – 1.7, finding a piece in a long Media list by name, clips or changed. Only Segue's lists run to hundreds |
 | `.media-picked` | sets a look (background, keyline) – 1.7, the box that sets several picked pieces at once |

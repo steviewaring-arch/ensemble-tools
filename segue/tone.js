@@ -2,7 +2,7 @@
    Every piece's colour is read once, as it's added, from a small copy (48 px): its overall colour (the average look), its
    main colour – the strongest colour that covers about a tenth of it or more (Steve, 1 Dec: an orange logo on white is
    orange) – and how light it is. A clip is read from six frames between its In and Out, in the background. Kept with the
-   piece (`col`), so it's never read twice. Sort by colour is then a one-off reorder (one Undo), never a mode: Smooth (the
+   piece (`col`), so it's never read twice. Sort by colour is then a reorder (one Undo; 1.8 – As set puts it back): Smooth (the
    fewest jumps – each piece as near as can be to the one before), Rainbow (round the wheel, the greys after, light to
    dark) or Light to dark. With the beat on it sorts within each run and leaves the clips where they are. Colours are
    compared in OKLab, where equal distances look equally different. */
@@ -54,12 +54,21 @@ function sortByColour(order){const U=unitsOf(),byId=new Map(items.map(it=>[it.id
   if(beatOnNow()){/* within each run of stills; clips stay where they are */let run=[];const flush=()=>{if(run.length)out.push(...sortUnits(run,order,byId));run=[];};
     for(const u of U){if(byId.get(u[0]).kind==='video'){flush();out.push(u);}else run.push(u);}flush();}
   else out=sortUnits(U,order,byId);
-  reorder(out.flat(),label);}
+  /* 1.8 – the order it was in before the first sort is kept, so As set puts it back in a click */
+  const was=orderOf(),from=sortNow(),ids=out.flat(),prev=SORTED;SORTED={mode:order,sig:ids.join(),pre:from==='set'?was:SORTED.pre};
+  if(reorder(ids,label))LS.set('colourSort',SORTED);else SORTED=prev;}
+/* 1.8 – which order it's in (Steve, 4 Dec: "should show (as set, then the other colours sorting options). Be nice to
+   revert back to the original if required in a click"): As set, until a sort; the sort's name while the pieces are still
+   in the order it left them; As set again once you move, add or take one away – that's your order now */
+let SORTED=(()=>{const o=LS.get('colourSort');return o&&typeof o==='object'&&typeof o.sig==='string'&&Array.isArray(o.pre)?o:{mode:'set',sig:'',pre:[]};})();
+/* kept, not cleared, when the order moves on: Undo can bring the sorted order back, and with it the sort's name */
+function sortNow(){return SORTED.mode!=='set'&&SORTED.sig===orderOf().join()?SORTED.mode:'set';}
+function sortBack(){if(sortNow()==='set')return;reorder(SORTED.pre.slice(),'Back to the order as set');}
 /* the row, in Media */
 let toneNote=null;
 const toneWaiting=()=>items.filter(it=>it.kind==='video'&&!it.col).length;
 function paintToneNote(){if(!toneNote)return;const n=toneWaiting();toneNote.textContent=n?`Reading the colour of ${n} clip${n>1?'s':''}…`:'';refreshVis();}
 {const body=panel.querySelector('section.card[data-id=media] .card-body');if(body){
-  build(body,[{t:'seg',label:'Sort by colour',opts:[['smooth','Smooth','Each piece as near in colour as can be to the one before – the fewest jumps'],['rainbow','Rainbow','Round the colour wheel, then the greys, light to dark'],['light','Light to dark']],
-    val:()=>null,pick:v=>sortByColour(v),show:()=>items.length>2,tip:'Puts the pieces in order by their colour – once; move them by hand after if you like. With the beat on, it sorts within each run of stills and leaves the clips where they are. One Undo puts it back.'}]);
+  build(body,[{t:'seg',label:'Sort by colour',opts:[['set','As set','The order you put them in'],['smooth','Smooth','Each piece as near in colour as can be to the one before – the fewest jumps'],['rainbow','Rainbow','Round the colour wheel, then the greys, light to dark'],['light','Light','Light to dark']],
+    val:()=>sortNow(),pick:v=>v==='set'?sortBack():sortByColour(v),show:()=>items.length>2,tip:'Puts the pieces in order by their colour. As set puts them back in the order you had. Move one by hand and that’s your order. With the beat on, it sorts within each run of stills and leaves the clips where they are.'}]);
   toneNote=el('p','hint');addCustom(body,()=>items.length>2&&toneWaiting()>0,toneNote);}}

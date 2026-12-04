@@ -3,6 +3,10 @@
    this file owns the settings, the media and the interface. */
 const E=SegueEngine;
 /* ---------------- settings ---------------- */
+/* 1.8 – Captions are in the locker (Steve, 4 Dec: "Lets omit captions for the moment – log it and keep it in the locker,
+   but not needed right now"). The code and each piece's words stay; the card isn't built and they're off wherever
+   settings come from – saved, a project, a preset. Set this true to bring them back. */
+const CAPTIONS=false;
 const D={
   cSize:'4:5',cW:1080,cH:1350,bg:'#F5F5F3',bgFit:'fill',bgImgA:100,fps:30,
   layout:'column',ratio:'16:10',rW:16,rH:10,size:86,cols:3,gap:64,radius:12,fit:'fill',shapeBg:'#E6E6E3',edge:false,edgeC:'#111111',edgeW:2,nudgeX:0,nudgeY:0,
@@ -16,7 +20,7 @@ const D={
   fCols:3,fRows:1,fMove:'push',fLag:.15,
   wCols:3,wRows:2,wPath:'across',wStep:1,wOff:0,
   flSize:34,depth:60,spread:80,seed:0,
-  capOn:true,capWhere:'under',capAlign:'left',capV:'bottom',capMargin:64,capSpace:28,capX:0,capY:0,capGapL:10,capReveal:'scramble',capRevealDur:.8,
+  capOn:CAPTIONS,capWhere:'under',capAlign:'left',capV:'bottom',capMargin:64,capSpace:28,capX:0,capY:0,capGapL:10,capReveal:'scramble',capRevealDur:.8,
   accent:'#EA2631',kern:true,pairs:'',gLook:'outline',gFill:'#E4E4E0',
   TF:'inter8',TS:54,TTr:-20,TLd:1.0,TC:'#111111',TCase:'upper',
   LF:'plex',LS:17,LTr:0,LLd:1.4,LC:'#6B6A66',LCase:'as',
@@ -34,7 +38,7 @@ const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','x
 const LOOK=Object.keys(D).filter(k=>!NOT_LOOK.includes(k));
 /* px values: presets keep them for a 1080 short side and scale them to the canvas they land on */
 const PX=['gap','radius','edgeW','nudgeX','nudgeY','gGap','capSpace','capX','capY','capMargin','capGapL','TS','LS','GS','mat','matR','OS','ovM','ovX','ovY','ovBlur'];
-function sanitise(o){const r={};if(!o||typeof o!=='object')return r;for(const k in D)if(k in o&&typeof o[k]===typeof D[k])r[k]=o[k];return r;}
+function sanitise(o){const r={};if(!o||typeof o!=='object')return r;for(const k in D)if(k in o&&typeof o[k]===typeof D[k])r[k]=o[k];if(!CAPTIONS)r.capOn=false;return r;}
 function loadSettings(){return Object.assign({},D,sanitise(LS.get('settings')));}
 function saveSettings(){LS.set('settings',S);if(typeof projTouch==='function')projTouch();}
 const S=loadSettings();
@@ -812,7 +816,7 @@ Object.assign(TIPS,{
   fCols:'Frames across',fRows:'Frames down',fMove:'How the media changes inside each frame',fLag:'Each frame changes this long after the one before it',
   depth:'How far apart the near and far shapes are – in size and in speed. None puts them all at one depth.',spread:'Space between shapes – more is sparser',
   capWhere:'Under or above each shape, on it, or fixed on the canvas for the shape that’s showing',capReveal:'How each caption arrives',
-  pairs:'Your own kerning for pairs of letters, in thousandths of the size – “AV -40, To -30”',accent:'Words between *stars* take this colour, in captions and over the top',kern:'Use the kerning built into the font',
+  pairs:'Your own kerning for pairs of letters, in thousandths of the size – “AV -40, To -30”',accent:'Words between *stars* take this colour, in the text over the top',kern:'Use the kerning built into the font',
   capSpace:'The space between a shape and its caption',capGapL:'Space between the title, line and tags',
   ovBlend:'Difference flips the colours it sits over – white type turns cyan over red. Multiply darkens, Screen lightens.',ovA:'How strongly it shows',
   ovZ:'Over everything, or behind the nearest shapes so they pass in front of it',ovM:'Space from the edge of the canvas',ovW:'How wide the image is, against the canvas'});
@@ -838,9 +842,14 @@ function picRow(parent,which,show,label){
 const openRows=new Set();let mediaBox;
 {const b=card('media','Media');mediaBox=el('div','media-list');b.append(mediaBox);
   const r=el('div','ctl btn-row'),add=el('button','pill','+ Add images or video');add.type='button';add.onclick=()=>$('#mediafile').click();r.append(add);
-  const clr=el('button','pill small','Clear all');clr.type='button';clr.onclick=()=>{if(!items.length)return;removeItems(items.map(it=>it.id),items.length===1?'Cleared 1 file':`Cleared ${items.length} files`);};r.append(clr);b.append(r);
-  addHint(b,'Drag a row to change the order. Video plays from its start point as its shape arrives.',()=>items.length>1);
-  addHint(b,'Open a row to give that slide its own time, transition or movement, and say how it shows against the one before: After it, Over it (the one before stays beneath) or With it (part of the one before). ⌘- or Shift-click rows to set several at once.',s=>s.layout==='one'&&items.length>0);
+  const clr=el('button','pill small','Clear all');clr.type='button';clr.onclick=()=>{if(!items.length)return;removeItems(items.map(it=>it.id),items.length===1?'Cleared 1 file':`Cleared ${items.length} files`);};r.append(clr);
+  /* 1.8 – how the list works, behind a (?) by the buttons rather than two paragraphs under the list (Steve, 4 Dec: "cut
+     the text … the bottom of the list, and add as a tooltip (?)") */
+  const q=el('button','q','?');q.type='button';r.append(q);b.append(r);
+  const tipNow=()=>['Drag a row to change the order – a clip plays from its In point as it arrives.',
+    S.layout==='one'?'Open a row to give that slide its own time, transition or movement, and say how it shows against the one before: After it, Over it (the one before stays beneath) or With it (part of the one before).':'Open a row for that piece’s own settings.',
+    '⌘- or Shift-click rows to set several at once.'].join(' ');
+  controls.push({d:{show:()=>items.length>0},w:q,update(){const t=tipNow();q.dataset.tip=t;q.setAttribute('aria-label','How the list works: '+t);}});
   SUMMARY.media=()=>!items.length?'No media yet':`${items.length} · `+(()=>{const v=items.filter(i=>i.kind==='video').length,i=items.length-v;return [v?`${v} video`:'',i?`${i} image${i>1?'s':''}`:''].filter(Boolean).join(', ');})();}
 /* a picture's thumbnail is drawn from it once and kept (1.1) – the Media list was redrawing every one from the full
    picture each time anything changed: two seconds, with 120 */
@@ -974,7 +983,7 @@ function frameAspect(it){const o=cur&&cur.ops.find(q=>q.item===it&&q.rect&&q.rec
   const [W,H]=size();return S.layout==='one'&&S.oneFit==='bleed'?W/H:E.ratioOf(S,items);}
 /* A piece's own settings (0.9). What it is comes first – in Slides, whether it's a slide of its own or sits on the
    one before – then groups in the panel's own terms (a rule, a bold title, a chevron; each remembered open or shut
-   for every piece): Timing, Position or Crop, Look, Plays, and the Caption, shut until wanted. */
+   for every piece): Movement, Place, Look and the Caption, shut until wanted – its time sits above them, open (1.8). */
 function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',layer=isLayer(it,i);let cur=det;
   const qm=(w,label,tip)=>{if(!tip)return;const q=el('button','q','?');q.type='button';q.dataset.tip=tip;q.setAttribute('aria-label',label+': '+tip);w.append(q);};
   /* a group: shut or open the same for every piece, its blue dot when shut and something inside has changed */
@@ -1039,9 +1048,11 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
     pick('Type','moves',[['default',`As set · ${glob}`]].concat(MV),'default','A slow move while it’s on screen, on top of the transitions – it pans or zooms in its frame (As it is: the whole slide moves). Drift goes the way Motion’s Direction says.');
     if(eff!=='none'){itemRange(cur,it,{label:'Amount',key:'mvAmt',min:0,max:30,step:.5,def:0,unit:'%',fmt:v=>v>0?`${+v}%`:`As set · ${+S.kbAmt}%`,tip:'How far it moves while it’s on screen'});
       pick('Feel','mvFeel',FEELS,'steady','Steady: the same speed all the way. Glides: quick to start, easing to a stop – like something thrown. Smooth: eases in and out.');}};
+  /* 1.8 – its time (On screen, Transition, a clip's In and Out) sits in the card itself, not in a group: it's what you
+     open a piece to change (Steve, 4 Dec: "these should be visible in the card, with the others in their drop downs") */
+  if(!one&&it.kind==='video')trimBlock(cur,it);
   if(layer){
     const LIN=[['with','With the slide'],['fade','Fades in'],['rise','Rises in'],['grow','Grows in'],['cut','Cuts in']];
-    G('timing','Timing',null,()=>{const h=it.lin||'with';return h==='with'?'With the slide':`${optLabel(LIN,h)} after ${(+(it.lafter==null?.3:it.lafter)).toFixed(2)} s`;});
     /* a build: it can come in after its slide has landed, and stays until the slide goes */
     pick('Transition','lin',LIN,'with','With the slide, or on its own after the slide has landed – a build, as in a deck. It leaves with the slide.');
     if((it.lin||'with')!=='with'){itemRange(cur,it,{label:'After',key:'lafter',min:0,max:8,step:.05,def:.3,unit:' s',tip:'How long after the slide has landed'});
@@ -1054,13 +1065,11 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
     /* 1.5 – with the beat on, a slide's own time is in beats (and a clip loops or fits in it) */
     if(one&&E.beatOn(S)){const vid=it.kind==='video',ks=items.filter(x=>!isLayer(x,items.indexOf(x))),B=E.beatSlots(S,ks),s0=Math.max(0,ks.indexOf(it)),nb=B.beats[s0]||1,
         dflt=vid?(+S.bClip>0?fmtBeats(+S.bClip):'its own length'):fmtBeats(S.bStill),held=B.runs.some(r=>r.pad&&r.b-1===s0),after=()=>{paintMediaKeepFocus();refreshAll();};
-      G('timing','Timing',null,()=>[+it.beats>0?fmtBeats(it.beats):'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):''].filter(Boolean).join(' · ')||'As set');
       pick('On screen','beats',[['',`As set · ${dflt}`],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars'],['16','4 bars']],'','This piece’s own time on screen, in beats – a bar is four. As set: Each still or Each clip, in Beat.',after);
       hint(`${fmtBeats(nb)} – ${(nb*B.sec).toFixed(2)} s at ${+(+S.bpm).toFixed(2)} bpm${held?', held to the bar line':''}.`);
       if(vid){pick('The clip','timeBy',[['loop','Loops in its time'],['fit','Fits its time']],'loop','Loops: plays from In, going round between In and Out for as long as it’s on. Fits: sped up or slowed so In to Out fills its time exactly, once.',after);trimBlock(cur,it,()=>{});beneath();}
       pick('Transition','arrive',[['default',`As set · ${optLabel(MOVES_ONE,S.oneMove)}`]].concat(MOVES_ONE.map(o=>[o[0],o[1]])),'default',null,()=>refreshAll());}
     else if(one){const vid=it.kind==='video',by=vid?(it.timeBy||'loop'):'loop',ownHold=()=>{const k=items.filter(x=>!isLayer(x,items.indexOf(x)));return E.holdFor(S,k,Math.max(0,k.indexOf(it)),+S.hold||0,+S.dur||0);};
-      G('timing','Timing',null,()=>[vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:vid&&by==='fit'?`${(+it.hold>0?+it.hold:+S.hold).toFixed(2)} s · fitted`:+it.hold>0?`${+(+it.hold).toFixed(2)} s`:'',it.arrive&&it.arrive!=='default'?optLabel(MOVES_ONE,it.arrive):''].filter(Boolean).join(' · ')||'As set');
       /* 1.3 – a clip's time and its In and Out are one thing (Steve, 13 Nov: "'plays' … should better link to timing on
          screen … an option to slow or speed to a specific time set"). The clip either sets the time (at its own speed –
          trim it and the time follows), fits the time set (sped up or slowed to fill it, once), or loops in it. */
@@ -1096,8 +1105,7 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
     hint(layer?(it.place==='behind'?`Behind ${b?b.name:'its slide'} – it shows where that’s see-through or blended.`:`Mixes with ${b?b.name:'its slide'}, beneath it.`):'Mixes with the background.');}
   itemRange(cur,it,{label:'Opacity',key:'opa',min:0,max:100,step:1,def:100,unit:'%',change:()=>paintMediaKeepFocus()});
   /* video: where it plays from and to, seen as frames (0.6) – and how its colours are read */
-  /* a clip's In and Out: in Slides they're part of Timing (above); elsewhere, a group of their own */
-  if(it.kind==='video'){if(!one){G('timing','Timing',null,()=>{const a=+it.start||0,b=+it.end>a+.05?+it.end:+it.dur||0;return `${a.toFixed(1)}–${b.toFixed(1)} s`;});trimBlock(cur,it);}
+  if(it.kind==='video'){
     /* in Slides the colour switch sits in Look, with Blend and Opacity */
     const tr=el('div','toggle-row'),tb=el('button','toggle');tb.type='button';tb.setAttribute('role','switch');tb.setAttribute('aria-checked',!!it.levels);tb.setAttribute('aria-label','Lift washed-out colours');tb.append(el('span','box'),el('span',null,'Lift washed-out colours'));
     tb.onclick=()=>{it.levels=!it.levels;tb.setAttribute('aria-checked',it.levels);saveItems();dirty=true;};tr.append(tb);qm(tr,'Lift washed-out colours','For video whose greys look lifted and colours dull – it says it’s full range when it isn’t (Tempo’s promo MP4s up to 0.11.1). Reads it as video range.');cur.append(tr);}
@@ -1486,7 +1494,7 @@ function headSwitch(body,k,label){const sec=body.closest('section'),h=sec.queryS
   controls.push({d:{k,label,head:true},w:b,update(){const on=!!S[k];b.setAttribute('aria-checked',on);sec.classList.toggle('off',!on);
     if(last===undefined){last=on;if(on===sec.classList.contains('collapsed'))sec._fold();return;}
     if(on!==last){last=on;if(on&&sec.classList.contains('collapsed'))sec._fold();else if(!on&&!sec.classList.contains('collapsed'))sec._fold();}}});}
-{const b=card('captions','Captions');headSwitch(b,'capOn','Captions');
+if(CAPTIONS){const b=card('captions','Captions');headSwitch(b,'capOn','Captions');
   build(b,[{t:'seg',k:'capWhere',label:'Where',val:s=>E.capWhereOf(s),optsFn:()=>['columns','rows','frames','float','wall'].includes(S.layout)?WHERE.slice(0,3):S.layout==='one'&&S.oneFit==='bleed'?WHERE.slice(2):WHERE,show:s=>s.capOn},
     {t:'seg',k:'capV',label:'Sits',opts:[['top','Top'],['bottom','Bottom']],show:s=>s.capOn&&E.capWhereOf(s)==='fixed'},
     {t:'seg',k:'capAlign',label:'Align',opts:[['left','Left'],['centre','Centre'],['right','Right']],show:s=>s.capOn},
@@ -1503,14 +1511,6 @@ function headSwitch(body,k,label){const sec=body.closest('section'),h=sec.queryS
       {t:'range',k:r+'Tr',label:'Tracking',min:-150,max:400,step:1,tip:'Space between letters, in thousandths of the size'},{t:'range',k:r+'Ld',label:'Leading',min:.6,max:2.5,step:.01,unit:'×'},
       {t:'colour',k:r+'C',label:'Colour'},{t:'seg',k:r+'Case',label:'Case',opts:[['as','As typed'],['upper','Upper'],['lower','Lower']]}].concat(extra||[]));};
   role('T','Title');role('L','Line');role('G','Tags',[{t:'seg',k:'gLook',label:'Look',opts:[['outline','Outline'],['fill','Fill'],['plain','Plain']]},{t:'colour',k:'gFill',label:'Fill',show:s=>s.gLook==='fill'}]);
-  const k=fold(b,'capK','Kerning and accent',s=>s.capOn,true);
-  build(k,[{t:'colour',k:'accent',label:'Accent'}]);
-  addHint(k,'In a caption, *stars* round words colour them with the accent; {#FF5A00:words} gives them any colour. The overlay’s text takes the accent and the kerning too.');
-  build(k,[{t:'toggle',k:'kern',label:'Font kerning'},{t:'text',k:'pairs',label:'Kerning pairs',placeholder:'AV -40, To -30'}]);
-  /* the fonts live here: captions are where they're used (and the overlay's text, below) */
-  const fo=fold(b,'fonts','Fonts',s=>s.capOn||(s.ovOn&&s.ovKind==='text'),true,()=>{const n=ownFontIds().length;return n?`${n} of your own`:'Built in';});fontBox=el('div','font-list');addCustom(fo,null,fontBox);
-  const r=el('div','ctl btn-row'),add=el('button','pill small','+ Add font');add.type='button';add.onclick=()=>$('#fontfile').click();r.append(add);addCustom(fo,null,r);
-  addHint(fo,'OTF, TTF or WOFF. Fonts you add stay on this computer, in this browser, and show in every Font menu – the overlay’s too.');
   SUMMARY.captions=s=>s.capOn?[optLabel(WHERE,E.capWhereOf(s)),(FONTS[s.TF]||FONTS.default).label,isK('columns','rows','float','wall')(s)?'':optLabel([['none','As it is'],['fade','Fade'],['rise','Rise'],['scramble','Scramble']],s.capReveal)].filter(Boolean).join(' · '):'Off';}
 function paintFonts(){fontBox.textContent='';
   for(const [id,f] of Object.entries(FONTS)){if(!f.own&&!['aktiv','inter8','plex','helv'].includes(id))continue;
@@ -1535,15 +1535,27 @@ function placePad(parent,show){const w=el('div','ctl place-ctl'),hd=el('div','ct
   build(ty,[{t:'select',k:'OF',label:'Font',optsFn:fontOpts,pick:fontPick('OF')},{t:'range',k:'OS',label:'Size',min:8,max:2400,step:1,unit:' px'},   /* 1.3.1 – up to 2,400 (was 600 – Steve: "bigger than 600 px"); a 4K canvas is 2,160 tall */
     {t:'range',k:'OTr',label:'Tracking',min:-150,max:400,step:1,tip:'Space between letters, in thousandths of the size'},{t:'range',k:'OLd',label:'Leading',min:.6,max:2.5,step:.01,unit:'×'},
     {t:'colour',k:'OC',label:'Colour'},{t:'seg',k:'OCase',label:'Case',opts:[['as','As typed'],['upper','Upper'],['lower','Lower']]}]);
-  addHint(ty,'*Stars* and {#hex:words} colour words, as in captions. Kerning pairs from Captions apply here too. For a font of your own, choose Add a font… at the end of the Font menu.');
+  /* 1.8 – the accent, the kerning and the fonts came over from Captions, which are in the locker: the overlay's text is
+     where they're used now */
+  const k=fold(b,'ovK','Accent and kerning',txt,true,s=>[s.pairs.trim()?'pairs of your own':'',s.kern?'':'no font kerning'].filter(Boolean).join(' · ')||'As the font');
+  build(k,[{t:'colour',k:'accent',label:'Accent'}]);
+  addHint(k,'*Stars* round words colour them with the accent; {#FF5A00:words} gives them any colour.');
+  build(k,[{t:'toggle',k:'kern',label:'Font kerning'},{t:'text',k:'pairs',label:'Kerning pairs',placeholder:'AV -40, To -30'}]);
+  const fo=fold(b,'fonts','Fonts',txt,true,()=>{const n=ownFontIds().length;return n?`${n} of your own`:'Built in';});fontBox=el('div','font-list');addCustom(fo,null,fontBox);
+  const r=el('div','ctl btn-row'),add=el('button','pill small','+ Add font');add.type='button';add.onclick=()=>$('#fontfile').click();r.append(add);addCustom(fo,null,r);
+  addHint(fo,'OTF, TTF or WOFF. Fonts you add stay on this computer, in this browser, and show in the Font menu.');
   const po=fold(b,'ovPlace','Position',on,false,s=>[optLabel(PLACES,s.ovPos),(+s.ovX||+s.ovY)?`moved ${Math.round(s.ovX)}, ${Math.round(s.ovY)} px`:''].filter(Boolean).join(' · '));
   placePad(po,null);
   build(po,[{t:'range',k:'ovM',label:'Margin',min:0,max:400,step:1,unit:' px',show:s=>s.ovPos!=='mc'},
     {t:'range',k:'ovX',label:'Across',min:-600,max:600,step:1,unit:' px'},{t:'range',k:'ovY',label:'Up and down',min:-600,max:600,step:1,unit:' px'},
     {t:'seg',k:'ovZ',label:'Sits',opts:[['top','Over everything'],['mid','Among the shapes']],show:s=>isK('float')(s)&&(+s.depth||0)>0}]);
-  const bl=fold(b,'ovLook','Blend and opacity',on,true,s=>[s.ovBlend!=='normal'?optLabel([['difference','Difference'],['multiply','Multiply'],['screen','Screen']],s.ovBlend):'',+s.ovA<100?`${Math.round(s.ovA)}%`:'',s.ovFrost&&s.ovKind==='text'?'Blur behind':''].filter(Boolean).join(' · ')||'Normal, full');
-  build(bl,[{t:'seg',k:'ovBlend',label:'Blend',opts:[['normal','Normal'],['difference','Difference'],['multiply','Multiply'],['screen','Screen']]},
-    {t:'range',k:'ovA',label:'Opacity',min:0,max:100,step:1,unit:'%'},
+  const bl=fold(b,'ovLook','Blend and opacity',on,true,s=>[...(s.ovFrost&&s.ovKind==='text'?['Blur behind']:[s.ovBlend!=='normal'?optLabel([['difference','Difference'],['multiply','Multiply'],['screen','Screen']],s.ovBlend):'',+s.ovA<100?`${Math.round(s.ovA)}%`:''])].filter(Boolean).join(' · ')||'Normal, full');
+  /* 1.8 – with Blur behind on, the blur sits over what's beneath as it is and the colour lies over it at Tint: Blend and
+     Opacity do nothing, so they're greyed and say so (Steve, 4 Dec: "if options have no effect, they should either hide,
+     or be greyed out") */
+  const frosted=s=>txt(s)&&!!s.ovFrost,frTip='Blur behind sets how the text sits – Tint is its strength. Turn Blur behind off to blend it.';
+  build(bl,[{t:'seg',k:'ovBlend',label:'Blend',opts:[['normal','Normal'],['difference','Difference'],['multiply','Multiply'],['screen','Screen']],off:frosted,offTip:frTip},
+    {t:'range',k:'ovA',label:'Opacity',min:0,max:100,step:1,unit:'%',off:frosted,offTip:frTip},
     /* Glass (1.0 as "Frosted"; Steve, 12 Nov: "frosted is not the right term … a sort of glass overlay to text that blurs what is behind within the text itself") */
     {t:'toggle',grp:true,k:'ovFrost',label:'Blur behind',show:txt,tip:'The letters blur what’s behind them, with the text’s colour over the blur as a tint'},
     {t:'range',k:'ovBlur',label:'Amount',min:1,max:120,step:1,unit:' px',show:s=>txt(s)&&s.ovFrost},
@@ -1551,8 +1563,10 @@ function placePad(parent,show){const w=el('div','ctl place-ctl'),hd=el('div','ct
   SUMMARY.overlay=s=>!s.ovOn?'Off':[s.ovKind==='image'?(PICS.ov?'Image':'Image – none yet'):(String(s.ovText||'').trim()?`“${String(s.ovText).split('\n')[0].replace(/[*{}]|#[0-9a-f]{3,8}:/gi,'').slice(0,18)}”`:'Text – none yet'),
     optLabel(PLACES,s.ovPos),s.ovBlend!=='normal'?optLabel([['difference','Difference'],['multiply','Multiply'],['screen','Screen']],s.ovBlend):''].filter(Boolean).join(' · ');}
 /* the order of work (0.16): the canvas, what goes on it, how it's arranged, how it moves – then type: captions, and an overlay.
+   1.8: how it's arranged comes before what goes in it (Steve, 4 Dec: "layout above media makes sense yes") – the kind
+   decides what each piece's card offers, so it's chosen first.
    No "Additionals" tier: Captions and Overlay are sections like the rest, each with its switch; Placement is in Layout. */
-for(const id of ['canvas','media','layout','motion','captions','overlay']){const c=panel.querySelector(`:scope>section.card[data-id=${id}]`);if(c)panel.append(c);}
+for(const id of ['canvas','layout','media','motion','captions','overlay']){const c=panel.querySelector(`:scope>section.card[data-id=${id}]`);if(c)panel.append(c);}
 
 /* ---------------- presets ---------------- */
 /* Built in, grouped by kind, named for what they do. The first five are for showcase GIFs and
@@ -1607,14 +1621,14 @@ function baseOf(k){if(k==='bpm'&&TRK&&TRK.fit)return TRK.fit.bpm;   /* 1.6: with
   return p.x&&k in p.x?p.x[k]:D[k];}
 function lookNow(){const u=unit(),o={};for(const k of LOOK)o[k]=PX.includes(k)?+(S[k]/u).toFixed(2):S[k];return o;}
 function applyPreset(p){const before=Object.assign({},S),pc=current,pe=edited;const u=unit();for(const k of LOOK){const v=k in p.s?p.s[k]:D[k];S[k]=PX.includes(k)&&typeof v==='number'?+(v*u).toFixed(2):v;}
-  if(p.x)for(const k in p.x)S[k]=p.x[k];if(p.x0)for(const k in p.x0)if(S[k]==null||S[k]==='')S[k]=p.x0[k];
+  if(p.x)for(const k in p.x)S[k]=p.x[k];if(!CAPTIONS)S.capOn=false;if(p.x0)for(const k in p.x0)if(S[k]==null||S[k]==='')S[k]=p.x0[k];
   current=p.name;edited=false;LS.set('preset',current);LS.set('presetEdited',false);saveSettings();E.resetMeasure();clock=0;dirty=true;refreshAll();paintMedia();
   const ch={};for(const k in S)if(!same(before[k],S[k]))ch[k]=[before[k],S[k]];
   pushUndo({ch,label:p.name,extra:w=>{current=w?p.name:pc;edited=w?false:pe;LS.set('preset',current);LS.set('presetEdited',edited);E.resetMeasure();paintMedia();paintPresets();}});
   toastUndo(p.x&&p.x.xFormat==='gif'?`${p.name} – export set to GIF`:`${p.name}`);}
 let presetBox,saveIn;
 {const b=card('presets','Presets');presetBox=el('div','preset-list');b.append(presetBox);
-  addHint(b,'A preset sets the look and the motion. Your media, captions and canvas size stay.');
+  addHint(b,'A preset sets the look and the motion. Your media and canvas size stay.');
   const r=el('div','ctl save-row');saveIn=el('input');saveIn.type='text';saveIn.placeholder='Name';saveIn.setAttribute('aria-label','Preset name');const sv=el('button','pill small','Save');sv.type='button';
   sv.onclick=()=>{const n=saveIn.value.trim()||`Preset ${mine.length+1}`;mine=mine.filter(p=>p.name!==n);mine.push({name:n,s:lookNow()});LS.set('presets',mine);current=n;edited=false;LS.set('preset',n);LS.set('presetEdited',false);saveIn.value='';paintPresets();refreshAll();toast(`Saved ${n}`);};
   r.append(saveIn,sv);b.append(el('div','sub-head','Save these settings'),r);

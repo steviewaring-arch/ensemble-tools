@@ -100,7 +100,7 @@ with sync_playwright() as p:
     # ---- 1.4: still until Play ----
     check('Segue opens paused', pg.evaluate('segue.playing') is False and pg.text_content('#play').strip() == 'Play')
     order = pg.evaluate("[...document.querySelectorAll('#panel>section.card')].map(c=>c.dataset.id)")
-    check('Beat comes after Media', order[:3] == ['canvas', 'media', 'beat'], str(order))
+    check('Beat comes after Media (and Layout before it, 1.8)', order[:4] == ['canvas', 'layout', 'media', 'beat'], str(order))
     check('Beat is hidden outside Slides', pg.evaluate("document.querySelector('section.card[data-id=beat]').hidden") is True)
 
     # ---- 1.5: the beat ----

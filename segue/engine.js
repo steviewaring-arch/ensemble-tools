@@ -875,8 +875,9 @@ function drawOverlay(ctx,S,SC,fonts,opt){
       c.globalCompositeOperation='destination-in';c.drawImage(M,0,0);c.globalCompositeOperation='source-over';
       ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(C,0,0);ctx.restore();
       /* Blur (1.2 – Steve: "lets consider it not glass, but blur"): the text's colour lies over it at Tint, whatever the Blend */
-      const a0=ctx.globalAlpha,tn=clamp(S.ovTint==null?.2:+S.ovTint/100,0,1);ctx.globalCompositeOperation='source-over';
-      if(tn>0){ctx.globalAlpha=a0*tn;glyphs(ctx);}}
+      /* 1.8 – and at Tint alone: Opacity is greyed while Blur behind is on, so it no longer thins the tint unseen */
+      const tn=clamp(S.ovTint==null?.2:+S.ovTint/100,0,1);ctx.globalCompositeOperation='source-over';
+      if(tn>0){ctx.globalAlpha=tn;glyphs(ctx);}}
     else glyphs(ctx);}
   ctx.restore();}
 let FROST=null;

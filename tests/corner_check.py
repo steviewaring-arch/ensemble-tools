@@ -198,6 +198,11 @@ def main():
         for app in APPS:
             pg = br.new_page(viewport={'width': 1500, 'height': 1200})
             pg.goto(url + 'docs/' + PATH.get(app, app + '/')); pg.wait_for_timeout(1800)
+            # Segue 1.8 (4 Dec) put Captions in the locker, and their Fonts and Kerning moved into
+            # Overlay - which is off until you want it, so its controls were never read. Turn its
+            # text on first: the reading went from 2,739 to 2,454 without it.
+            pg.evaluate("window.segue && (segue.set('ovOn', true), segue.set('ovKind', 'text'))")
+            pg.wait_for_timeout(300)
             pg.evaluate("document.querySelectorAll('.card.collapsed>h2,.card.collapsed .card-toggle')"
                         ".forEach(b => b.click && b.click())")
             pg.wait_for_timeout(900)

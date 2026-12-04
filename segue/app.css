@@ -154,6 +154,16 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 .media-list .slot.open>.slot-det .seg,.media-list .slot.open>.slot-det .way{background:var(--det-track)}
 .media-list .slot.open>.slot-det .pill.small:not(.icon){background:var(--det-ctl);box-shadow:none}
 .media-list .slot.open>.slot-det .pill.small:hover{background:var(--det-ctl-hover)}
+/* 1.8 – but not inside a choice: there the buttons are bare on the grey and the white chip slides to the one picked
+   (Steve, 4 Dec: "the active state needs to be more obvious … all feel too similar" – the rule above was whitening
+   every button in the row, so all three read as picked) */
+.media-list .slot.open>.slot-det .seg>.pill.small,.media-list .slot.open>.slot-det .seg>.pill.small:hover{background:transparent;box-shadow:none}
+/* a group's head: the same room above its name as below it, and less of it (Steve, 4 Dec: "the same, not more space
+   below") – the rule, 10px, the name, 10px, the next rule; an open group leaves 12px under its last control */
+.media-list .slot-det>.det-fold{margin-top:12px;padding-top:0}
+.media-list .slot-det>.det-fold+.det-fold{margin-top:0}
+.media-list .slot-det>.det-fold>.fold-head{margin:0;min-height:38px}
+.media-list .slot-det>.det-fold>.fold-body{padding-bottom:12px}
 .media-list .slot.open>.slot-det .pill.small.icon.arrow{background:var(--det-ctl)}
 /* its foot: Duplicate left, two small arrows bottom right */
 .det-end{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 4px}
@@ -190,6 +200,16 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
   .app:has(.pcap.open) .projbar{opacity:0;pointer-events:none}
   /* Saved and Saving… take the same room, so the chip – and with it the play bar – never changes width as it saves */
   .proj-state:not(:empty){min-width:62px;box-sizing:border-box}
+  /* 1.8 – the bottom line at set widths (layoutUI sets them): the presets' tab and menu one width, its name left and its
+     chevron right as the project's; the play bar's note takes what's spare, Export at the right end */
+  .app.eq-bar .pcap.open,.app.eq-bar .island.open{min-width:0}
+  .app.eq-bar .pcap .pc-row{width:100%;justify-content:flex-start}
+  .app.eq-bar .pc-row .pc-t{display:inline}
+  .app.eq-bar .pc-row .chev{margin-left:auto}
+  .app.eq-bar .pop.proj-pop{width:100%;box-sizing:border-box}
+  .app.eq-bar #island .island-in{width:100%;box-sizing:border-box}
+  .app.eq-bar #island .status{flex:1 1 auto;min-width:0}
+  .app.eq-bar #exportOpen,.app.eq-bar #exportStop{margin-left:auto}
 }
 .proj-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 14px 0 4px;border-radius:var(--r-panel);cursor:pointer;
   background:color-mix(in srgb,var(--app) 92%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 0 0 1px var(--keyline);
@@ -230,11 +250,11 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
    happening, the vertical lines"). The loop's length across the stage, over the bottom line – a line where each slide
    is cut, the bars when the beat's on, the clips as bands, the piece you've got in the panel. It was the play bar's
    scrub, 100 to 300 px wide and blank past 80 cuts. The canvas fits above it. */
-.timeline{position:absolute;left:calc(var(--gap)*2 + var(--pw));right:var(--gap);bottom:calc(var(--gap)*2 + var(--h-bar));height:var(--h-isl);z-index:4;
+.timeline{position:absolute;left:calc(var(--gap)*2 + var(--pw));right:var(--gap);bottom:calc(var(--gap)*2 + var(--h-bar));height:var(--h-bar);z-index:4;   /* 1.8: the bar's depth, 44 (was 36 – Steve: "a little bit deeper") */
   border-radius:var(--r-panel);box-shadow:0 0 0 1px var(--keyline)}
 .app.preview .timeline{display:none}
-@media (min-width:861px){.app:not(.preview) .view{bottom:calc(var(--gap)*3 + var(--h-bar) + var(--h-isl))}}
-@media (max-width:860px){.timeline{left:var(--gap)}.app:not(.preview) .view{bottom:calc(var(--gap)*3 + var(--h-bar) + var(--h-isl))}}
+@media (min-width:861px){.app:not(.preview) .view{bottom:calc(var(--gap)*3 + var(--h-bar)*2)}}
+@media (max-width:860px){.timeline{left:var(--gap)}.app:not(.preview) .view{bottom:calc(var(--gap)*3 + var(--h-bar)*2)}}
 .scrubw{position:absolute;inset:0 6px;display:flex;align-items:center}
 .timeline #scrub{position:relative;z-index:2;flex:1 1 auto;width:auto;height:100%;cursor:pointer}
 .ticks,.tl-clips,.tl-sel{position:absolute;left:10px;right:10px;top:7px;bottom:7px;pointer-events:none}
@@ -313,6 +333,7 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 /* 1.3 – a setting shown but set by something else (On screen while the clip sets the time): greyed, not hidden */
 .ctl.off{opacity:.45}
 .ctl.off input[type=range]{pointer-events:none}
+.ctl.off .seg,.ctl.off .seg-menu{pointer-events:none}
 .toggle-row.off{opacity:.45}
 .toggle-row.off .toggle{cursor:default}
 /* 1.5 – the beat: runs of stills in Media, each with its bars and how many it holds */
@@ -344,8 +365,10 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
 /* a section's name stays at the top of the panel while you're in it (Steve, 4 Dec: "I keep thinking I'm still in the
    media panel, but actually I'm in the panel below it") */
 @media (min-width:861px){
-  .panel .card:not(.collapsed)>h2{position:sticky;top:0;z-index:3;background:var(--k-card);border-radius:var(--r-card) var(--r-card) 0 0;
-    box-shadow:0 -20px 0 var(--k-panel)}   /* the panel's 20px above it, in the panel's colour, so nothing shows over the name */
+  /* 1.8: top:-20px – the panel's list starts 20px down, and a name stuck at 0 left that 20px showing what had
+     scrolled past it. Stuck at the list's very top instead, nothing shows above it, and nothing's painted over the
+     card before it (1.7 filled the 20px with a shadow, which clipped the foot of the card above – Steve's image 3) */
+  .panel .card:not(.collapsed)>h2{position:sticky;top:-20px;z-index:3;background:var(--k-card);border-radius:var(--r-card) var(--r-card) 0 0}
   /* and anything scrolled to (a row opened from the canvas, a control jumped to) stops below the name, not under it */
   .panel .scroll{scroll-padding-top:72px}
 }

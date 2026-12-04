@@ -82,10 +82,11 @@ def run(p, name):
     heads = pg.evaluate("[...document.querySelectorAll('.media-list .slot.open .fold-head')].map(h=>h.firstChild.textContent+(h.getAttribute('aria-expanded')==='true'?'+':''))")
     seg = pg.evaluate("[...document.querySelectorAll('.media-list .slot.open .seg[aria-label=Shows] .pill')].map(b=>b.textContent+(b.getAttribute('aria-pressed')==='true'?'*':''))")
     check(tag + 'One choice, Shows: After it, Over it, With it', seg == ['After it*', 'Over it', 'With it'], str(seg))
-    check(tag + 'Then Timing, Movement, Place, Look – all shut on a fresh piece, no Crop or Position', heads == ['Timing', 'Movement', 'Place', 'Look'], str(heads))
+    # 1.8: its time sits in the card itself, not a group (Steve, 4 Dec)
+    check(tag + 'Then Movement, Place, Look – all shut on a fresh piece, no Crop or Position', heads == ['Movement', 'Place', 'Look'], str(heads))
     pg.locator('.media-list .slot.open .seg .pill', has_text='With it').click(); time.sleep(.4)
     w = pg.evaluate("[segue.items[1].join,(document.querySelector('.media-list .slot.open .slot-det>.hint')||{}).textContent,[...document.querySelectorAll('.media-list .slot.open .fold-head')].map(h=>h.firstChild.textContent)]")
-    check(tag + 'With it: a layer – the line says so, and Place holds Order and Fit too', w[0] == 'on' and w[1].startswith('Part of p00.png') and w[2] == ['Timing', 'Place', 'Look'], str(w))
+    check(tag + 'With it: a layer – the line says so, and Place holds Order and Fit too', w[0] == 'on' and w[1].startswith('Part of p00.png') and w[2] == ['Place', 'Look'], str(w))
     pg.locator('.media-list .slot.open .seg .pill', has_text='Over it').click(); time.sleep(.4)
     check(tag + 'Over it: its own slide, landing on the one before', pg.evaluate("segue.items[1].join") == 'over' and 'stays beneath' in pg.evaluate("document.querySelector('.media-list .slot.open .slot-det>.hint').textContent"))
     # movement: its own pan, amount and feel – and the group opens by itself once it's set
@@ -141,7 +142,8 @@ def run(p, name):
     pg.fill('#mediaFind', ''); time.sleep(.3)
 
     # ---- where you are in the panel ----
-    pg.evaluate("document.querySelector('#panel').scrollTop=500"); time.sleep(.3)
+    # (1.8: Layout is above Media now – scroll to Media itself, past its top)
+    pg.evaluate("(()=>{const p=document.querySelector('#panel'),c=document.querySelector('#panel section.card[data-id=media]');p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top+200;})()"); time.sleep(.3)
     st = pg.evaluate("(()=>{const h=[...document.querySelectorAll('.card>h2')].find(h=>h.textContent.includes('Media')),r=h.getBoundingClientRect(),p=document.querySelector('#panel').getBoundingClientRect();return [Math.round(r.top-p.top),document.elementFromPoint(r.left+30,r.top+r.height/2).closest('h2')===h]})()")
     check(tag + 'Scrolled down Media, its name stays at the top of the panel, in front', st[0] <= 24 and st[1], str(st))
     check(tag + 'No page errors', not errs, '; '.join(errs[:3]))

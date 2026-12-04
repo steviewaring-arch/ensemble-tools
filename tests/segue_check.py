@@ -84,14 +84,15 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.goto(url); time.sleep(1.2)
     OPEN_TIER = "(()=>{const t=document.querySelector('.tier');if(t&&!t.classList.contains('open'))t.querySelector('.tier-head').click();})()"
-    tier_shut = pg.evaluate("!document.querySelector('.tier')&&[['captions','capOn'],['overlay','ovOn']].every(([id,k])=>document.querySelector(`#panel section.card[data-id=${id}]`).classList.contains('collapsed')===!segue.S[k])")
+    tier_shut = pg.evaluate("!document.querySelector('.tier')&&[['overlay','ovOn']].every(([id,k])=>document.querySelector(`#panel section.card[data-id=${id}]`).classList.contains('collapsed')===!segue.S[k])")
     pg.evaluate(OPEN_TIER); time.sleep(.3)
 
     # ---- the frame ----
     titles = pg.evaluate("[...document.querySelectorAll('#panel section.card>h2 .card-toggle>span:first-child')].map(e=>e.textContent)")
-    check('the panel in the order of work (0.16; Beat 1.5): Canvas, Media, Beat, Layout, Motion, then Captions and Overlay – sections like the rest, each shut while it’s off; no Additionals tier',
-          titles == ['Canvas', 'Media', 'Beat', 'Layout', 'Motion', 'Captions', 'Overlay'] and tier_shut
-          and pg.evaluate("[...document.querySelectorAll('#panel>section.card')].map(c=>c.dataset.id).join()") == 'canvas,media,beat,layout,motion,captions,overlay', f'{titles} shut at first: {tier_shut}')
+    # 1.8: Layout before Media (Steve, 4 Dec); Captions in the locker – no card, off whatever was saved
+    check('the panel in the order of work (1.8): Canvas, Layout, Media, Beat, Motion, then Overlay – shut while it’s off; no Additionals tier; Captions in the locker',
+          titles == ['Canvas', 'Layout', 'Media', 'Beat', 'Motion', 'Overlay'] and tier_shut and pg.evaluate("segue.S.capOn") is False
+          and pg.evaluate("[...document.querySelectorAll('#panel>section.card')].map(c=>c.dataset.id).join()") == 'canvas,layout,media,beat,motion,overlay', f'{titles} shut at first: {tier_shut}')
     check('Export and Presets are sheets', pg.evaluate("!!document.querySelector('#islandSheets [data-sheet=export]')&&!!document.querySelector('#pcapSheets [data-sheet=presets]')"))
     blank = pg.evaluate("(()=>{const c=document.querySelector('#cv'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=4*97)s.add(d[i]+','+d[i+1]+','+d[i+2]);return s.size;})()")
     check('with no media, the stage shows the layout with numbered placeholders', blank > 2, f'{blank} colours')
@@ -250,7 +251,7 @@ with sync_playwright() as p:
     pg.locator('#panel section.card[data-id=motion] .seg[aria-label=Direction] .pill', has_text='Left').click(); time.sleep(.1)
     b2 = pg.evaluate("segue.S.layout")
     check('Line: Up makes a column, Left makes a row', a == 'column' and b2 == 'row', f'{a} {b2}')
-    check('the fonts are in Captions', pg.evaluate("!!document.querySelector('#panel section.card[data-id=captions] .font-list')&&!document.querySelector('#panel section.card[data-id=fonts]')"))
+    check('the fonts are in Overlay (1.8 – Captions in the locker)', pg.evaluate("!!document.querySelector('#panel section.card[data-id=overlay] .font-list')&&!document.querySelector('#panel section.card[data-id=fonts]')&&!document.querySelector('#panel section.card[data-id=captions]')"))
 
     # ---- 0.2: motion, measured on the engine ----
     lagm = pg.evaluate("""(()=>{const E=segue.E,its=Array.from({length:7},()=>({kind:'image',w:16,h:10}));
@@ -410,9 +411,9 @@ with sync_playwright() as p:
              'bleed, fade, zoom in': ['Kind', 'Each slide', 'Transition', '▸ Timing', 'On screen', 'Transition time', '▸ Character', 'Movement', 'Amount', '▸ After the last', 'Then', '▸ Ending', 'Ends']}
     check('Slides shows only what each choice needs – no Feel for a cut or fade, no Direction unless something travels, Sizes only for As it is',
           all(lb[k] == want3[k] for k in want3), '; '.join(f'{k}: {lb[k]}' for k in want3 if lb[k] != want3[k]))
-    vis = pg.evaluate("""(()=>{const shapes=()=>![...document.querySelectorAll('#panel section[data-id=layout] .fold')].find(f=>f.querySelector('.fold-head span').textContent==='Shapes').hidden,where=()=>[...document.querySelectorAll('#panel section[data-id=captions] .seg[aria-label=Where] .pill')].map(b=>b.textContent);
-      segue.set('capOn',true);segue.set('oneFit','bleed');const a=[shapes(),where()];segue.set('oneFit','own');const b=[shapes(),[...document.querySelectorAll('#c_ratio')].map(e=>!!e.closest('.ctl').offsetParent)[0]];segue.set('oneFit','shape');const c=shapes();segue.set('capOn',false);return [a,b,c];})()""")
-    check('Full bleed has no Shapes card and no room under or above; As it is has no shape to pick', vis[0][0] is False and vis[0][1] == ['On it', 'Fixed'] and vis[1][0] is True and vis[1][1] is False and vis[2] is True, str(vis))
+    vis = pg.evaluate("""(()=>{const shapes=()=>![...document.querySelectorAll('#panel section[data-id=layout] .fold')].find(f=>f.querySelector('.fold-head span').textContent==='Shapes').hidden;
+      segue.set('oneFit','bleed');const a=[shapes()];segue.set('oneFit','own');const b=[shapes(),[...document.querySelectorAll('#c_ratio')].map(e=>!!e.closest('.ctl').offsetParent)[0]];segue.set('oneFit','shape');const c=shapes();return [a,b,c];})()""")
+    check('Full bleed has no Shapes card; As it is has no shape to pick', vis[0][0] is False and vis[1][0] is True and vis[1][1] is False and vis[2] is True, str(vis))
     fit = pg.evaluate("""(()=>{const E=segue.E,its=[{kind:'image',w:1080,h:1350},{kind:'image',w:1080,h:1000},{kind:'image',w:2000,h:1000}];
       const S={layout:'one',oneMove:'cut',hold:1,dur:.5,kb:'none',size:80,capOn:false,cSize:'4:5',after:'carry'};
       const r=(o,t)=>E.scene(Object.assign({},S,o),its,null,{},1080,1350,t).ops[0].rect;
@@ -468,20 +469,22 @@ with sync_playwright() as p:
         i = o.index('▸ ' + title); j = i + 1
         while j < len(o) and not o[j].startswith('▸'): j += 1
         return o[i + 1:j]
-    pg.evaluate("for(const [k,v] of [['cSize','4:5'],['layout','column'],['trackMove','step'],['after','carry'],['capOn',true],['ovOn',true],['ovKind','text']])segue.set(k,v)"); time.sleep(.3)
+    pg.evaluate("for(const [k,v] of [['cSize','4:5'],['layout','column'],['trackMove','step'],['after','carry'],['ovOn',true],['ovKind','text']])segue.set(k,v)"); time.sleep(.3)
     cv = outline('canvas', True)
     check('Canvas: its Size, then Background (colour and image together) – Guides moved to the top bar (0.10), no frame rate here',
           cv[0] == 'Format' and group(cv, 'Background')[:2] == ['Colour', 'Image or video'] and '▸ Guides' not in cv and 'Frame rate' not in cv and not pg.evaluate("!!document.querySelector('#panel .seg[aria-label=\"Frame rate\"]')"), str(cv))
-    cp = outline('captions', True)
-    check('Captions: what they do (where, align, arrives), then Position and spacing, each role’s type, Kerning and accent, Fonts',
-          cp[:4] == ['Where', 'Align', 'Arrives', 'Over'] and [x for x in cp if x.startswith('▸')] == ['▸ Position and spacing', '▸ Title', '▸ Line', '▸ Tags', '▸ Kerning and accent', '▸ Fonts'], str(cp))
-    check('Captions: the space, the line gap and the nudge sit together in Position and spacing; the accent and kerning together in Kerning and accent',
-          group(cp, 'Position and spacing') == ['Space', 'Between lines', 'Across', 'Up and down'] and group(cp, 'Kerning and accent') == ['Accent', 'Font kerning', 'Kerning pairs'], f"{group(cp, 'Position and spacing')} {group(cp, 'Kerning and accent')}")
     ov = outline('overlay', True)
-    check('Overlay: what goes over, its Type, Position (the pad, margin and nudge together), then Blend and opacity – on and off by the box in its head (0.10)',
-          ov[:2] == ['What', 'Text'] and [x for x in ov if x.startswith('▸')] == ['▸ Type', '▸ Position', '▸ Blend and opacity']
+    # 1.8: the accent, the kerning and the fonts came over from Captions (in the locker), for the overlay's text
+    check('Overlay: what goes over, its Type, Accent and kerning, Fonts, Position (the pad, margin and nudge together), then Blend and opacity – on and off by the box in its head',
+          ov[:2] == ['What', 'Text'] and [x for x in ov if x.startswith('▸')] == ['▸ Type', '▸ Accent and kerning', '▸ Fonts', '▸ Position', '▸ Blend and opacity']
+          and group(ov, 'Accent and kerning') == ['Accent', 'Font kerning', 'Kerning pairs']
           and group(ov, 'Position') in (['Place', 'Margin', 'Across', 'Up and down'], ['Place', 'Across', 'Up and down']) and group(ov, 'Blend and opacity') == ['Blend', 'Opacity', 'Blur behind'], str(ov))
-    pg.evaluate("segue.set('ovOn',false);segue.set('capOn',false)")
+    # 1.8: with Blur behind on, Blend and Opacity do nothing – greyed, saying why; the tint is Tint alone
+    fr = pg.evaluate("""(()=>{const off=()=>[...document.querySelectorAll('#panel section.card[data-id=overlay] .ctl.off')].map(w=>(w.querySelector('.ctl-head span,.ctl-head label')||{}).textContent);
+      segue.set('ovFrost',false);const a=off();segue.set('ovFrost',true);const b=off(),btn=document.querySelector('#panel section.card[data-id=overlay] .seg[aria-label=Blend] .pill').disabled,
+      tip=document.querySelector('#panel section.card[data-id=overlay] .ctl.off').dataset.tip;segue.set('ovFrost',false);return {a,b,btn,tip:!!tip};})()""")
+    check('Overlay: Blur behind greys Blend and Opacity, which do nothing to it, and says why (Steve, 4 Dec)', fr['a'] == [] and fr['b'] == ['Blend', 'Opacity'] and fr['btn'] is True and fr['tip'], str(fr))
+    pg.evaluate("segue.set('ovOn',false)")
     mo = outline('motion')
     check('Motion: After the last holds the choice; Pull back, its settings, appears as a group of its own only when you pull back',
           group(mo, 'After the last') == ['Then'] and '▸ Pull back' not in mo and '▸ Pull back' in (pg.evaluate("segue.set('after','pull')") or time.sleep(.3) or outline('motion')), str(mo))
@@ -502,23 +505,23 @@ with sync_playwright() as p:
     check('the Snap presets: Snap along (a row) and Snap up (a column) – rigid, Snap, a little Keep drifting', all(v[0] == 'snap' and v[1] == 0 and 10 <= v[2] <= 20 and v[3] == 'step' for v in pr.values()), str(pr))
     pg.evaluate("segue.applyPreset('Card stack')")
     # a piece's detail, in the order people reach for it
-    pg.evaluate("for(const [k,v] of [['layout','one'],['oneFit','bleed'],['capOn',true]])segue.set(k,v);segue.items.forEach(i=>i.join='own')"); time.sleep(.3)
+    pg.evaluate("for(const [k,v] of [['layout','one'],['oneFit','bleed']])segue.set(k,v);segue.items.forEach(i=>i.join='own')"); time.sleep(.3)
     def subheads(idx):
         row = pg.locator('.media-list .slot').nth(idx)
         if 'open' not in (row.get_attribute('class') or ''): row.locator('.slot-main').click(); time.sleep(.3)
         h = row.evaluate("e=>[...e.querySelectorAll('.slot-det>.fold>.fold-head>span:first-child')].map(x=>x.textContent+(x.parentElement.getAttribute('aria-expanded')==='false'?' (shut)':''))")
-        h = ['Shows'] * bool(row.evaluate("e=>!!e.querySelector('.slot-det>.ctl .seg[aria-label=Shows]')")) + h
+        h = ['Shows'] * bool(row.evaluate("e=>!!e.querySelector('.slot-det>.ctl .seg[aria-label=Shows]')")) + ['Time'] * bool(row.evaluate("e=>[...e.querySelectorAll('.slot-det>.ctl>.ctl-head>:first-child')].some(x=>x.textContent==='Transition')")) + h
         row.locator('.slot-main').click(); time.sleep(.2)
         return h
     first_sh, second_sh, clip_sh = subheads(0), subheads(1), subheads(3)
     pg.evaluate("segue.items[2].join='on'"); layer_sh = subheads(2); pg.evaluate("segue.items[2].join='own'")
-    # 1.7: Shows first (from the second slide on), then Timing, Movement, Place (one name, Crop or Position before), Look,
-    # Caption – each shut unless something in it is this piece's own; a layer's: Shows, Timing, Place, Look
+    # 1.7: Shows first (from the second slide on), then Movement, Place (one name, Crop or Position before) and Look –
+    # each shut unless something in it is this piece's own; 1.8: its time (On screen, Transition) in the card itself, not
+    # a group (Steve, 4 Dec); the Caption gone with Captions to the locker
     nm = lambda h: [x.replace(' (shut)', '') for x in h]
-    check('a piece’s detail: Shows first (from the second slide on), then Timing, Movement, Place, Look and the Caption, shut unless changed; a layer’s: Shows, Timing, Place, Look',
-          nm(first_sh) == ['Timing', 'Movement', 'Place', 'Look', 'Caption'] and nm(second_sh) == ['Shows', 'Timing', 'Movement', 'Place', 'Look', 'Caption'] and nm(clip_sh) == ['Shows', 'Timing', 'Movement', 'Place', 'Look', 'Caption']
-          and nm(layer_sh) == ['Shows', 'Timing', 'Place', 'Look'] and all(x.endswith('(shut)') for x in first_sh[:4]), f'{first_sh} {second_sh} {clip_sh} {layer_sh}')
-    pg.evaluate("segue.set('capOn',false)")
+    check('a piece’s detail: Shows first (from the second slide on), its time in the card, then Movement, Place and Look, shut unless changed; a layer’s: Shows, its time, Place, Look',
+          nm(first_sh) == ['Time', 'Movement', 'Place', 'Look'] and nm(second_sh) == ['Shows', 'Time', 'Movement', 'Place', 'Look'] and nm(clip_sh) == ['Shows', 'Time', 'Movement', 'Place', 'Look']
+          and nm(layer_sh) == ['Shows', 'Time', 'Place', 'Look'] and all(x.endswith('(shut)') for x in first_sh[1:4]), f'{first_sh} {second_sh} {clip_sh} {layer_sh}')
 
     # ---- 0.4: type a value; drag a piece; a looser pull back ----
     pg.evaluate("segue.applyPreset('Card stack');document.querySelectorAll('#panel section.card').forEach(c=>{if(c.dataset.id==='motion'&&c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})"); time.sleep(.2)
@@ -894,12 +897,13 @@ with sync_playwright() as p:
     check('Duplicate a piece: the copy comes after it (after a slide’s layers), with the same file and its own settings – a layer’s copy is another layer; Undo takes it away',
           dp['a'][2].endswith('copy.png') and dp['same'] and dp['layerCopy'] == ['on', 'multiply'] and dp['u'] == names0, str(dp))
     # on and off in a section's head
-    pg.evaluate("segue.set('capOn',false)"); time.sleep(.2)
-    pg.locator('section.card[data-id=captions] .head-sw').click(); time.sleep(.5)
-    hs = pg.evaluate("[segue.S.capOn,!document.querySelector('section.card[data-id=captions]').classList.contains('collapsed'),document.querySelector('section.card[data-id=captions] .head-sw').getAttribute('aria-checked')]")
-    pg.locator('section.card[data-id=captions] .head-sw').click(); time.sleep(.5)
-    hs2 = pg.evaluate("[segue.S.capOn,document.querySelector('section.card[data-id=captions]').classList.contains('collapsed')]")
-    check('Captions and Overlay switch on and off by the box beside their name – on opens the section, off shuts it; no repeated “Captions” or “Over the top” row',
+    # (1.8: Overlay's switch – Captions, the other one, are in the locker)
+    pg.evaluate("segue.set('ovOn',false)"); time.sleep(.2)
+    pg.locator('section.card[data-id=overlay] .head-sw').click(); time.sleep(.5)
+    hs = pg.evaluate("[segue.S.ovOn,!document.querySelector('section.card[data-id=overlay]').classList.contains('collapsed'),document.querySelector('section.card[data-id=overlay] .head-sw').getAttribute('aria-checked')]")
+    pg.locator('section.card[data-id=overlay] .head-sw').click(); time.sleep(.5)
+    hs2 = pg.evaluate("[segue.S.ovOn,document.querySelector('section.card[data-id=overlay]').classList.contains('collapsed')]")
+    check('Overlay switches on and off by the box beside its name – on opens the section, off shuts it; no repeated “Over the top” row',
           hs == [True, True, 'true'] and hs2 == [False, True] and not pg.evaluate("[...document.querySelectorAll('#panel .toggle-row .toggle')].some(t=>/^(Captions|Over the top)$/.test(t.getAttribute('aria-label')))"), f'{hs} {hs2}')
     # the top bar: undo and redo, zoom, guides
     pg.evaluate("segue.set('hold',2.2)"); time.sleep(.3)
@@ -987,8 +991,8 @@ with sync_playwright() as p:
     pop = pg.evaluate("""()=>{const p=document.querySelector('#projPop'),b=document.querySelector('#projBtn'),r=p.getBoundingClientRect(),br=b.getBoundingClientRect();
       return {hidden:p.hidden,above:Math.round(br.top-r.bottom),left:Math.round(r.left),right:Math.round(r.right-br.right),inWin:r.top>=0&&r.bottom<=innerHeight,w:Math.round(r.width),name:!!p.querySelector('.proj-field'),rows:p.querySelectorAll('.proj-row').length};}""")
     pg.keyboard.press('Escape'); time.sleep(.3)
-    check('…and it opens upward from the chip, inside the window, with the name, what you can do and every project',
-          pop['hidden'] is False and 0 <= pop['above'] <= 16 and pop['right'] == 0 and pop['left'] >= 0 and pop['inWin'] and pop['w'] >= 300 and pop['name'] and pop['rows'] >= 1, str(pop))
+    check('…and it opens upward from the chip, inside the window, its width (1.8), with the name, what you can do and every project',
+          pop['hidden'] is False and 0 <= pop['above'] <= 16 and pop['right'] == 0 and pop['left'] >= 0 and pop['inWin'] and pop['w'] >= 260 and pop['name'] and pop['rows'] >= 1, str(pop))
     check('The bottom line (1.0): the play bar bottom left, then the project and the presets bottom right – the same height, out of the panel; the guide has the top left to itself',
           pj['left'] == 0 and pj['right'] == 0 and pj['bottom'] == 0 and not pj['inPanel'] and pj['clearIsl'] >= 0 and pj['clearPc'] >= 0 and pj['same'] == 0 and pj['hi'] == 0 and pj['hTop'] == 0, str(pj))
     # 0.18: one piece is open at a time, so make sure it's this one
@@ -1013,10 +1017,10 @@ with sync_playwright() as p:
     dots = pg.evaluate("()=>{const v=getComputedStyle(document.querySelector('#view')).backgroundImage;return v;}")
     check('Sparse dots round the canvas mark the pasteboard', 'radial-gradient' in dots, dots[:80])
     fo = pg.evaluate("""()=>{const vis=()=>[...document.querySelectorAll('#panel .fold-head span:first-child')].filter(e=>!e.closest('[hidden]')).map(e=>e.textContent);
-      segue.set('capOn',false);segue.set('ovOn',false);const off=vis().includes('Fonts');segue.set('capOn',true);const on=vis().includes('Fonts');segue.set('capOn',false);
+      segue.set('ovOn',false);const off=vis().includes('Fonts');segue.set('ovOn',true);segue.set('ovKind','text');const on=vis().includes('Fonts');segue.set('ovOn',false);
       segue.set('layout','grid');segue.set('ratio','media');const sh=k=>segue.ui.controls.some(x=>x.d.k===k&&x.w&&x.w.isConnected&&!x.w.hidden&&!x.w.closest('[hidden]'));const fit=sh('fit');segue.set('ratio','4:5');const fit2=sh('fit');
       return {off,on,fit,fit2};}""")
-    check('Settings that would do nothing step aside: Fonts only with captions or overlay type; Media fit only when shapes aren’t the media’s own',
+    check('Settings that would do nothing step aside: Fonts only with overlay type (1.8); Media fit only when shapes aren’t the media’s own',
           fo['off'] is False and fo['on'] is True and fo['fit'] is False and fo['fit2'] is True, str(fo))
     # Safari 17.6 (Steve's note): the sheets' 0fr-to-1fr row stayed shut. A stuck row is caught and sheets open flat
     pg.keyboard.press('Escape'); time.sleep(.3)
@@ -1098,15 +1102,15 @@ with sync_playwright() as p:
     pr = pg.evaluate("""()=>{const d=document.querySelector('.media-list .slot.open .slot-det');return {labels:[...d.querySelectorAll('.ctl.sel label')].map(e=>e.textContent),sw:[...d.querySelectorAll('.seg[aria-label=Shows] .pill')].map(b=>b.textContent).join('/'),
       sums:[...d.querySelectorAll('.det-fold .fold-head')].map(h=>h.querySelector('span').textContent+':'+h.querySelector('.sum').textContent),hint:document.querySelector('#selHint').textContent,hidden:document.querySelector('#selHint').hidden};}""")
     # 1.7: Shows (After it / Over it / With it) in place of the two switches; Movement a group of its own; Place for Crop and Position
-    check('A piece’s row speaks the panel’s words – Shows, Timing, Movement, Place, Look – its groups say what they hold, and the canvas says what a drag does',
-          'Transition' in pr['labels'] and 'Type' in pr['labels'] and 'Arrives by' not in pr['labels'] and pr['sw'] in ('After it/Over it/With it', 'After it/With it') and 'Timing:As set' in pr['sums'] and 'Look:Normal' in pr['sums']
+    check('A piece’s row speaks the panel’s words – Shows, its time in the card (1.8), Movement, Place, Look – its groups say what they hold, and the canvas says what a drag does',
+          'Transition' in pr['labels'] and 'Type' in pr['labels'] and 'Arrives by' not in pr['labels'] and pr['sw'] in ('After it/Over it/With it', 'After it/With it') and not any(x.startswith('Timing') for x in pr['sums']) and 'Look:Normal' in pr['sums']
           and any(x.startswith('Movement:As set') for x in pr['sums']) and 'Place:As it came' in pr['sums']
           and pr['hint'] and 'Alt' not in pr['hint'] and pr['hidden'] is False, str(pr))
     ctx2 = b.new_context(viewport={'width': 1440, 'height': 900}); p2 = ctx2.new_page(); p2.goto(url); time.sleep(1.2); p2.set_input_files('#mediafile', IMGS[:2]); time.sleep(1.5)
     p2.evaluate("segue.applyPreset('Straight cuts')"); p2.locator('#panel .media-list .slot').nth(0).locator('.slot-main').click(); time.sleep(.6)
     op = p2.evaluate("[...document.querySelectorAll('.media-list .slot.open .det-fold .fold-head')].map(h=>h.querySelector('span').textContent+':'+h.getAttribute('aria-expanded'))"); ctx2.close()
     # 1.7: placing is done on the canvas now, so Place starts shut too – a group opens by itself only for what's this piece's own
-    check('…and opens on what’s its own: a fresh piece’s groups all shut, each saying what it holds', op == ['Timing:false', 'Movement:false', 'Place:false', 'Look:false'], str(op))
+    check('…and opens on what’s its own: a fresh piece’s groups all shut, each saying what it holds', op == ['Movement:false', 'Place:false', 'Look:false'], str(op))
 
     # ---- 0.16: the audit – Frames that change whatever the count, a frame of a piece's own, one way to switch things on ----
     pg.keyboard.press('Escape'); time.sleep(.2)
@@ -1271,7 +1275,7 @@ with sync_playwright() as p:
     # ---- it all comes back ----
     pg.reload(); time.sleep(2.5); pg.evaluate(OPEN_TIER); time.sleep(.3)
     back = pg.evaluate("[segue.items.length,segue.items[0].title,segue.S.cW,segue.S.name,!!segue.pics.bg,!!segue.pics.ov]")
-    check('after a reload: the media, captions, settings and both images are back', back == [4, 'Title 1', 540, 'Test reel', True, True], str(back))
+    check('after a reload: the media, its words (captions in the locker, kept), settings and both images are back', back == [4, 'Title 1', 540, 'Test reel', True, True], str(back))
     # ---- 1.0: the hitlist of 12 Nov – endings, turning, own shapes everywhere, the deck, frosted type, a video behind, the house colour picker, a still bottom line ----
     ctx3 = b.new_context(viewport={'width': 1440, 'height': 900}); q = ctx3.new_page(); errs3 = []
     q.on('pageerror', lambda e: errs3.append(str(e))); q.on('console', lambda m: m.type == 'error' and errs3.append(m.text))
