@@ -1463,7 +1463,7 @@ body[data-theme="dark"]{--det-ctl:#3a3a3a;--det-ctl-hover:#414141;--det-track:#2
   </main>
   <aside class="panel" id="panelBox">
     <div class="brand">
-      <div class="bline"><span class="mark">Segue</span><span class="ver">1.8</span></div>
+      <div class="bline"><span class="mark">Segue</span><span class="ver">1.8.1</span></div>
       <div class="bline caps">By ENSEMBLE</div>
     </div>
     <div class="scroll" id="panel" aria-label="Controls"></div>
@@ -1713,7 +1713,8 @@ function moveInto(S,items,k,dur){const d=arrivalOf(S,items,k)==='cut'?0:dur;if(!
 function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>moveInto(S,items,k,dur);
   if(beatOn(S)&&N&&!(items[0]&&items[0].placeholder)){const B=beatSlots(S,items);return Math.max(0,B.beats[mod(s,N)]*B.sec-(N>1?mv(s+1):0));}
   if(S.layout==='one'&&it&&it.kind==='video'&&it.timeBy==='clip')return Math.max(.2,clipLen(it)-mv(s)-(N>1?mv(s+1):0));
-  return it&&+it.hold>0?+it.hold:hold;}
+  /* 1.8.1 – a clip with no time of its own takes Each clip, where that's set */
+  return it&&+it.hold>0?+it.hold:S.layout==='one'&&it&&it.kind==='video'&&+S.cHold>0?+S.cHold:hold;}
 const opaOf=it=>it&&it.opa!=null&&it.opa!==''?clamp(+it.opa/100,0,1):1;
 function gcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
 /* Frames: what each frame shows, in turn (0.16). A piece can be given a frame of its own (its `slot`, 1 up, reading
@@ -5137,7 +5138,7 @@ const D={
   layout:'column',ratio:'16:10',rW:16,rH:10,size:86,cols:3,gap:64,radius:12,fit:'fill',shapeBg:'#E6E6E3',edge:false,edgeC:'#111111',edgeW:2,nudgeX:0,nudgeY:0,
   mat:0,matC:'#FFFFFF',matR:0,
   oneFit:'shape',ownScale:'fit',ownV:'mid',ownH:'mid',kb:'none',kbAmt:6,inMove:'none',inAmt:5,
-  oneMove:'slide',trackMove:'step',dir:'up',feel:'snap',hold:1.2,dur:.7,spsh:2.5,still:8,lag:0,creep:0,after:'pull',gCols:3,gGap:40,gSize:88,zOut:1.1,gHold:1.6,zIn:1.1,zFeel:'soft',gStag:40,gFloat:30,fFill:'share',cFill:'all',
+  oneMove:'slide',trackMove:'step',dir:'up',feel:'snap',hold:1.2,cHold:0,dur:.7,spsh:2.5,still:8,lag:0,creep:0,after:'pull',gCols:3,gGap:40,gSize:88,zOut:1.1,gHold:1.6,zIn:1.1,zFeel:'soft',gStag:40,gFloat:30,fFill:'share',cFill:'all',
   pile:false,pileKeep:0,pileScatter:0,pileDeck:0,pileEnd:'cover',pileBack:2,
   endAs:'loop',endLen:10,endSnap:true,
   colDir:'alt',colSpeed:'same',colLag:.4,colOff:50,
@@ -5159,7 +5160,7 @@ const D={
   hpOn:false,hpMany:'some',hpBars:2,hpMove:'push',hpInto:'straight',hpAdd:[],hpDrop:[],hpAt:[]};
 /* the look: what a preset carries. Size, frame rate, the file name and what's over the top
    (it's content, like the captions) stay as they are. */
-const NOT_LOOK=['cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots','beat','bpm','bStill','bClip','bFill','trStartBar','trShift','trNudge','trVol','trFade','trOut','hpOn','hpMany','hpBars','hpMove','hpInto','hpAdd','hpDrop','hpAt'];
+const NOT_LOOK=['cHold','cSize','cW','cH','fps','name','xFormat','xLoops','xGifScale','xGifFps','xDither','xCrisp','xQ','ovOn','ovKind','ovText','guides','guM','guN','guSnap','guDots','beat','bpm','bStill','bClip','bFill','trStartBar','trShift','trNudge','trVol','trFade','trOut','hpOn','hpMany','hpBars','hpMove','hpInto','hpAdd','hpDrop','hpAt'];
 const LOOK=Object.keys(D).filter(k=>!NOT_LOOK.includes(k));
 /* px values: presets keep them for a 1080 short side and scale them to the canvas they land on */
 const PX=['gap','radius','edgeW','nudgeX','nudgeY','gGap','capSpace','capX','capY','capMargin','capGapL','TS','LS','GS','mat','matR','OS','ovM','ovX','ovY','ovBlur'];
@@ -5304,6 +5305,7 @@ async function duplicateItem(id){const i=items.findIndex(x=>x.id===id);if(i<0||b
   try{await put();}catch(e){toast(`Couldn’t copy ${it.name}`);return;}
   const label=`Copied ${it.name}`;pushUndo({label,fn:async w=>{if(w)await put();else removeItem(meta.id);}});toastUndo(label);}
 function moveItem(id,to){const i=items.findIndex(x=>x.id===id);if(i<0)return;to=clamp(to,0,items.length-1);if(to===i)return;const [it]=items.splice(i,1);items.splice(to,0,it);saveItems();mediaChanged();}
+const hasClips=()=>items.some(it=>it.kind==='video');
 function mediaChanged(){E.resetMeasure();dirty=true;paintMedia();refreshAll();}
 /* ---------------- the background and overlay images: one of each, kept like the media ---------------- */
 const PICS={bg:null,ov:null};
@@ -5846,7 +5848,7 @@ function onSet(k){if(/^gu/.test(k)||k==='guides')dirty=true;if(['beat','bStill',
 /* the loop's length, typed (0.9): click the chip and type a length – every time in the loop (rests, moves, each shape,
    the pull back, lags, each slide's own time) is scaled by the same amount, so it lasts that long and still joins up.
    Video plays at its own speed, as ever. One step to undo. */
-const LOOP_KEYS=['hold','dur','spsh','still','zOut','gHold','zIn','lag','colLag','fLag'];
+const LOOP_KEYS=['hold','cHold','dur','spsh','still','zOut','gHold','zIn','lag','colLag','fLag'];
 const loopText=()=>{const P=planNow();return S.endAs==='loop'||!S.endAs?`${P.L.toFixed(1)} s loop`:`${P.T.toFixed(1)} s, once`;};
 function fitLoop(T){T=clamp(+T||0,.5,600);const L0=planNow().L;if(!(L0>0)||Math.abs(T/L0-1)<5e-4)return;
   const s0={},h0=items.map(it=>it.hold);for(const k of LOOP_KEYS)s0[k]=S[k];
@@ -6050,7 +6052,11 @@ function pickedBar(){if(picked.size<2)return;const one=S.layout==='one',w=el('di
     sel('Transition',[['default','As set']].concat(MOVES_ONE.map(o=>[o[0],o[1]])),(it,v)=>{it.arrive=v;});
     sel('Movement',[['default','As set'],['none','None'],['in','Zoom in'],['out','Zoom out'],['left','Pan left'],['right','Pan right'],['up','Pan up'],['down','Pan down'],['drift','Drift']],(it,v)=>{it.moves=v;});
     sel('Feel',[['steady','Steady'],['glide','Glides'],['smooth','Smooth']],(it,v)=>{it.mvFeel=v;});
-    if(E.beatOn(S))sel('On screen',[['','As set'],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars']],(it,v)=>{if(v)it.beats=v;else delete it.beats;});}
+    if(E.beatOn(S))sel('On screen',[['','As set'],['0.25','¼ beat'],['0.5','½ beat'],['1','1 beat'],['2','2 beats'],['4','1 bar'],['8','2 bars']],(it,v)=>{if(v)it.beats=v;else delete it.beats;});
+    /* 1.8.1 – their time in seconds (As set gives them back to Each still or Each clip), and how the clips among them take it */
+    else sel('On screen',[['as','As set'],...['0.5','0.75','1','1.5','2','3','4','6'].map(v=>[v,`${v} s`])],(it,v)=>{it.hold=v==='as'?0:+v;});
+    const vids=items.filter(x=>picked.has(x.id)&&x.kind==='video').length;
+    if(vids)sel('The clip',[['loop','Loops in the time set'],['clip','Sets the time'],['fit','Fits the time set']],(it,v)=>{if(it.kind==='video')it.timeBy=v;},`For the ${vids} clip${vids>1?'s':''} among them. Sets the time: on screen for its own length, In to Out.`);}
   sel('Blend',BLENDS,(it,v)=>{it.blend=v;});
   const row=el('div','btn-row');
   if(copied){const p=el('button','pill small',`Paste ${copied.name}’s settings`);p.type='button';p.onclick=()=>pasteSettings([...picked]);row.append(p);}
@@ -6200,7 +6206,7 @@ function itemDetail(it,i){const det=el('div','slot-det'),one=S.layout==='one',la
          trim it and the time follows), fits the time set (sped up or slowed to fill it, once), or loops in it. */
       if(vid)pick('The clip','timeBy',[['loop','Loops in the time set'],['clip','Sets the time'],['fit','Fits the time set']],'loop','Sets the time: on screen as long as In to Out takes, at its own speed – trim it and the time follows. Fits the time set: sped up or slowed so In to Out fills the time on screen exactly, once. Loops: stays for the time set and goes round between In and Out.',()=>{paintMediaKeepFocus();refreshAll();});
       const r=itemRange(cur,it,{label:'On screen',key:'hold',min:0,max:Math.max(12,Math.ceil(+it.dur||0)),step:.05,def:0,
-        fmt:v=>vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:v>0?`${+v.toFixed(2)} s`:`As set · ${+(+S.hold).toFixed(2)} s`,after:()=>{refreshAll();if(speedNote)speedNote();},tip:vid&&by==='clip'?'Set by the clip – In to Out, less the moves either side. Change The clip to set it yourself.':'This slide’s own time on screen. 0 – or double-click the name – for the time set in Motion.'});
+        fmt:v=>vid&&by==='clip'?`${ownHold().toFixed(2)} s · the clip’s`:v>0?`${+v.toFixed(2)} s`:`As set · ${+(+(vid&&+S.cHold>0?S.cHold:S.hold)).toFixed(2)} s`,after:()=>{refreshAll();if(speedNote)speedNote();},tip:vid&&by==='clip'?'Set by the clip – In to Out, less the moves either side. Change The clip to set it yourself.':'This slide’s own time on screen. 0 – or double-click the name – for the time set in Motion.'});
       /* while the clip sets it, the time is shown but can't be moved – greyed, and it follows In and Out live */
       if(vid&&by==='clip'){r.inp.disabled=true;r.inp.closest('.ctl').classList.add('off');r.inp.value=ownHold();}
       let speedNote=null;
@@ -6553,14 +6559,18 @@ const ownFit=s=>isK('one')(s)&&s.oneFit==='own';
   addHint(b,'Nothing to change to yet – each frame has one piece. Add media, or give a frame more than one piece (open a piece in Media and choose its Frame).',s=>isK('frames')(s)&&framesStatic(s));
   /* Timing: how long things take */
   const TIMING=[
-    {t:'range',k:'hold',id:'hold1',label:'On screen',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s),tip:'How long each slide stays before the next transition. Give any slide its own time in Media.',off:s=>E.beatOn(s),offTip:'Set by the beat – see Beat',fmt:v=>E.beatOn(S)?'Set by the beat':`${+(+v).toFixed(2)} s`},
+    {t:'range',k:'hold',id:'hold1',label:'On screen',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s)&&!hasClips(),tip:'How long each slide stays before the next transition. Give any slide its own time in Media.',off:s=>E.beatOn(s),offTip:'Set by the beat – see Beat',fmt:v=>E.beatOn(S)?'Set by the beat':`${+(+v).toFixed(2)} s`},
+    /* 1.8.1 – with clips in the reel, the stills' time and the clips' are two settings, as in Beat (Steve, 4 Dec: "can we
+       change length of statics as one but keep the video parameters as set individually") */
+    {t:'range',k:'hold',id:'hold3',label:'Each still',min:0,max:8,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s)&&hasClips(),tip:'How long each still stays before the next transition – every still that hasn’t a time of its own. Clips follow Each clip.',off:s=>E.beatOn(s),offTip:'Set by the beat – see Beat',fmt:v=>E.beatOn(S)?'Set by the beat':`${+(+v).toFixed(2)} s`},
+    {t:'range',k:'cHold',label:'Each clip',min:0,max:12,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s)&&hasClips(),tip:'How long each clip stays, if they’re all to be the same – 0 for the same as the stills. A clip with a time of its own in Media, or set to its own length (The clip › Sets the time), keeps it.',off:s=>E.beatOn(s),offTip:'Set by the beat – see Beat',fmt:v=>E.beatOn(S)?'Set by the beat':+v>0?`${+(+v).toFixed(2)} s`:`As stills · ${+(+S.hold).toFixed(2)} s`},
     {t:'range',k:'dur',id:'dur1',label:'Transition time',min:.1,max:3,step:.05,unit:' s',show:s=>isK('one')(s)&&stepping(s)&&s.oneMove!=='cut'},
     {t:'range',k:'hold',label:'Rest',min:0,max:6,step:.05,unit:' s',show:s=>stepping(s)&&!isK('one')(s)},
     {t:'range',k:'dur',label:'Move time',min:.1,max:4,step:.05,unit:' s',show:s=>stepping(s)&&!isK('one')(s)&&!(isK('frames')(s)&&s.fMove==='cut')},
     {t:'range',k:'spsh',label:'Each shape',min:.5,max:12,step:.05,unit:' s',show:s=>mv(s)==='drift'&&!isK('frames','wall')(s)},
     {t:'range',k:'spsh',id:'spsh2',label:'Each move',min:.5,max:12,step:.05,unit:' s',show:s=>mv(s)==='drift'&&isK('wall')(s)},
     {t:'range',k:'still',label:'Length',min:1,max:60,step:.5,unit:' s',show:s=>mv(s)==='still'||(isK('frames')(s)&&framesStatic(s))}];
-  const tm=fold(b,'timing','Timing',groupShow(TIMING),false,s=>stepping(s)?(isK('one')(s)?(E.beatOn(s)?'by the beat':fmtS(s.hold)+' on screen')+(s.oneMove!=='cut'?' · '+fmtS(s.dur):''):`${fmtS(s.hold)} rest · ${fmtS(s.dur)} move`):mv(s)==='drift'?`${fmtS(s.spsh)} a shape`:fmtS(s.still));
+  const tm=fold(b,'timing','Timing',groupShow(TIMING),false,s=>stepping(s)?(isK('one')(s)?(E.beatOn(s)?'by the beat':hasClips()&&+s.cHold>0?`${fmtS(s.hold)} a still · ${fmtS(s.cHold)} a clip`:fmtS(s.hold)+' on screen')+(s.oneMove!=='cut'?' · '+fmtS(s.dur):''):`${fmtS(s.hold)} rest · ${fmtS(s.dur)} move`):mv(s)==='drift'?`${fmtS(s.spsh)} a shape`:fmtS(s.still));
   build(tm,TIMING);
   /* Character: how a move feels */
   const FEELROW={t:'seg',k:'feel',label:'Feel',opts:FEELS,show:s=>stepping(s)&&(isK('one')(s)?oneFeels(s):!(isK('frames')(s)&&s.fMove==='cut'))};

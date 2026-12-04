@@ -231,7 +231,7 @@ with sync_playwright() as p:
     check('Motion opens on eight kinds – the ones a camera moves across first, then the ones with a clock each (Rows beside Columns, 0.9)', kinds == ['Slides', 'Line', 'Grid', 'Wall', 'Columns', 'Rows', 'Frames', 'Float'], str(kinds))
     want = {
         'Line': (['Kind', 'Move', 'Direction', '▸ Timing', 'Rest', 'Move time', '▸ Character', 'Feel', 'Movement', 'Lag', 'Keep drifting', '▸ After the last', 'Then', '▸ Ending', 'Ends'], {'trackMove': 'step'}),
-        'Slides': (['Kind', 'Each slide', 'Transition', 'Direction', '▸ Timing', 'On screen', 'Transition time', '▸ Character', 'Feel', 'Movement', '▸ After the last', 'Then', '▸ Ending', 'Ends'], {'oneMove': 'slide', 'oneFit': 'shape', 'kb': 'none'}),
+        'Slides': (['Kind', 'Each slide', 'Transition', 'Direction', '▸ Timing', 'Each still', 'Each clip', 'Transition time', '▸ Character', 'Feel', 'Movement', '▸ After the last', 'Then', '▸ Ending', 'Ends'], {'oneMove': 'slide', 'oneFit': 'shape', 'kb': 'none'}),
         'Grid': (['Kind', 'Columns', 'Move', 'Direction', '▸ Timing', 'Rest', 'Move time', '▸ Character', 'Feel', 'Movement', 'Lag', 'Keep drifting', '▸ Ending', 'Ends'], {'trackMove': 'step'}),
         'Columns': (['Kind', 'Columns', 'Offset', 'Each column shows', 'Move', 'Directions', 'Speeds', '▸ Timing', 'Rest', 'Move time', '▸ Character', 'Feel', 'Movement', 'Lag', 'Keep drifting', '▸ Ending', 'Ends'], {'trackMove': 'step', 'colDir': 'alt', 'colSpeed': 'same'}),
         'Rows': (['Kind', 'Rows', 'Offset', 'Each row shows', 'Move', 'Directions', 'Speeds', '▸ Each row', 'Row 1', 'Row 2', 'Row 3', '▸ Timing', 'Each shape', '▸ Character', 'Movement', '▸ Ending', 'Ends'], {'trackMove': 'drift', 'cols': 3, 'colDir': 'own', 'colSpeed': 'same'}),
@@ -406,9 +406,10 @@ with sync_playwright() as p:
         'bleed, cut, still': slide_labels({'oneFit': 'bleed', 'oneMove': 'cut', 'kb': 'none'}),
         'own, push, drift': slide_labels({'oneFit': 'own', 'oneMove': 'slide', 'kb': 'drift'}),
         'bleed, fade, zoom in': slide_labels({'oneFit': 'bleed', 'oneMove': 'fade', 'kb': 'in'})}
-    want3 = {'bleed, cut, still': ['Kind', 'Each slide', 'Transition', '▸ Timing', 'On screen', '▸ Character', 'Movement', '▸ After the last', 'Then', '▸ Ending', 'Ends'],
-             'own, push, drift': ['Kind', 'Each slide', 'Sizes', 'Align vertically', 'Align horizontally', 'Transition', 'Direction', '▸ Timing', 'On screen', 'Transition time', '▸ Character', 'Feel', 'Movement', 'Amount', '▸ After the last', 'Then', '▸ Ending', 'Ends'],
-             'bleed, fade, zoom in': ['Kind', 'Each slide', 'Transition', '▸ Timing', 'On screen', 'Transition time', '▸ Character', 'Movement', 'Amount', '▸ After the last', 'Then', '▸ Ending', 'Ends']}
+    # 1.8.1: with a clip in the media, Slides' time is Each still and Each clip
+    want3 = {'bleed, cut, still': ['Kind', 'Each slide', 'Transition', '▸ Timing', 'Each still', 'Each clip', '▸ Character', 'Movement', '▸ After the last', 'Then', '▸ Ending', 'Ends'],
+             'own, push, drift': ['Kind', 'Each slide', 'Sizes', 'Align vertically', 'Align horizontally', 'Transition', 'Direction', '▸ Timing', 'Each still', 'Each clip', 'Transition time', '▸ Character', 'Feel', 'Movement', 'Amount', '▸ After the last', 'Then', '▸ Ending', 'Ends'],
+             'bleed, fade, zoom in': ['Kind', 'Each slide', 'Transition', '▸ Timing', 'Each still', 'Each clip', 'Transition time', '▸ Character', 'Movement', 'Amount', '▸ After the last', 'Then', '▸ Ending', 'Ends']}
     check('Slides shows only what each choice needs – no Feel for a cut or fade, no Direction unless something travels, Sizes only for As it is',
           all(lb[k] == want3[k] for k in want3), '; '.join(f'{k}: {lb[k]}' for k in want3 if lb[k] != want3[k]))
     vis = pg.evaluate("""(()=>{const shapes=()=>![...document.querySelectorAll('#panel section[data-id=layout] .fold')].find(f=>f.querySelector('.fold-head span').textContent==='Shapes').hidden;

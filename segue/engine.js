@@ -186,7 +186,8 @@ function moveInto(S,items,k,dur){const d=arrivalOf(S,items,k)==='cut'?0:dur;if(!
 function holdFor(S,items,s,hold,dur){const N=items.length,it=items[mod(s,N)],mv=k=>moveInto(S,items,k,dur);
   if(beatOn(S)&&N&&!(items[0]&&items[0].placeholder)){const B=beatSlots(S,items);return Math.max(0,B.beats[mod(s,N)]*B.sec-(N>1?mv(s+1):0));}
   if(S.layout==='one'&&it&&it.kind==='video'&&it.timeBy==='clip')return Math.max(.2,clipLen(it)-mv(s)-(N>1?mv(s+1):0));
-  return it&&+it.hold>0?+it.hold:hold;}
+  /* 1.8.1 – a clip with no time of its own takes Each clip, where that's set */
+  return it&&+it.hold>0?+it.hold:S.layout==='one'&&it&&it.kind==='video'&&+S.cHold>0?+S.cHold:hold;}
 const opaOf=it=>it&&it.opa!=null&&it.opa!==''?clamp(+it.opa/100,0,1):1;
 function gcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
 /* Frames: what each frame shows, in turn (0.16). A piece can be given a frame of its own (its `slot`, 1 up, reading

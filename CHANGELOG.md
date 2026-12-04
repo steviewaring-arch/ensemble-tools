@@ -1,5 +1,13 @@
 # Changelog
 
+## 4 December 2026 – Segue 1.8.1: the stills' time as one, the clips' their own
+
+- **Each still and Each clip** in Motion › Timing (Slides, with clips in the reel): change every still's time at
+  once; clips take Each clip (or the stills' time, as before), and a clip with its own time or its own length keeps
+  it.
+- **Several at once** gains On screen in seconds and, for the clips among them, The clip (loops, its own length, or
+  fitted).
+
 ## 4 December 2026 – Segue 1.8: tidier cards, a clearer choice, Captions in the locker
 
 - **A piece's time in its card** – On screen and Transition sit in the card, under Shows; Movement, Place and Look

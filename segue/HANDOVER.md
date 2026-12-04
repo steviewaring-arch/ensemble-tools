@@ -1,4 +1,4 @@
-# Segue – handover (4 December 2026, Segue 1.8)
+# Segue – handover (4 December 2026, Segue 1.8.1)
 
 For the Segue chat. Read this, then the repo's `README.md` and `HANDOVER.md` (how the repo, the build, storage and the other streams work). Segue is internal for now: built to `docs/segue/`, live at https://steviewaring-arch.github.io/ensemble-tools/segue/, and not linked from the index page.
 
@@ -95,6 +95,13 @@ The panel was audited as a whole in 0.7 because features had been bolted on piec
 - **No Additionals:** the tier's code and CSS are removed; the panel's order is set at the end of the cards (`canvas, media, layout, motion, captions, overlay`). The Position card is now the fold `place` – **Placement** – in Layout (`nudgeX`, `nudgeY`). Canvas is open by default.
 - **Stepping aside:** Pile up only when slides aren't full bleed (`plan` ignores `pile` there too); Overlay's Margin not for the middle place.
 - **Presets:** `x0` on a preset sets a key only where it's empty; Float with title uses `x:{ovOn:true,ovKind:'text'}` and `x0:{ovText:'Your title'}`.
+
+### 1.8.1 – the stills' time as one, the clips' their own (4 Dec, late morning)
+
+Steve: "can we change length of statics as one but keep the video parameters as set individually". In Slides, one On screen was every slide's time – a clip that loops or fits "the time set" with no time of its own took it too, so changing the stills changed the clips.
+- **Each still and Each clip** (Motion › Timing, Slides, while there's a clip in Media – as Beat has had since 1.4). Each still is `hold` (the same key, so nothing saved changes); **Each clip** is `cHold`, new – 0 is "As stills" (the 1.8 behaviour, the default), otherwise every clip with no time of its own (`engine.holdFor`). A clip with its own time, or set to its own length (The clip › Sets the time), keeps it. `cHold` is in `NOT_LOOK` (a preset doesn't change it – it's about the footage, as Beat's Each clip) and in `LOOP_KEYS` (scaled with a typed loop length). With no clips the row is On screen, as before. The beat on greys both: Beat's own Each still and Each clip rule.
+- **Several at once**, with the beat off, now has **On screen** in seconds (0.5–6 s, or As set to hand them back to Each still or Each clip) and, when clips are among them, **The clip** (Loops / Sets the time / Fits) – for the clips only. One Undo each.
+- Tests: `segue_18_check` +3 (16 in Chromium and in WebKit); `segue_check`'s Slides outlines now read Each still, Each clip (its media has a clip).
 
 ### 1.8 – tidier cards, a clearer choice, Captions in the locker (4 Dec, morning)
 

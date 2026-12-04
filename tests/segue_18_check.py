@@ -12,7 +12,7 @@ the expanded menu, the same with the 'saved' element … Same with play and expo
 deeper"; "cut the text … the bottom of the list, and add as a tooltip (?)"; Sort by colour "should show (as set, then the
 other colours sorting options). Be nice to revert back to the original if required in a click".
 """
-import os, sys, time
+import os, sys, time, subprocess
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
@@ -27,6 +27,9 @@ for i, c in enumerate(COLS):
     f = os.path.join(OUT, f'c{i}.png')
     if not os.path.exists(f): Image.new('RGB', (400, 500), c).save(f)
     PICS.append(f)
+CLIP = os.path.join(OUT, 'clip6.mp4')
+if not os.path.exists(CLIP):
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x336699:s=320x400:r=25:d=6', '-pix_fmt', 'yuv420p', CLIP], check=True)
 results = []
 def check(name, ok, detail=''):
     results.append((ok, name, detail)); print(('PASS ' if ok else 'FAIL ') + name + (f' – {detail}' if detail else ''))
@@ -131,6 +134,27 @@ def run(p, name):
           labels == ['As set', 'Smooth', 'Rainbow', 'Light'] and a0 == 'As set' and a1 == 'Light' and a2 == 'Rainbow' and hl and n1.split()[0] == 'c3' and n1.split()[-1] == 'c0', f'{labels} {a0} {a1} {a2} {hl} {n1}')   # Light: the yellow is the lightest, the black the darkest
     check(tag + 'As set puts the first order back in one click, after any number of sorts; Undo brings the sort back with its name; moving one by hand makes it yours',
           n3 == n0 and a3 == 'As set' and a4 == 'Rainbow' and a5 == 'As set', f'{n3} {a3} {a4} {a5}')
+
+    # ---- 1.8.1: the stills' time as one, the clips' their own (Steve, 4 Dec, 10:56) ----
+    pg.evaluate("segue.items.splice(0);segue.refresh()"); time.sleep(.2)
+    pg.set_input_files('#mediafile', PICS[:3] + [CLIP, CLIP]); pg.wait_for_function('segue.items.length>=5'); time.sleep(1.5)
+    pg.evaluate("segue.applyPreset('Straight cuts');segue.set('cHold',0);segue.set('hold',1)"); time.sleep(.3)
+    hl = lambda: pg.evaluate("(()=>{const k=segue.items;return k.map((it,i)=>+segue.E.holdFor(segue.S,k,i,+segue.S.hold,+segue.S.dur).toFixed(2))})()")
+    lab = pg.evaluate("[...document.querySelectorAll('#panel section[data-id=motion] .ctl')].filter(c=>c.offsetParent).map(c=>(c.querySelector('label,.ctl-head span')||{}).textContent).filter(t=>/On screen|Each/.test(t))")
+    pg.evaluate("segue.items[4].timeBy='clip';segue.items[3].hold=0;segue.set('cHold',3.5)"); time.sleep(.2); h1 = hl()
+    pg.evaluate("segue.set('hold',2.25)"); time.sleep(.2); h2 = hl()
+    check(tag + 'with clips in the reel, Motion has Each still and Each clip: the stills change as one, the clips keep Each clip or their own length',
+          lab == ['Each still', 'Each clip'] and h1 == [1, 1, 1, 3.5, 6] and h2 == [2.25, 2.25, 2.25, 3.5, 6], f'{lab} {h1} {h2}')
+    pg.evaluate("segue.set('cHold',0)"); time.sleep(.2); h3 = hl()
+    check(tag + 'Each clip at 0: the clips take the stills’ time, as before 1.8.1', h3 == [2.25, 2.25, 2.25, 2.25, 6], str(h3))
+    rows = pg.locator('.media-list .slot .slot-main'); rows.nth(0).click(); time.sleep(.3); rows.nth(4).click(modifiers=['Shift']); time.sleep(.4)
+    box = pg.evaluate("[...document.querySelectorAll('.media-picked label')].map(l=>l.textContent)")
+    pg.select_option('#mp_Onscreen', '1.5'); time.sleep(.3); h4 = hl()
+    pg.select_option('#mp_Onscreen', 'as'); time.sleep(.3); h5 = hl()
+    pg.select_option('#mp_Theclip', 'clip'); time.sleep(.3); tb = pg.evaluate("segue.items.map(i=>i.timeBy||'')")
+    check(tag + 'several at once: On screen in seconds (As set gives them back), and The clip for the clips among them',
+          'On screen' in box and 'The clip' in box and h4 == [1.5, 1.5, 1.5, 1.5, 6] and h5 == [2.25, 2.25, 2.25, 2.25, 6] and tb == ['', '', '', 'clip', 'clip'], f'{box} {h4} {h5} {tb}')
+    pg.evaluate("segue.set('cHold',0)")
 
     check(tag + 'no errors', not errs, '; '.join(errs[:3]))
     b.close()
