@@ -1,5 +1,26 @@
 # Changelog
 
+## 10 December 2026 – Text to Image 0.2: Plain type
+
+- **Source › Type › Style: Plain or From words.** Plain sets your text as type, straight onto the canvas, in its
+  own Type colour, with the haze over it – the simpler way, as in the first references. Words and Mapping (and
+  Canvas's Grid and Source blur) step away while it's on; the type stays where it was when you switch. The SVG is
+  live text.
+- **Gradient's inside stays smooth** – its tones are read from the blur before Melt, so Melt shapes only the edge
+  (the inside had gone to two colours).
+- Tests: 19 of 19, Chromium and WebKit.
+
+## 10 December 2026 – Text to Image 0.1: Tutti's Type, with a haze (client proof of concept, unlisted)
+
+- **A new tool, forked from Tutti 6.8** at `/text-to-image/` – unlisted and kept out of search. Type only: Marks,
+  SVG marks, Mixed, Jitter and the Style choice are gone; Shape is now Words, with the copy first. Opens on Type.
+- **Haze** – a WebGL pass over the finished words: Blur, Melt, Glow, Flow, Grain. Where: a Sweep (two dots to
+  drag), Spots (drag to move, the ring to size, double-click to add) and a Brush (Add or Erase). Gradient: 2–6
+  colours over the haze, thin to dense (palettes Heat, Flare, Dusk, Ice, Mono), or Everywhere. Drift sets it all
+  moving, for Export › Motion or a screen recording. PNG, MP4 and GIF carry the haze; the SVG is the words alone.
+- Tutti itself is untouched. Notes in `text-to-image/HANDOVER.md`; tests in `tests/text_to_image_check.py`
+  (18 Chromium, 18 WebKit).
+
 ## 4 December 2026 – Segue 1.8.1: the stills' time as one, the clips' their own
 
 - **Each still and Each clip** in Motion › Timing (Slides, with clips in the reel): change every still's time at

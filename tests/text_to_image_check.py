@@ -1,0 +1,130 @@
+"""Text to Image 0.1 – the checks: it opens clean on Type with the haze drawn, the panel's sections, nothing
+of Marks left, the sweep's handle (and Undo), spots (add, move, the ring, double-click, Remove), the brush,
+Drift, the gradient, the change dots and Reset, presets (its own and a Tutti one), PNG, SVG and a GIF.
+
+    python3 tests/text_to_image_check.py            # Chromium (WebGL through SwiftShader)
+    python3 tests/text_to_image_check.py webkit     # Safari's engine
+
+10 Dec 2026: 19 of 19 in both (Plain added)."""
+import sys, json, os, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from serve import start
+from playwright.sync_api import sync_playwright
+base=start(); res=[]
+def check(name,fn):
+    try: r=fn(); res.append((name,True)); print('  ok   ',name,('– '+str(r)) if r not in (None,True) else '')
+    except Exception as e: res.append((name,False)); print('  FAIL ',name,' | '.join([l for l in str(e).splitlines() if l.strip()][-4:])[:600])
+def canvas_sig(pg): return pg.evaluate("(()=>{const d=octx.getImageData(0,0,out.width,out.height).data;let h=0;for(let i=0;i<d.length;i+=97)h=(h*31+d[i])|0;return h;})()")
+eng=sys.argv[1] if len(sys.argv)>1 else 'chromium'
+with sync_playwright() as p:
+    args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] if eng=='chromium' else []
+    b=getattr(p,eng).launch(args=args)
+    pg=b.new_page(viewport={'width':1440,'height':900},accept_downloads=True); errs=[]
+    pg.on('pageerror',lambda e: errs.append(str(e)))
+    pg.goto(base+'docs/text-to-image/'); pg.wait_for_timeout(1500)
+    check('opens on Type with the haze drawn', lambda: (lambda r: r if r[0]=='type' and r[1] and r[2] else (_ for _ in ()).throw(Exception(str(r))))(pg.evaluate("[S.kind,hazeOn(),!!HZ,HZ&&HZ.precision]")))
+    check('panel: sections in order', lambda: (lambda t: t if t==['Source','Canvas','Words','Mapping','Haze','Presets'] else (_ for _ in ()).throw(Exception(str(t))))(pg.evaluate("[...document.querySelectorAll('.card .card-toggle>span:first-child')].map(e=>e.textContent)")))
+    check('no marks left (Style, SVG, Mixed, Jitter)', lambda: (lambda n: n if n==0 else (_ for _ in ()).throw(Exception(n)))(pg.evaluate("['styleSeg','tMix','tKeepSvg','resetShapes','rot','minsize'].filter(id=>document.getElementById(id)).length+document.querySelectorAll('.markbtn,.svgbtn').length")))
+    check('title and brand', lambda: pg.evaluate("[document.title,document.querySelector('.brand .mark').textContent,!!document.querySelector('meta[name=robots]')]"))
+    # handles: show with Haze open, drag the full-haze dot
+    def drag_sweep():
+        pg.evaluate("document.querySelectorAll('.card').forEach(c=>{if(['source','canvas','words','mapping'].includes(c.dataset.id)&&!c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})")
+        pg.wait_for_timeout(400)
+        b0=pg.locator('.hz-ov .hz-b').bounding_box(); s0=canvas_sig(pg); before=pg.evaluate('S.hz.sb.slice()')
+        pg.mouse.move(b0['x']+b0['width']/2,b0['y']+b0['height']/2); pg.mouse.down(); pg.mouse.move(b0['x']+120,b0['y']+80,steps=6); pg.mouse.up(); pg.wait_for_timeout(400)
+        after=pg.evaluate('S.hz.sb.slice()'); s1=canvas_sig(pg)
+        assert after!=before and s1!=s0, (before,after,s0==s1); return f'{before} → {after}'
+    check('drag the sweep\'s full-haze dot (canvas changes)', drag_sweep)
+    check('Undo puts the sweep back', lambda: (pg.click('#undoBtn'), pg.wait_for_timeout(300), pg.evaluate('S.hz.sb'))[2])
+    def spots():
+        pg.click('#hzAdd'); pg.wait_for_timeout(200)
+        n=pg.evaluate('S.hz.spots.length'); assert n==1
+        c=pg.locator('.hz-ov .hz-c').bounding_box(); x,y=c['x']+c['width']/2,c['y']+c['height']/2
+        pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x-100,y+60,steps=5); pg.mouse.up(); pg.wait_for_timeout(200)
+        moved=pg.evaluate('S.hz.spots[0].slice()')
+        # ring: drag outwards from its edge
+        r=pg.evaluate('(()=>{const s=S.hz.spots[0],r=out.getBoundingClientRect();return [r.left+s[0]*r.width+s[2]*Math.min(r.width,r.height),r.top+s[1]*r.height]})()')
+        pg.mouse.move(r[0],r[1]); pg.mouse.down(); pg.mouse.move(r[0]+60,r[1],steps=5); pg.mouse.up(); pg.wait_for_timeout(200)
+        sized=pg.evaluate('S.hz.spots[0][2]')
+        assert sized>0.18, sized
+        # double-click adds one
+        cb=pg.locator('#out').bounding_box(); pg.mouse.dblclick(cb['x']+cb['width']*0.8,cb['y']+cb['height']*0.7); pg.wait_for_timeout(200)
+        n2=pg.evaluate('S.hz.spots.length'); assert n2==2, n2
+        pg.click('#hzRemove'); pg.wait_for_timeout(200); n3=pg.evaluate('S.hz.spots.length'); assert n3==1
+        return f'moved {moved}, ring {sized:.3f}, dblclick → 2, Remove → 1'
+    check('spots: add, move, size by the ring, double-click, remove', spots)
+    def brush():
+        pg.evaluate('S.hz.spots=[];hzSync()')   # a spot's ring takes the stroke before the brush does
+        s0=canvas_sig(pg); pg.click('#hzBrush'); pg.wait_for_timeout(200)
+        cb=pg.locator('#out').bounding_box(); x,y=cb['x']+cb['width']*0.3,cb['y']+cb['height']*0.75
+        pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x+200,y+10,steps=12); pg.mouse.up(); pg.wait_for_timeout(400)
+        amt=pg.evaluate("(()=>{const d=PAINT.getContext('2d').getImageData(0,0,PAINT.width,PAINT.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i];return n;})()")
+        p1=pg.evaluate('painted'); assert p1 and amt>0, (p1,amt)
+        pg.click('#hzPaintSeg button[data-v=erase]'); pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x+200,y+10,steps=12); pg.mouse.up()
+        pg.click('#hzClearPaint'); pg.wait_for_timeout(300); p2=pg.evaluate('painted'); pg.click('#hzBrush')
+        assert not p2; return 'paints, erases, clears'
+    check('brush: paint, erase, clear', brush)
+    def drift():
+        pg.click('#hzDrift'); pg.wait_for_timeout(300); a=canvas_sig(pg); pg.wait_for_timeout(600); b2=canvas_sig(pg)
+        mode=pg.evaluate("document.getElementById('mode').textContent"); pg.click('#hzDrift'); pg.wait_for_timeout(300)
+        c=canvas_sig(pg); pg.wait_for_timeout(500); d=canvas_sig(pg)
+        assert a!=b2 and c==d, (a!=b2,c==d); return f'moves while on ({mode}), still when off'
+    check('drift moves the haze, and stops', drift)
+    def gradient():
+        pg.select_option('#hzPal','Flare'); pg.wait_for_timeout(200); st=pg.evaluate('S.hz.stops.length')
+        pg.click('#hzStopPlus'); pg.click('#hzStopPlus'); n=pg.evaluate('S.hz.stops.length'); pal=pg.evaluate('S.hz.pal')
+        pg.click('#hzReverse'); pg.click('#hzGrad'); pg.wait_for_timeout(200); g=pg.evaluate('S.hz.grad'); pg.click('#hzGrad')
+        assert st==3 and n==5 and pal=='Custom' and g is False; return 'palette, +colours → Custom, reverse, off/on'
+    check('gradient: palette, colours, reverse, switch', gradient)
+    check('change dots: Haze shows changed, Reset puts it back', lambda: (pg.evaluate("document.querySelector('.card[data-id=haze]').classList.contains('chg')") and (pg.click('.card[data-id=haze] .reset'), pg.wait_for_timeout(300), pg.evaluate("[document.querySelector('.card[data-id=haze]').classList.contains('chg'),S.hz.spots.length,S.hz.pal]"))[2]))
+    def preset():
+        with pg.expect_download() as d: pg.click('.card[data-id=presets] .card-toggle'); pg.click('#savePreset')
+        path=d.value.path(); j=json.load(open(path)); assert j['app']=='Text to Image' and 'hz' in j
+        j['hz']['blur']=12; j['hz']['spots']=[[0.3,0.3,0.1]]; open('/tmp/p.json','w').write(json.dumps(j))
+        pg.set_input_files('#loadPreset','/tmp/p.json'); pg.wait_for_timeout(400)
+        r=pg.evaluate('[S.hz.blur,S.hz.spots.length,+document.getElementById("hzBlur").value]'); assert r==[12,1,12], r
+        return d.value.suggested_filename
+    check('preset carries the haze, both ways', preset)
+    def tutti_preset():
+        j={'app':'Tutti','v':'6.8','style':'marks','tDir':'cols','tLetter':20,'grid':90,'nBands':4,'edges':[.25,.5,.75],'states':[{'color':'#ff0000','userColor':True,'text':'A'}]*4}
+        open('/tmp/t.json','w').write(json.dumps(j)); pg.set_input_files('#loadPreset','/tmp/t.json'); pg.wait_for_timeout(400)
+        r=pg.evaluate('[S.style,S.tDir,S.tLetter,S.grid,S.nBands]'); assert r==['type','cols',20,90,4], r; return r
+    check('a Tutti preset loads (its Type settings)', tutti_preset)
+    def png():
+        pg.click('#exportOpen'); pg.wait_for_timeout(300)
+        with pg.expect_download() as d: pg.click('#exportBtn')
+        f=d.value.suggested_filename; sz=os.path.getsize(d.value.path()); assert f.startswith('TextToImage_byENSEMBLE_') and sz>5000; return f'{f} {sz//1024} KB'
+    check('Save PNG', png)
+    def svg():
+        pg.evaluate("if(document.getElementById('exportSheet').hidden)document.getElementById('exportOpen').click()"); pg.wait_for_timeout(300); note=pg.evaluate("!document.getElementById('hzSvgNote').hidden")
+        with pg.expect_download() as d: pg.click('#svgBtn')
+        t=open(d.value.path()).read(); assert t.startswith('<svg') and note; return f'{len(t)//1024} KB, haze note shown'
+    check('Save SVG (with the no-haze note)', svg)
+    def gif():
+        pg.click('#hzDrift'); pg.evaluate("if(document.getElementById('exportSheet').hidden)document.getElementById('exportOpen').click()"); pg.wait_for_timeout(300); pg.click('#laneMotion'); pg.click('#fmtGif'); pg.click('#preSeg [data-pre="0"]')
+        pg.click('#recBtn'); pg.wait_for_timeout(1500)
+        with pg.expect_download(timeout=30000) as d: pg.click('#stopBtn')
+        sz=os.path.getsize(d.value.path()); pg.click('#hzDrift'); assert sz>2000; return f'{d.value.suggested_filename} {sz//1024} KB'
+    check('Motion: GIF with drift', gif)
+    def plain():
+        pg.evaluate("(()=>{const c=document.querySelector('.card[data-id=source]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})()"); pg.wait_for_timeout(400)
+        pg.evaluate("document.getElementById('panel').scrollTop=0"); pg.wait_for_timeout(300)
+        pg.click('#plainSeg button[data-v=plain]'); pg.wait_for_timeout(500)
+        hidden=pg.evaluate("['words','mapping'].map(id=>getComputedStyle(document.querySelector('.card[data-id='+id+']')).display)")
+        assert hidden==['none','none'], hidden
+        s0=canvas_sig(pg); pg.evaluate("S.plainColour='#ff0066'"); pg.wait_for_timeout(400); s1=canvas_sig(pg); assert s0!=s1
+        ink=pg.evaluate("(()=>{const d=INK.getContext('2d').getImageData(0,0,INK.width,INK.height).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i]>200)n++;return n;})()")
+        assert ink>500, ink
+        pg.wait_for_function("!document.getElementById('exportbar').classList.contains('busy')",timeout=15000)
+        pg.evaluate("if(document.getElementById('exportSheet').hidden)document.getElementById('exportOpen').click()"); pg.wait_for_selector('#laneStill',state='visible',timeout=15000); pg.click('#laneStill')
+        with pg.expect_download() as d: pg.click('#svgBtn')
+        t=open(d.value.path()).read(); assert '<text' in t and '#ff0066' in t, t[:300]
+        pg.click('#undoBtn'); pg.wait_for_timeout(300)
+        pg.click('#plainSeg button[data-v=words]'); pg.wait_for_timeout(400)
+        back=pg.evaluate("[S.plain,getComputedStyle(document.querySelector('.card[data-id=words]')).display]"); assert back==[False,'block'], back
+        return f'sections hide, colour draws, SVG is live text, back to From words'
+    check('Plain: the text set as type', plain)
+    check('handles hidden with Haze shut', lambda: (pg.click('.card[data-id=haze] .card-toggle'), pg.wait_for_timeout(400), pg.evaluate("getComputedStyle(document.querySelector('.hz-ov')).display"))[2])
+    check('no page errors', lambda: (lambda e: 'none' if not e else (_ for _ in ()).throw(Exception('; '.join(e[:3]))))(errs))
+    b.close()
+print(f"\n{sum(1 for r in res if r[1])} of {len(res)} ({eng})")

@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Text to Image – by Ensemble</title>
+<link rel="stylesheet" href="https://use.typekit.net/rhx3hsl.css">
+<script>/* in an iframe without ?app: framed, on the host page’s colour (shared/UI.md) */try{if(window.self!==window.top&&!/[?&]app(=|&|$)/.test(location.search))document.documentElement.classList.add('embed');}catch(e){}</script>
+<style>
+/*{{shared-css}}*/
+/*{{tti-css}}*/
+</style>
+</head>
+<body data-theme="light">
+  <div class="app">
+  <main class="stage" id="stage">
+    <div class="view" id="view">
+      <div class="canvas-wrap"><canvas id="out" width="1000" height="1000"></canvas></div>
+      <div class="empty" id="empty"><svg class="emptymark" viewBox="0 0 68.092 68.144" width="46" height="46" aria-hidden="true"><path fill="currentColor" d="M18.584,52.076l-8.862,6.439-6.439-8.862,8.862-6.439,6.439,8.862ZM58.37,9.629l-8.862,6.439,6.439,8.862,8.862-6.439-6.439-8.862ZM21.701,54.341l-3.385,10.418,10.418,3.385,3.385-10.418-10.418-3.385ZM39.358,0l-3.385,10.418,10.418,3.385,3.385-10.418L39.358,0ZM35.973,57.726l3.385,10.418,10.418-3.385-3.385-10.418-10.418,3.385ZM18.316,3.385l3.385,10.418,10.418-3.385L28.734,0l-10.418,3.385ZM49.508,52.076l8.862,6.439,6.439-8.862-8.862-6.439-6.439,8.862ZM3.283,18.491l8.862,6.439,6.439-8.862-8.862-6.439-6.439,8.862ZM10.954,28.595H0v10.954h10.954v-10.954ZM68.092,28.595h-10.954v10.954h10.954v-10.954ZM30,28.595h-10.954v10.954h10.954v-10.954ZM49.046,28.595h-10.954v10.954h10.954v-10.954Z"/></svg><div class="empty-s">Choose an image, video, camera or type<br>from the panel<span class="on-left"> on the left</span></div></div>
+    </div>
+    <video id="src" playsinline muted loop></video>
+    <img id="srcimg" crossorigin="anonymous">
+  </main>
+  <aside class="panel" id="panelBox">
+    <div class="brand">
+      <div class="bline"><span class="mark">Text to Image</span><span id="ver" class="ver"></span></div>
+      <div class="bline caps">By ENSEMBLE</div>
+    </div>
+    <div class="scroll" id="panel" aria-label="Controls">
+
+    <section class="card" data-id="source">
+      <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Source</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+      <div class="card-body">
+      <div class="file"><label class="btn" id="fileLabel" for="fileIn">Choose image / video</label>
+        <input id="fileIn" type="file" accept="image/*,video/*"></div>
+      <div class="split">
+        <button class="btn" id="camBtn">Camera</button>
+        <button class="btn" id="typeBtn">Type</button>
+      </div>
+      <div class="hint" id="srcName">No source loaded</div>
+      <div id="typeBlock">
+        <textarea id="typeText" placeholder="Type here…" style="margin-top:14px" aria-label="Words">Text to
+Image</textarea>
+        <div class="row" style="margin:14px 0 6px"><label class="lbl">Style<i class="q" data-tip="Plain: your text set as type, straight onto the canvas, with the haze over it. From words: the text drawn out of small words (Words and Mapping set how), as in Tutti.">?</i></label></div>
+        <div class="seg" id="plainSeg" role="group" aria-label="Style"><button type="button" data-v="plain">Plain</button><button type="button" data-v="words" class="on">From words</button></div>
+        <div class="row plain-only" id="plainColRow" style="margin-top:14px"><label class="lbl" for="plainColor">Type colour</label>
+          <div class="cswatch" id="plainSwatch"><input type="color" id="plainColor" value="#111111"></div></div>
+        <div class="file" style="margin-top:12px"><label class="btn" for="fontIn">Upload typeface</label>
+          <input id="fontIn" type="file" accept=".ttf,.otf,.woff,.woff2,font/*"></div>
+        <div class="hint" id="fontName" style="margin-top:14px">Using Aktiv Grotesk</div>
+        <div class="row" style="margin-top:16px"><label class="lbl" for="tsize">Size</label><span class="val" id="tsizeV">320</span></div>
+        <input type="range" id="tsize" min="40" max="600" step="1" value="320">
+        <div class="row"><label class="lbl" for="tlh">Line height</label><span class="val" id="tlhV">1.00</span></div>
+        <input type="range" id="tlh" min="0.7" max="2" step="0.05" value="1">
+        <div class="row" style="margin-bottom:6px"><label class="lbl">Align</label></div>
+        <div class="seg" id="alignSeg">
+          <button data-a="left">Left</button><button data-a="center" class="on">Centre</button><button data-a="right">Right</button>
+        </div>
+        <div class="row" style="margin-top:16px"><label class="lbl" for="track">Tracking<i class="q" data-tip="Space between letters (uniform tracking). Pair-specific kerning comes from the font itself.">?</i></label><span class="val" id="trackV">0</span></div>
+        <input type="range" id="track" min="-20" max="80" step="1" value="0">
+        <div class="toggle" id="tGrad" style="margin-top:4px"><div class="box"></div><span>Gradient fill<i class="q" data-tip="Fills the type with a tonal gradient so the bands sweep across the word.">?</i></span></div>
+        <div class="row" id="gAngleRow" style="display:none"><label class="lbl" for="gAngle">Gradient angle</label><span class="val" id="gAngleV">0°</span></div>
+        <input type="range" id="gAngle" min="0" max="360" step="1" value="0" style="display:none">
+        <div class="fold">
+        <button class="fold-head" type="button" data-group="warp" aria-expanded="true"><span>Warp</span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+        <div class="fold-body">
+        <div class="row"><label class="lbl" for="twidth">Width</label><span class="val" id="twidthV">1.00×</span></div>
+        <input type="range" id="twidth" min="0.4" max="2" step="0.01" value="1">
+        <div class="row"><label class="lbl" for="theight">Height</label><span class="val" id="theightV">1.00×</span></div>
+        <input type="range" id="theight" min="0.4" max="2" step="0.01" value="1">
+        <div class="row"><label class="lbl" for="tslant">Slant</label><span class="val" id="tslantV">0°</span></div>
+        <input type="range" id="tslant" min="-40" max="40" step="1" value="0">
+        </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="card" data-id="canvas">
+      <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Canvas</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+      <div class="card-body">
+      <div class="row"><label class="lbl" for="bgColor">Colour<i class="q" data-tip="The base colour the marks sit on – baked into your PNG and SVG exports.">?</i></label>
+        <div class="cswatch" id="bgSwatch"><input type="color" id="bgColor" value="#ffffff"></div></div>
+      <div class="row"><label class="lbl" for="aspect">Format<i class="q" data-tip="Shape of the canvas. Custom W:H is handy for type – set a tall poster or a wide banner.">?</i></label>
+        <select id="aspect" style="max-width:170px;margin-left:auto">
+          <option value="orig">Original</option><option value="1">1 : 1</option>
+          <option value="0.8">4 : 5</option><option value="1.7778">16 : 9</option>
+          <option value="custom">Custom…</option>
+        </select></div>
+      <div class="row" id="customAR"><label class="lbl">W : H</label>
+        <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+          <input class="num" id="arW" type="number" min="1" value="3" aria-label="Custom ratio – width"><span style="color:var(--muted)">:</span>
+          <input class="num" id="arH" type="number" min="1" value="4" aria-label="Custom ratio – height"></div></div>
+      <div class="row"><label class="lbl" for="grid">Grid<i class="q" data-tip="How many cells across. Higher = finer detail and more marks.">?</i></label><span class="val" id="gridV">110</span></div>
+      <input type="range" id="grid" min="16" max="180" step="1" value="110">
+      <div class="row"><label class="lbl" for="res">Resolution<i class="q" data-tip="Pixel size of the output. Higher = sharper PNG / SVG export.">?</i></label>
+        <select id="res" style="max-width:148px;margin-left:auto">
+          <option value="1200">Standard</option><option value="2000">High</option><option value="2800">Max</option>
+        </select></div>
+      <div class="row"><label class="lbl" for="zoom">Scale<i class="q" data-tip="How big the source is within the frame.">?</i></label><span class="val" id="zoomV">1.00×</span></div>
+      <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+      <div class="row"><label class="lbl" for="sblur">Source blur<i class="q" data-tip="Softens the source before it's sampled – spreads flat areas like type or logos across more tonal bands.">?</i></label><span class="val" id="sblurV">0</span></div>
+      <input type="range" id="sblur" min="0" max="40" step="1" value="0">
+      </div>
+    </section>
+
+    <section class="card" data-id="words">
+      <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Words</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+      <div class="card-body">
+      <div class="card-tools"><a id="randomAll" title="New colours and settings, at random">Randomise</a></div>
+      <div class="mixgrp typegrp only-type" id="typeGrp">
+        <div class="row"><label class="lbl">Text<i class="q" data-tip="Per tone: each band has its own words, set in Mapping. Running: one passage runs through every stretch in reading order. Words take turns; a single letter is a word too.">?</i></label><div class="seg" id="tModeSeg" role="group" aria-label="Text"><button type="button" data-v="tone" class="on">Per tone</button><button type="button" data-v="run">Running</button></div></div>
+        <textarea id="tRun" rows="2" spellcheck="false" aria-label="Running text" placeholder="Words to run through the picture">TEXT TO IMAGE</textarea>
+        <div class="row"><label class="lbl">Case</label><div class="seg" id="tCaseSeg" role="group" aria-label="Case"><button type="button" data-v="as" class="on">As typed</button><button type="button" data-v="upper">ABC</button><button type="button" data-v="lower">abc</button></div></div>
+        <div class="row"><label class="lbl">Font</label><div class="fontpick"><span class="hint" id="tFontName">Aktiv Grotesk</span><label class="btn small" for="tFontIn">Upload</label><a id="tFontReset" hidden>Aktiv</a></div></div>
+        <input id="tFontIn" type="file" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
+        <div class="toggle" id="tWeights"><div class="box"></div><span>Mix weights<i class="q" data-tip="Darker bands in heavier weights: Regular, Medium, Bold. Aktiv only – an uploaded font has the one weight.">?</i></span></div>
+        <div class="row"><label class="lbl">Direction</label><div class="seg" id="tDirSeg" role="group" aria-label="Direction"><button type="button" data-v="rows" class="on">Rows</button><button type="button" data-v="cols">Columns</button></div></div>
+        <div class="row"><label class="lbl">Fit<i class="q" data-tip="Stretch: each word is drawn out to fill its stretch exactly. Keep shape: true letter shapes, repeated along the stretch and cut at its end.">?</i></label><div class="seg" id="tFitSeg" role="group" aria-label="Fit"><button type="button" data-v="stretch" class="on">Stretch</button><button type="button" data-v="keep">Keep shape</button></div></div>
+        <div class="row"><label class="lbl" for="tMin">Shortest<i class="q" data-tip="The fewest cells a stretch can have. Shorter runs join the longer one beside them.">?</i></label><span class="val" id="tMinV">2 cells</span></div>
+        <input type="range" id="tMin" min="1" max="12" step="1" value="2">
+        <div class="row"><label class="lbl" for="tMax">Longest<i class="q" data-tip="The most cells one word stretches over. A longer run is shared out between several words.">?</i></label><span class="val" id="tMaxV">12 cells</span></div>
+        <input type="range" id="tMax" min="2" max="61" step="1" value="12">
+        <div class="row"><label class="lbl" for="tLetter">Letter space<i class="q" data-tip="One gap between every letter – the same in every word however far it's drawn out – and between neighbouring words. A share of the row: 0 butts them, no space and no hairline; below 0 they overlap.">?</i></label><span class="val" id="tLetterV">+8%</span></div>
+        <input type="range" id="tLetter" min="-40" max="60" step="1" value="8">
+        <div class="row"><label class="lbl" for="tLine">Line space<i class="q" data-tip="The gap between rows (or columns) of words, on the same scale as Letter space, so equal numbers make equal gaps. 0 butts them; below 0 they overlap.">?</i></label><span class="val" id="tLineV">Butted</span></div>
+        <input type="range" id="tLine" min="-40" max="60" step="1" value="0">
+        <div class="toggle" id="tLink"><div class="box"></div><span>Link spacing<i class="q" data-tip="Letter space and Line space move together, so the gaps across and down stay the same.">?</i></span></div>
+      </div>
+      <div class="row grow"><label class="lbl" for="looks">Look<i class="q" data-tip="A starting point for the spacing and shape of the words – it sets a few things at once, and Undo takes it back.">?</i></label><select id="looks"></select></div>
+      <div class="toggle on" id="tFill"><div class="box"></div><span>Solid fill<i class="q" data-tip="Fill each letter, or draw it as an outline.">?</i></span></div>
+      <div class="toggle" id="tInvert"><div class="box"></div><span>Invert<i class="q" data-tip="Swap highlights and shadows – words where the picture is light, instead of where it is dark.">?</i></span></div>
+      <div class="row"><label class="lbl" for="opacity">Opacity<i class="q" data-tip="How solid the words are. Drop it with Letter or Line space below 0 for dense, overlapping builds.">?</i></label><span class="val" id="opV">100%</span></div>
+      <input type="range" id="opacity" min="10" max="100" step="1" value="100">
+      </div>
+    </section>
+
+    <section class="card" data-id="mapping">
+      <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Mapping</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+      <div class="card-body">
+      <div class="card-tools"><i class="q lead-q" data-tip="One colour per tonal band, highlights through to shadows – and, with Text set to Per tone, its own words. Add or remove bands below.">?</i><a id="randomColors" title="Random colours for the bands">Random</a></div>
+      <div class="toggle" id="tTrue"><div class="box"></div><span>True colour<i class="q" data-tip="Colour each word from the picture under it, instead of its band colour.">?</i></span></div>
+      <div id="states"></div>
+      <div class="stepper"><span>Bands</span>
+        <div class="stp-g"><button id="bandMinus" type="button" aria-label="Fewer bands"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><span class="val" id="bandCount">6</span><button id="bandPlus" type="button" aria-label="More bands"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+      </div>
+      <div class="fold">
+      <button class="fold-head" type="button" data-group="thresholds" aria-expanded="false"><span>Thresholds</span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      <div class="fold-body" hidden>
+        <div class="card-tools"><i class="q lead-q" data-tip="Where the tonal bands fall. Drag to push contrast into highlights or shadows.">?</i><a id="resetEdges" title="Space the thresholds evenly again">Even</a></div>
+        <div class="row"><label class="lbl" for="tlev">Shift<i class="q" data-tip="Shifts every threshold at once – pushes the whole image toward highlights or shadows.">?</i></label><span class="val" id="tlevV">0</span></div>
+        <input type="range" id="tlev" min="-40" max="40" step="1" value="0">
+        <div class="edges" id="edges"></div>
+      </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="card" data-id="haze">
+      <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Haze</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+      <div class="card-body">
+      <div class="card-tools"><i class="q lead-q" data-tip="A softening laid over the finished words. Say where with the handles on the canvas – they show while this section is open, and never go into an export.">?</i></div>
+      <div class="mixgrp typegrp" id="hzLook">
+        <div class="row"><label class="lbl" for="hzBlur">Blur<i class="q" data-tip="How soft the haze gets where it's strongest. 0 is no haze at all.">?</i></label><span class="val" id="hzBlurV">68</span></div>
+        <input type="range" id="hzBlur" min="0" max="100" step="1" value="68">
+        <div class="row"><label class="lbl" for="hzMelt">Melt<i class="q" data-tip="Pushes the blurred words back towards a hard edge, so they run together like liquid instead of fading.">?</i></label><span class="val" id="hzMeltV">60</span></div>
+        <input type="range" id="hzMelt" min="0" max="100" step="1" value="60">
+        <div class="row"><label class="lbl" for="hzGlow">Glow<i class="q" data-tip="Lifts the haze towards light – the thinned-out words brightened, and a wider bloom laid over them.">?</i></label><span class="val" id="hzGlowV">45</span></div>
+        <input type="range" id="hzGlow" min="0" max="100" step="1" value="45">
+        <div class="row"><label class="lbl" for="hzFlow">Flow<i class="q" data-tip="Breaks up the haze's edge so it curls like smoke rather than following the handles exactly.">?</i></label><span class="val" id="hzFlowV">30</span></div>
+        <input type="range" id="hzFlow" min="0" max="100" step="1" value="30">
+        <div class="row"><label class="lbl" for="hzGrain">Grain<i class="q" data-tip="Film grain over the haze and the canvas.">?</i></label><span class="val" id="hzGrainV">8</span></div>
+        <input type="range" id="hzGrain" min="0" max="100" step="1" value="8">
+      </div>
+      <div class="fold">
+      <button class="fold-head" type="button" data-group="hzwhere" aria-expanded="true"><span>Where</span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      <div class="fold-body"><div class="typegrp">
+        <div class="toggle on" id="hzSweep"><div class="box"></div><span>Sweep<i class="q" data-tip="From sharp to full haze along a line. On the canvas, drag the open dot (sharp) and the solid dot (full haze).">?</i></span></div>
+        <div class="row"><label class="lbl">Spots<i class="q" data-tip="Pools of haze. Add one (or double-click the canvas), drag it to move it and drag its ring to size it. Remove takes away the one you last touched.">?</i></label><div class="spotbtns"><button class="btn small" type="button" id="hzAdd">Add</button><button class="btn small" type="button" id="hzRemove" disabled>Remove</button></div></div>
+        <div class="toggle" id="hzBrush"><div class="box"></div><span>Brush<i class="q" data-tip="Paint haze straight onto the canvas – go over a place again to build it up. Erase brings it back sharp. Painting isn't kept in presets or Undo.">?</i></span></div>
+        <div class="brushgrp" id="hzBrushGrp" hidden>
+          <div class="row"><label class="lbl">Paint</label><div class="seg" id="hzPaintSeg" role="group" aria-label="Paint"><button type="button" data-v="add" class="on">Add</button><button type="button" data-v="erase">Erase</button></div></div>
+          <div class="row"><label class="lbl" for="hzSize">Size</label><span class="val" id="hzSizeV">14%</span></div>
+          <input type="range" id="hzSize" min="2" max="50" step="1" value="14">
+          <div class="card-tools"><a id="hzClearPaint" title="Take away everything painted">Clear painting</a></div>
+        </div>
+      </div></div>
+      </div>
+      <div class="toggle-row sw-grp" id="hzGradRow"><div class="toggle on" id="hzGrad"><div class="box"></div><span>Gradient<i class="q" data-tip="Runs the haze through colours of your own, thin to dense, instead of the words' own colours glowing.">?</i></span></div></div>
+      <div class="mixgrp" id="hzGradGrp">
+        <div class="row"><label class="lbl" for="hzPal">Palette<i class="q" data-tip="A starting set of colours – change any of them below.">?</i></label><select id="hzPal"></select></div>
+        <div class="stepper hzstep"><span>Colours<i class="q" data-tip="Thin haze takes the first colour, the densest the last. Two to six – click one to change it.">?</i></span>
+          <div class="stp-g"><button id="hzStopMinus" type="button" aria-label="One colour fewer"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><span class="val" id="hzStopN">4</span><button id="hzStopPlus" type="button" aria-label="One colour more"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></div>
+        <div class="gradbar" id="hzBar"><div class="stopsw" id="hzStops"></div></div>
+        <div class="card-tools"><a id="hzReverse" title="Run the colours the other way">Reverse</a></div>
+        <div class="toggle" id="hzOver"><div class="box"></div><span>Everywhere<i class="q" data-tip="The colours over the sharp words too, not only in the haze.">?</i></span></div>
+      </div>
+      <div class="toggle-row sw-grp" id="hzDriftRow"><div class="toggle" id="hzDrift"><div class="box"></div><span>Drift<i class="q" data-tip="Sets the haze moving – spots wander, the sweep breathes, the edges flow. Record it with Export › Motion, or screen-record it.">?</i></span></div></div>
+      <div class="mixgrp" id="hzDriftGrp" hidden>
+        <div class="row"><label class="lbl" for="hzSpeed">Speed</label><span class="val" id="hzSpeedV">30</span></div>
+        <input type="range" id="hzSpeed" min="1" max="100" step="1" value="30">
+        <div class="row"><label class="lbl" for="hzAmount">Amount<i class="q" data-tip="How far things wander.">?</i></label><span class="val" id="hzAmountV">40</span></div>
+        <input type="range" id="hzAmount" min="0" max="100" step="1" value="40">
+      </div>
+      </div>
+    </section>
+
+    <section class="card collapsed" data-id="presets">
+      <h2><button class="card-toggle" type="button" aria-expanded="false"><span>Presets</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+      <div class="card-body">
+        <div class="split" style="margin-top:0">
+          <button class="btn" id="savePreset">Save preset</button>
+          <label class="btn" for="loadPreset">Load preset</label>
+          <input id="loadPreset" type="file" accept=".json,application/json" style="position:absolute;left:-9999px">
+        </div>
+        <div class="hint">Saves every setting to a JSON file – not the source media, nor anything painted with the brush. Load a preset, then choose your source. Tutti presets load too: their Type settings come across.</div>
+      </div>
+    </section>
+
+    </div>
+    <div class="resizer" id="resizer" aria-hidden="true"></div>
+  </aside>
+  <button class="panel-btn" id="panelBtn" type="button" aria-expanded="false" aria-controls="panelBox" aria-label="Show the panel"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.8" y="2.5" width="10.4" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.2 2.5v9" stroke="currentColor" stroke-width="1.3"/></svg></button>
+  <div class="topbar">
+    <div class="stage-foot" id="foot"><span id="dims">–</span><span id="mode"></span></div>
+    <!-- the house top bar (from Segue 0.10): undo, zoom, then guides. View settings live here. -->
+    <div class="tools" id="historyTools">
+      <button id="undoBtn" type="button" aria-label="Undo – ⌘Z" title="Undo – ⌘Z"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5.2 3.3 2.6 5.9l2.6 2.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 5.9h5.6a2.9 2.9 0 0 1 0 5.8H6.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+      <button id="redoBtn" type="button" aria-label="Redo – ⇧⌘Z" title="Redo – ⇧⌘Z"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m8.8 3.3 2.6 2.6-2.6 2.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 5.9H5.4a2.9 2.9 0 0 0 0 5.8h2.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="tools" id="zoomTools">
+      <button id="zoomOut" type="button" aria-label="Zoom out – ⌘−" title="Zoom out – ⌘−"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 7h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+      <button id="zoomVal" class="zval" type="button" aria-label="Zoom – click for 100% or to fit" title="Click for 100%, again to fit – ⌘0 fits">Fit</button>
+      <button id="zoomIn" type="button" aria-label="Zoom in – ⌘+" title="Zoom in – ⌘+"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 7h7M7 3.5v7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="tools" id="guideTools">
+      <button id="guidesBtn" type="button" aria-pressed="false" aria-label="Guides – ⌘;" title="Guides – ⌘;"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.8" y="1.8" width="10.4" height="10.4" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.3 2v10M8.7 2v10M2 7h10" stroke="currentColor" stroke-width="1" stroke-dasharray="1.4 1.2"/></svg></button>
+      <button id="guidesMore" class="more" type="button" aria-expanded="false" aria-controls="guidePop" aria-label="Guide settings" title="Margin and cells"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m4.2 5.6 2.8 2.8 2.8-2.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="pop" id="guidePop" hidden role="dialog" aria-label="Guides"></div>
+    </div>
+    <div class="tools" id="appearance">
+      <button id="previewBtn" type="button" aria-pressed="false" aria-label="Preview – fill the window – F"></button>
+      <button id="themeBtn" type="button" aria-label="Light or dark"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 1.8a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+  <div class="island" id="exportbar" style="display:none">
+    <div class="sheets"><div id="islandSheets">
+      <div class="sheet" id="exportSheet" data-sheet="export" hidden>
+        <div class="sheet-h">Export</div>
+        <div class="cap-choose" id="capChoose">
+          <div class="lanes" role="group" aria-label="Still or motion"><button class="lane on" id="laneStill" type="button">Still</button><button class="lane" id="laneMotion" type="button">Motion</button></div>
+          <div class="lane-panel" id="stillPanel">
+            <button class="ebtn primary" id="exportBtn" type="button" title="Save a still PNG of the current canvas">Save PNG</button>
+            <button class="ebtn primary" id="svgBtn" type="button" title="Save a scalable vector SVG of the current canvas">Save SVG</button>
+            <p class="hint svg-note" id="svgNote" hidden></p>
+            <p class="hint svg-note" id="hzSvgNote" hidden>The SVG holds the words alone – the haze isn’t vector. Save PNG for the haze.</p>
+          </div>
+          <div class="lane-panel" id="motionPanel" style="display:none">
+            <div class="ctl"><div class="ctl-head"><span>Format</span></div>
+              <div class="fmt" role="group" aria-label="Format"><button class="seg2 on" id="fmtMp4" type="button" title="Record MP4 video">MP4</button><button class="seg2" id="fmtGif" type="button" title="Record an animated GIF">GIF</button></div></div>
+            <label class="pp" id="ppLabel" style="display:none" title="Loop the GIF forwards then backwards for a seamless bounce"><input type="checkbox" id="gifPP"><span class="ppdot"></span><span class="pptxt">Ping-pong</span></label>
+            <div class="ctl"><div class="ctl-head"><span class="ep-sublabel" title="A run-up before recording starts – time to move your parameters on a still source">Countdown</span></div>
+              <div class="pre" id="preSeg" role="group" aria-label="Countdown"><button class="seg2" data-pre="0" type="button">Off</button><button class="seg2 on" data-pre="3" type="button">3s</button><button class="seg2" data-pre="5" type="button">5s</button></div></div>
+            <button class="rec-btn" id="recBtn" type="button" title="Start recording">Record</button>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="island-row"><div class="island-in">
+      <div class="isl-main" id="islMain"><div id="vidCtl" style="display:none"><button class="ebtn" id="playPause">Pause</button></div></div><span class="ep-div"></span>
+      <div class="cap-activity" id="capActivity">
+        <span class="live-dot" id="liveDot"></span>
+        <span class="act-main" id="actMain">Recording</span>
+        <button class="ebtn stop" id="stopBtn" type="button"><svg class="stop-ic" viewBox="0 0 12 12" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.2" fill="currentColor"/></svg><span class="spin" aria-hidden="true"></span><span class="stop-t">Stop</span></button>
+      </div>
+      <button class="ebtn primary" id="exportOpen" type="button" aria-expanded="false" aria-controls="islandSheets">Export</button>
+    </div></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="tip" class="tip"></div>
+  </div>
+
+<script>
+/*{{shared-gif}}*/
+/*{{shared-view}}*/
+const VERSION="0.2", MAXB=7, MINB=2;
+
+const S={
+  kind:null, baseName:null, aspect:'orig', arW:3, arH:4, zoom:1, grid:110, res:1200,
+  bg:'#ffffff', fill:true, invert:false, scale:true, minsize:0.08,
+  shapeScale:1, opacity:1, baseRot:0, rotJit:0, posJit:0, autoRotate:false, rotSpeed:Math.PI/3, keepSvgColor:false,
+  srcBlur:0, threshLever:0, tracking:0, typeGrad:false, typeGradAngle:0, typeW:1, typeH:1, typeSlant:0,
+  nBands:6, edges:[],
+  /* 6.4: Mixed sizes – some marks span 2×2 to 5×5 cells, or a bar, always starting on the grid */
+  mix:false, mixSizes:['2','3'], mixAmount:50, mixWhere:0, mixSeed:0, mixBars:'repeat',
+  /* 6.5: Style – Marks, or Type: words stretched along each run of one tone. And Source colours. */
+  style:'type', tDir:'rows', tMode:'run', tRun:'TEXT TO IMAGE', tFit:'stretch', tMin:2, tMax:12, tCase:'as', tLetter:8, tLine:0, tLink:false, tWeights:false, trueColour:false,
+  plain:false, plainColour:'#111111', text:'Text to\nImage', tsize:320, tlh:1.0, align:'center', userFont:false,
+  states:Array.from({length:MAXB},()=>({color:'#000000',userColor:false,img:null,inner:null,vb:null,key:null,bigImg:null,bigInner:null,bigVb:null,bigKey:null,text:'TEXT'})),
+  /* the haze (haze.js): where (sweep, spots, brush), how, colour, drift */
+  hz:{blur:68,melt:60,glow:45,flow:30,grain:8,sweep:true,sa:[0.5,0.78],sb:[0.5,0.14],spots:[],brush:false,paint:'add',size:14,grad:true,pal:'Heat',stops:['#2a2fd4','#d91f5e','#ff7ab8','#fff04a'],over:false,drift:false,speed:30,amount:40},
+  sample:null, sampleDirty:true, spritesDirty:true, sprites:[]
+};
+const $=id=>document.getElementById(id);
+const out=$('out'), octx=out.getContext('2d');
+/* the view's zoom and guides: the house parts in shared/view.js. They size and overlay the
+   canvas on screen only – the canvas keeps the export's pixels, so no PNG, SVG or recording
+   can tell. */
+let GD=null;
+const VZ=mountZoom({view:document.getElementById('view'),canvas:out,size:()=>[out.width,out.height],after:()=>{if(GD)GD.draw();if(window.hzPlace)hzPlace();}});
+GD=mountGuides({view:document.getElementById('view'),canvas:out,key:'tti'});
+if(window.ResizeObserver){let rt=0;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(VZ)VZ.fit();},60);}).observe(document.getElementById('view'));}
+const srcVid=$('src'), srcImg=$('srcimg');
+const sampleCanvas=document.createElement('canvas'), sctx=sampleCanvas.getContext('2d',{willReadFrequently:true});
+const typeSrc=document.createElement('canvas');
+const procCanvas=document.createElement('canvas'), pctx=procCanvas.getContext('2d');
+let stream=null, cols=72, rows=72, cell=14, cellX=14, cellY=14;
+$('ver').textContent=VERSION;
+
+/* bands */
+function rampColor(i,n){ if(n<=1)return '#000000'; const t=i/(n-1); const v=Math.round(143*(1-t)); const h=v.toString(16).padStart(2,'0'); return '#'+h+h+h; }
+function applyRamp(){ for(let i=0;i<S.nBands;i++){ if(!S.states[i].userColor) S.states[i].color=rampColor(i,S.nBands); } }
+function namesFor(n){
+  const N={2:["Highlights","Shadows"],
+    3:["Highlights","Midtones","Shadows"],
+    4:["Highlights","Light mid","Dark mid","Shadows"],
+    5:["Highlights","Light mid","Midtones","Dark mid","Shadows"],
+    6:["Highlights","Light mid","Mid high","Mid low","Dark mid","Shadows"],
+    7:["Highlights","Light mid","Mid high","Midtones","Mid low","Dark mid","Shadows"]};
+  return N[n]||N[7];
+}
+function evenEdges(n){ const e=[]; for(let k=1;k<n;k++) e.push(k/n); return e; }
+
+/* appearance, Preview, the panel's width and the cards' folding: see text-to-image/frame.js */
+/* align seg */
+const alignSeg=$('alignSeg');
+if(alignSeg) alignSeg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  S.align=b.dataset.a; alignSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); renderType();
+});
+(function(){
+  const tip=$('tip'), app=document.querySelector('.app');
+  function show(q){ const t=q.getAttribute('data-tip'); if(!t)return; tip.textContent=t; tip.style.display='block'; tip.style.opacity='0';
+    const ar=app.getBoundingClientRect(), qr=q.getBoundingClientRect(), tr=tip.getBoundingClientRect();
+    let x=qr.left-ar.left, y=qr.bottom-ar.top+6;
+    if(x+tr.width>ar.width-8) x=ar.width-tr.width-8;
+    if(x<8) x=8;
+    if(y+tr.height>ar.height-8) y=qr.top-ar.top-tr.height-6;
+    tip.style.left=x+'px'; tip.style.top=y+'px'; tip.style.opacity='1';
+  }
+  function hide(){ tip.style.opacity='0'; tip.style.display='none'; }
+  document.addEventListener('mouseover',e=>{ const q=e.target.closest&&e.target.closest('.q'); if(q)show(q); });
+  document.addEventListener('mouseout',e=>{ const q=e.target.closest&&e.target.closest('.q'); if(q)hide(); });
+  /* the ? sits inside its row's label, and the label now points at the control.
+     Without this, pressing ? would also press the control behind it. */
+  document.addEventListener('click',e=>{ const q=e.target.closest&&e.target.closest('.q'); if(q)e.preventDefault(); });
+})();
+const srcBtns=()=>[$('fileLabel'),$('camBtn'),$('typeBtn')];
+function setActive(el){ srcBtns().forEach(b=>b&&b.classList.remove('active')); if(el)el.classList.add('active'); }
+
+/* mapping rows */
+const statesEl=$('states');
+function buildStates(){
+  const names=namesFor(S.nBands);
+  statesEl.innerHTML='';
+  for(let i=0;i<S.nBands;i++){
+    const st=S.states[i];
+    const row=document.createElement('div'); row.className='state';
+    row.innerHTML='<div class="idx">'+(i+1)+'</div>'+
+      '<div class="swatch"><input type="color" value="'+st.color+'" data-i="'+i+'" class="stColor" aria-label="'+names[i]+' – colour"></div>'+
+      '<div class="meta"><b>'+names[i]+'</b></div>'+
+      (S.tMode==='tone'?'<input class="sttext" type="text" data-i="'+i+'" value="'+(st.text||'').replace(/"/g,'&quot;')+'" spellcheck="false" aria-label="'+names[i]+' – words">':'');
+    statesEl.appendChild(row);
+  }
+  document.querySelectorAll('.stColor').forEach(inp=>{
+    inp.closest('.swatch').style.background=inp.value;
+    inp.oninput=e=>{const i=+e.target.dataset.i;S.states[i].color=e.target.value;S.states[i].userColor=true;e.target.closest('.swatch').style.background=e.target.value;S.spritesDirty=true;};
+  });
+  document.querySelectorAll('.sttext').forEach(t=>t.oninput=()=>{ S.states[+t.dataset.i].text=t.value; });
+  $('bandCount').textContent=S.nBands;
+  $('bandMinus').disabled=(S.nBands<=MINB);
+  $('bandPlus').disabled=(S.nBands>=MAXB);
+}
+function setBands(n){ n=Math.max(MINB,Math.min(MAXB,n)); if(n===S.nBands)return;
+  S.nBands=n; S.edges=evenEdges(n); applyRamp(); buildStates(); buildEdgeUI(); S.spritesDirty=true; }
+$('bandPlus').onclick=()=>setBands(S.nBands+1);
+$('bandMinus').onclick=()=>setBands(S.nBands-1);
+$('randomColors').onclick=()=>{ for(let i=0;i<S.nBands;i++){ S.states[i].color='#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'); S.states[i].userColor=true; } buildStates(); S.spritesDirty=true; };
+
+const edgesEl=$('edges');
+function buildEdgeUI(){
+  edgesEl.innerHTML='';
+  S.edges.forEach((e,k)=>{
+    const d=document.createElement('div'); d.className='edge';
+    d.innerHTML='<label>Edge '+(k+1)+'<span id="edV'+k+'">'+Math.round(e*100)+'</span></label>'+
+      '<input type="range" min="1" max="99" step="1" value="'+Math.round(e*100)+'" data-k="'+k+'" class="edgeR" aria-label="Edge '+(k+1)+'">';
+    edgesEl.appendChild(d);
+  });
+  document.querySelectorAll('.edgeR').forEach(r=>r.oninput=e=>{
+    const k=+e.target.dataset.k; let v=(+e.target.value)/100;
+    if(k>0) v=Math.max(v,S.edges[k-1]+0.01);
+    if(k<S.edges.length-1) v=Math.min(v,S.edges[k+1]-0.01);
+    S.edges[k]=v; e.target.value=Math.round(v*100); $('edV'+k).textContent=Math.round(v*100);
+  });
+}
+$('resetEdges').onclick=()=>{S.edges=evenEdges(S.nBands);buildEdgeUI();};
+
+S.edges=evenEdges(S.nBands); applyRamp(); buildStates(); buildEdgeUI();
+
+/* source */
+function stripExt(n){ return (n||'').replace(/\.[^.]+$/,''); }
+function sanitize(s){ return (s||'').trim().replace(/\s+/g,'-').replace(/[^\w\-]/g,'').slice(0,40); }
+function showFoot(){ $('foot').style.display='flex'; }
+$('fileIn').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return; stopCam(); hideType();
+  const url=URL.createObjectURL(f); $('srcName').textContent=f.name; S.baseName=sanitize(stripExt(f.name));
+  if(f.type.startsWith('video')){ S.kind='video'; srcVid.loop=true; srcVid.src=url; srcVid.play().catch(()=>{}); $('playPause').textContent='Pause'; }
+  else{ S.kind='image'; srcImg.onload=()=>{S.sampleDirty=true;}; srcImg.src=url; }
+  setActive($('fileLabel')); hideEmpty();
+});
+$('camBtn').addEventListener('click',async()=>{
+  try{ stopCam(); hideType();
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720}});
+    srcVid.srcObject=stream; srcVid.loop=false; await srcVid.play(); S.kind='cam'; S.baseName=null;
+    $('srcName').textContent='Camera live'; setActive($('camBtn')); hideEmpty();
+  }catch(err){ $('srcName').textContent='Camera blocked – open the file directly in a browser'; }
+});
+$('typeBtn').addEventListener('click',()=>{
+  stopCam(); S.kind='type'; S.baseName=null; $('typeBlock').style.display='block';
+  $('srcName').textContent='Live type'; setActive($('typeBtn')); hideEmpty(); renderType(); S.sampleDirty=true;
+});
+function hideType(){ $('typeBlock').style.display='none'; }
+function stopCam(){ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;} srcVid.srcObject=null; }
+function hideEmpty(){ syncPlain(); $('empty').style.display='none'; showFoot(); $('vidCtl').style.display=(S.kind==='video')?'block':'none'; abortExports(); showExportBar(); }
+$('playPause').onclick=()=>{ if(srcVid.paused){ srcVid.play().catch(()=>{}); $('playPause').textContent='Pause'; } else { srcVid.pause(); $('playPause').textContent='Play'; } };
+
+/* type */
+$('typeText').oninput=e=>{S.text=e.target.value;renderType();};
+$('tsize').oninput=e=>{S.tsize=+e.target.value;$('tsizeV').textContent=e.target.value;renderType();};
+$('tlh').oninput=e=>{S.tlh=+e.target.value;$('tlhV').textContent=(+e.target.value).toFixed(2);renderType();};
+$('fontIn').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{ const buf=await f.arrayBuffer(); const ff=new FontFace('UserType',buf);
+    await ff.load(); document.fonts.add(ff); S.userFont=true; $('fontName').textContent=f.name; renderType();
+  }catch(err){ $('fontName').textContent='Could not load that font file'; }
+};
+function frameAR(){
+  if(S.aspect==='custom') return Math.max(0.1,(+S.arW)/(+S.arH||1));
+  if(S.aspect!=='orig') return +S.aspect;
+  if(S.kind==='image') return (srcImg.naturalWidth/srcImg.naturalHeight)||1;
+  if(S.kind==='video'||S.kind==='cam') return (srcVid.videoWidth/srcVid.videoHeight)||1.7778;
+  if(S.kind==='type') return 1.7778;
+  return 1;
+}
+/* the type's layout, at the type source's scale (1400 wide, the frame's shape): drawn into the type source
+   (black, to be read as tone) or – Plain – straight onto the words' layer in its own colour */
+function setType(x,W,H,fill){
+  x.textBaseline='middle';
+  const fam=S.userFont?'UserType':'"aktiv-grotesk","Aktiv Grotesk","Helvetica Neue",Arial,sans-serif';
+  x.font=S.tsize+'px '+fam;
+  if('letterSpacing' in x) x.letterSpacing=S.tracking+'px';
+  let tx=W/2; x.textAlign='center';
+  if(S.align==='left'){ x.textAlign='left'; tx=W*0.06; }
+  else if(S.align==='right'){ x.textAlign='right'; tx=W*0.94; }
+  x.fillStyle=fill;
+  x.save();
+  x.translate(W/2,H/2); x.transform(S.typeW,0,Math.tan(S.typeSlant),S.typeH,0,0); x.translate(-W/2,-H/2);
+  const lines=(S.text||'').split('\n'); const lh=S.tsize*S.tlh;
+  let y=H/2-(lines.length-1)*lh/2;
+  /* browsers without canvas letterSpacing (Safari before 18.4): place each letter
+     ourselves – widths from the font, so the font's own kerning is kept in each pair */
+  const manual=S.tracking!==0&&!('letterSpacing' in x);
+  lines.forEach(l=>{
+    if(!manual){ x.fillText(l,tx,y); y+=lh; return; }
+    const ch=[...l], tr=S.tracking, full=x.measureText(l).width+tr*Math.max(0,ch.length-1), al=x.textAlign;
+    let px=al==='left'?tx:al==='right'?tx-full:tx-full/2, pre='';
+    x.textAlign='left';
+    ch.forEach((c,i)=>{ x.fillText(c,px+x.measureText(pre).width+tr*i,y); pre+=c; });
+    x.textAlign=al; y+=lh;
+  });
+  x.restore();
+  if('letterSpacing' in x) x.letterSpacing='0px';
+}
+function renderType(){
+  const ar=frameAR(), W=1400, H=Math.max(1,Math.round(W/ar));
+  typeSrc.width=W; typeSrc.height=H;
+  const x=typeSrc.getContext('2d');
+  x.setTransform(1,0,0,1,0,0);
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+  let fill='#000';
+  if(S.typeGrad){
+    const a=S.typeGradAngle*Math.PI/180, dx=Math.cos(a)*W/2, dy=Math.sin(a)*H/2;
+    fill=x.createLinearGradient(W/2-dx,H/2-dy,W/2+dx,H/2+dy);
+    fill.addColorStop(0,'#000'); fill.addColorStop(1,'#e6e6e6');
+  }
+  setType(x,W,H,fill);
+  S.sampleDirty=true;
+}
+/* Plain: the same layout at the canvas's own size – placed as the type source would be (centred, Scale
+   applied) – so switching between Plain and From words keeps the type where it was */
+function isPlain(){ return S.plain&&S.kind==='type'; }
+function drawPlain(x){
+  const W=out.width, H=out.height, B=1400, BH=Math.max(1,Math.round(B/frameAR())), k=Math.max(W/B,H/BH)*S.zoom;
+  x.save(); x.translate(W/2,H/2); x.scale(k,k); x.translate(-B/2,-BH/2);
+  setType(x,B,BH,S.plainColour); x.restore();
+}
+function syncPlain(){
+  const p=isPlain();
+  document.querySelectorAll('#plainSeg button').forEach(b=>{ const on=(b.dataset.v==='plain')===S.plain; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  $('plainColor').value=S.plainColour; $('plainSwatch').style.background=S.plainColour;
+  $('plainColRow').style.display=S.plain?'':'none';
+  /* what only the words use goes away while the type is plain */
+  ['words','mapping'].forEach(id=>{ const c=document.querySelector('.card[data-id="'+id+'"]'); if(c) c.style.display=p?'none':''; });
+  ['grid','sblur'].forEach(id=>{ const e=$(id), w=e&&(e.closest('.ctl')||e); if(w) w.style.display=p?'none':''; if(w===e&&e.previousElementSibling) e.previousElementSibling.style.display=p?'none':''; });
+  [$('tGrad')].forEach(e=>{ if(e) e.style.display=S.plain?'none':''; });
+  const ga=S.typeGrad&&!S.plain; $('gAngleRow').style.display=ga?'flex':'none'; const g=$('gAngle'), gw=g.closest('.ctl')||g; gw.style.display=ga?'':'none';
+}
+document.querySelectorAll('#plainSeg button').forEach(b=>b.onclick=()=>{ S.plain=b.dataset.v==='plain'; syncPlain(); });
+$('plainColor').oninput=e=>{ S.plainColour=e.target.value; $('plainSwatch').style.background=e.target.value; };
+
+/* controls */
+$('aspect').onchange=e=>{S.aspect=e.target.value;$('customAR').style.display=(e.target.value==='custom')?'flex':'none';
+  if(S.kind==='type')renderType();S.sampleDirty=true;};
+$('arW').oninput=e=>{S.arW=+e.target.value||1;if(S.kind==='type')renderType();S.sampleDirty=true;};
+$('arH').oninput=e=>{S.arH=+e.target.value||1;if(S.kind==='type')renderType();S.sampleDirty=true;};
+$('res').onchange=e=>{S.res=+e.target.value;S.spritesDirty=true;S.sampleDirty=true;};
+$('bgColor').oninput=e=>{S.bg=e.target.value;$('bgSwatch').style.background=e.target.value;S.sampleDirty=true;};
+$('zoom').oninput=e=>{S.zoom=+e.target.value;$('zoomV').textContent=S.zoom.toFixed(2)+'×';S.sampleDirty=true;};
+$('sblur').oninput=e=>{S.srcBlur=+e.target.value;$('sblurV').textContent=e.target.value;S.sampleDirty=true;};
+$('tlev').oninput=e=>{S.threshLever=(+e.target.value)/100;$('tlevV').textContent=e.target.value;S.sampleDirty=true;};
+$('track').oninput=e=>{S.tracking=+e.target.value;$('trackV').textContent=e.target.value;renderType();};
+$('gAngle').oninput=e=>{S.typeGradAngle=+e.target.value;$('gAngleV').textContent=e.target.value+'°';renderType();};
+$('twidth').oninput=e=>{S.typeW=+e.target.value;$('twidthV').textContent=(+e.target.value).toFixed(2)+'×';renderType();};
+$('theight').oninput=e=>{S.typeH=+e.target.value;$('theightV').textContent=(+e.target.value).toFixed(2)+'×';renderType();};
+$('tslant').oninput=e=>{S.typeSlant=(+e.target.value)*Math.PI/180;$('tslantV').textContent=e.target.value+'°';renderType();};
+$('tGrad').onclick=()=>{ $('tGrad').classList.toggle('on'); S.typeGrad=$('tGrad').classList.contains('on'); syncPlain(); renderType(); };
+$('randomAll').onclick=()=>{
+  const R=(a,b)=>a+Math.random()*(b-a);
+  S.nBands=Math.round(R(3,7));
+  const e=[]; for(let k=1;k<S.nBands;k++) e.push(Math.min(0.96,Math.max(0.04,k/S.nBands+R(-0.08,0.08))));
+  S.edges=e.sort((a,b)=>a-b);
+  for(let i=0;i<S.nBands;i++){ S.states[i].color='#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'); S.states[i].userColor=true; }
+  S.fill=Math.random()>0.2; S.invert=Math.random()>0.65; S.opacity=R(0.75,1);
+  S.tLetter=Math.round(R(-10,20)); S.tLine=Math.round(R(-10,20)); S.tMin=Math.round(R(2,5)); S.tMax=Math.round(R(6,24)); S.tWeights=Math.random()>0.5;
+  S.threshLever=R(-0.18,0.18);
+  buildStates(); buildEdgeUI(); syncUI(); fillLooks(); if(S.kind==='type')renderType(); S.sampleDirty=true; S.spritesDirty=true;
+};
+$('grid').oninput=e=>{S.grid=+e.target.value;$('gridV').textContent=S.grid;S.sampleDirty=true;S.spritesDirty=true;};
+$('opacity').oninput=e=>{S.opacity=(+e.target.value)/100;$('opV').textContent=e.target.value+'%';};
+function toggle(id,key){const el=$(id);el.onclick=()=>{el.classList.toggle('on');S[key]=el.classList.contains('on');S.spritesDirty=true;};}
+toggle('tFill','fill'); toggle('tInvert','invert');
+/* Style and Type (6.5) */
+function segPick(id,key,after){ const g=$(id); if(!g)return; g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ S[key]=b.dataset.v; syncStyle(); if(after)after(); }); }
+segPick('tDirSeg','tDir'); segPick('tFitSeg','tFit'); segPick('tCaseSeg','tCase');
+segPick('tModeSeg','tMode',()=>buildStates());
+$('tRun').oninput=e=>{ S.tRun=e.target.value; };
+$('tMin').oninput=e=>{ S.tMin=+e.target.value; $('tMinV').textContent=S.tMin+(S.tMin===1?' cell':' cells'); };
+const maxText=()=>S.tMax>60?'No limit':S.tMax+' cells';
+$('tMax').oninput=e=>{ S.tMax=+e.target.value; $('tMaxV').textContent=maxText(); };
+function pct(v){ return v+'%'; }
+/* Letter space and Line space, on one scale (a share of the row): Butted at 0, overlapping below it.
+   Linked, they move together, so the gaps across and down match. */
+function spaceText(v){ return v===0?'Butted':v<0?'\u2212'+(-v)+'%':'+'+v+'%'; }
+function syncSpace(){ $('tLetter').value=S.tLetter; $('tLetterV').textContent=spaceText(S.tLetter); $('tLine').value=S.tLine; $('tLineV').textContent=spaceText(S.tLine); $('tLink').classList.toggle('on',S.tLink); }
+$('tLetter').oninput=e=>{ S.tLetter=+e.target.value; if(S.tLink) S.tLine=S.tLetter; syncSpace(); };
+$('tLine').oninput=e=>{ S.tLine=+e.target.value; if(S.tLink) S.tLetter=S.tLine; syncSpace(); };
+$('tLink').onclick=()=>{ S.tLink=!S.tLink; if(S.tLink) S.tLine=S.tLetter; syncSpace(); };
+$('tWeights').onclick=()=>{ S.tWeights=!S.tWeights; syncStyle(); };
+$('tTrue').onclick=()=>{ S.trueColour=!S.trueColour; $('tTrue').classList.toggle('on',S.trueColour); };
+/* an uploaded font for Type: drawn with the browser's own reader, and read with opentype.js too (fetched
+   the first time) so its SVG can be true outlines */
+function needOT(){ return window.opentype?Promise.resolve():new Promise((ok,no)=>{ const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/opentype.js@2.0.0/dist/opentype.min.js'; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); }
+$('tFontIn').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  try{ const buf=await f.arrayBuffer(), ff=new FontFace('TuttiType',buf.slice(0)); await ff.load(); document.fonts.add(ff);
+    TT.font=ff; TT.name=f.name.replace(/\.[^.]+$/,''); TT.buf=buf; TT.ot=null; typeCachesClear();
+    $('tFontName').textContent=TT.name; $('tFontReset').hidden=false; syncStyle(); status('Type in '+TT.name);
+    needOT().then(()=>{ try{ TT.ot=opentype.parse(buf.slice(0)); }catch(err){ TT.ot=null; } }).catch(()=>{});
+  }catch(err){ $('tFontName').textContent='Could not read that font'; }
+};
+$('tFontReset').onclick=()=>{ TT.font=null; TT.ot=null; TT.buf=null; typeCachesClear(); $('tFontName').textContent='Aktiv Grotesk'; $('tFontReset').hidden=true; syncStyle(); };
+function syncStyle(){
+  const P=$('panel'); if(P) P.dataset.style=S.style;
+  const segOn=(id,v)=>{ const g=$(id); if(g) g.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===v; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); };
+  segOn('tDirSeg',S.tDir); segOn('tModeSeg',S.tMode); segOn('tFitSeg',S.tFit); segOn('tCaseSeg',S.tCase);
+  { const t=$('tRun'), w=t.parentElement.classList.contains('txt-wrap')?t.parentElement:t; if(w!==t) t.style.display=''; w.style.display=S.tMode==='run'?'':'none'; }
+  if(document.activeElement!==$('tRun')) $('tRun').value=S.tRun;
+  $('tMin').value=S.tMin; $('tMinV').textContent=S.tMin+(S.tMin===1?' cell':' cells');
+  $('tMax').value=S.tMax; $('tMaxV').textContent=maxText();
+  syncSpace();
+  $('tWeights').classList.toggle('on',S.tWeights);
+  $('tTrue').classList.toggle('on',S.trueColour);
+}
+/* Looks – three calm starting points for each style */
+const LOOKS={
+  /* Type looks set spacing and shape only – never the words, which stay yours */
+  type:[
+    ['Butted',{tDir:'rows',tFit:'stretch',tMin:2,tMax:12,tLetter:0,tLine:0,tLink:true,tWeights:false}],
+    ['Spaced',{tDir:'rows',tFit:'stretch',tMin:4,tMax:14,tLetter:16,tLine:16,tLink:true,tWeights:true}],
+    ['Overlapped',{tDir:'rows',tFit:'stretch',tMin:3,tMax:10,tLetter:-12,tLine:-18,tLink:false,tWeights:false}],
+    ['Columns',{tDir:'cols',tFit:'keep',tMin:3,tMax:61,tLetter:10,tLine:10,tLink:true,tWeights:true}]]
+};
+function fillLooks(){ const sel=$('looks'); sel.innerHTML='<option value="">Choose…</option>'+LOOKS[S.style].map((l,i)=>'<option value="'+i+'">'+l[0]+'</option>').join(''); showLook(); }
+/* the field names the look while the settings are still the look's; change one and it says Custom (6.8 – it went
+   straight back to Choose…, so a look you'd picked never showed) */
+function lookNow(){ const L=LOOKS[S.style]; for(let i=0;i<L.length;i++){ const l=L[i];
+    if(!Object.keys(l[1]).every(k=>JSON.stringify(S[k])===JSON.stringify(l[1][k]))) continue;
+    return i; } return -1; }
+function showLook(){ const sel=$('looks'); if(!sel) return; const i=lookNow(); let c=sel.querySelector('option[data-custom]');
+  if(i<0&&S.lookUsed===S.style){ if(!c){ c=document.createElement('option'); c.dataset.custom='1'; c.value='custom'; c.textContent='Custom'; c.disabled=true; sel.insertBefore(c,sel.options[1]); } sel.value='custom'; }
+  else { if(c) c.remove(); sel.value=i<0?'':String(i); } }
+$('looks').onchange=e=>{ const l=LOOKS[S.style][+e.target.value]; if(!l){ showLook(); return; } S.lookUsed=S.style;
+  Object.assign(S,l[1]);
+  S.spritesDirty=true; syncUI(); buildStates(); showLook(); status('Look: '+l[0]); };
+fillLooks(); syncStyle();
+
+/* geometry / sprites / sampling */
+function computeDims(){
+  const ar=frameAR(); cols=S.grid; rows=Math.max(1,Math.round(cols/ar));
+  let W,H; if(ar>=1){ W=S.res; H=Math.max(1,Math.round(S.res/ar)); } else { H=S.res; W=Math.max(1,Math.round(S.res*ar)); }
+  if(out.width!==W) out.width=W;
+  if(out.height!==H) out.height=H;
+  VZ.fit();
+  cellX=W/cols; cellY=H/rows; cell=Math.min(cellX,cellY);
+  sampleCanvas.width=cols; sampleCanvas.height=rows;
+  $('dims').textContent=W+' × '+H+' px';
+}
+function drawCover(ctx,w,h){
+  let el,sw,sh;
+  if(S.kind==='image'){el=srcImg;sw=srcImg.naturalWidth;sh=srcImg.naturalHeight;}
+  else if(S.kind==='type'){el=typeSrc;sw=typeSrc.width;sh=typeSrc.height;}
+  else{el=srcVid;sw=srcVid.videoWidth;sh=srcVid.videoHeight;}
+  if(!sw||!sh) return false;
+  const scale=Math.max(w/sw,h/sh)*S.zoom, dw=sw*scale, dh=sh*scale;
+  ctx.drawImage(el,(w-dw)/2,(h-dh)/2,dw,dh); return true;
+}
+/* True colour: a word's colour is the picture's under it, in steps of 8 so its drawing can be kept */
+function srcColour(x,y,w,h){
+  let r=0,g=0,b=0,n=0; const d=S.rgb;
+  for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++){ const p=(j*cols+i)*4; r+=d[p]; g+=d[p+1]; b+=d[p+2]; n++; }
+  const q=v=>Math.min(255,Math.round(v/n/8)*8).toString(16).padStart(2,'0');
+  return '#'+q(r)+q(g)+q(b);
+}
+function sample(){
+  sctx.clearRect(0,0,cols,rows);
+  if(S.srcBlur>0){
+    const ar=frameAR(); let W0,H0; if(ar>=1){W0=760;H0=Math.max(1,Math.round(760/ar));}else{H0=760;W0=Math.max(1,Math.round(760*ar));}
+    if(procCanvas.width!==W0)procCanvas.width=W0; if(procCanvas.height!==H0)procCanvas.height=H0;
+    pctx.setTransform(1,0,0,1,0,0); pctx.clearRect(0,0,W0,H0); pctx.filter='blur('+S.srcBlur+'px)';
+    const ok=drawCover(pctx,W0,H0); pctx.filter='none';
+    if(!ok) return false;
+    sctx.drawImage(procCanvas,0,0,cols,rows);
+  } else {
+    if(!drawCover(sctx,cols,rows)) return false;
+  }
+  const d=sctx.getImageData(0,0,cols,rows).data, lum=new Float32Array(cols*rows);
+  for(let p=0,q=0;p<d.length;p+=4,q++) lum[q]=0.299*d[p]+0.587*d[p+1]+0.114*d[p+2];
+  S.sample=lum; S.rgb=d; S.sampleDirty=false; S.sampleVer=(S.sampleVer||0)+1; return true;
+}
+function bandIndex(cov){ const e=S.edges, L=S.threshLever; for(let k=0;k<e.length;k++) if(cov<e[k]+L) return k; return e.length; }
+function covAt(q){ let c=1-S.sample[q]/255; if(S.invert)c=1-c; return c; }
+function placements(){ return typePlacements(); }
+/* ---- Type – words stretched along each run of one tone (6.5; spacing 6.6) ----
+   Each row (or column) of the grid is read as runs of one band. A run shorter than Shortest joins the
+   longer run beside it; a blank cell ends a run; a run longer than Longest is shared out. Each run is a
+   stretch, and gets the next word – its band's own (Per tone) or the next of one passage (Running).
+   6.6: a word is set letter by letter. Each letter is its ink – no side bearings – and the gap between
+   letters is one measure for the whole picture (Letter spacing, a share of the row), so a word drawn out
+   long and a word squeezed short have the same rhythm; the letters themselves take the stretch. Line
+   spacing is the gap between rows. At 0 and 0 everything butts: letter to letter, row to row.
+   Every edge lands on a whole pixel – each letter is drawn a fraction over its box and clipped to it –
+   so butted letters and rows meet with no hairline between them.
+   Vertically: capitals' tops on the stretch's top and the baseline on its bottom; a word in lowercase
+   only aligns its x-height, so ascenders and descenders reach past. Cap height and x-height are read
+   from the font's own H and x, per font and weight. Tutti's tests/tutti_check.py measures the drawn pixels. */
+const TFAM='"aktiv-grotesk","Aktiv Grotesk","Helvetica Neue",Arial,sans-serif';
+const TT={font:null,name:'',buf:null,ot:null};          /* an uploaded font, for Type */
+const WSPR=new Map(), GLY=new Map(), LINES=new Map();
+const tFam=()=>TT.font?'"TuttiType"':TFAM;
+function tWeight(idx){ if(!S.tWeights||TT.font) return 400; const r=idx/Math.max(1,S.nBands-1); return r<0.34?400:r<0.67?500:700; }
+function tCase(w){ return S.tCase==='upper'?w.toUpperCase():S.tCase==='lower'?w.toLowerCase():w; }
+const tWords=t=>(t||'').split(/\s+/).filter(Boolean);
+function typeCachesClear(){ GLY.clear(); LINES.clear(); WSPR.clear(); WSPR.px=0; S.fontVer=(S.fontVer||0)+1; }
+if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',typeCachesClear);
+/* where ink is, read from pixels – a browser's own text measures are rounded (in Chromium, to 1/64 em),
+   too coarse for edges that have to meet the grid */
+function inkScan(c){
+  const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data; let l=w,r=-1,t=h,b=-1;
+  for(let y=0;y<h;y++){ let row=false; const o=y*w*4;
+    for(let x=0;x<w;x++) if(d[o+x*4+3]>=128){ row=true; if(x<l)l=x; if(x>r)r=x; }
+    if(row){ if(y<t)t=y; b=y; } }
+  return r<0?null:{l,r:r+1,t,b:b+1};
+}
+/* ink edges to a fraction of a pixel: the outermost row or column with any ink, less the part of it the
+   ink doesn't cover (its fullest pixel's coverage) – a letter drawn out thirty times needs it */
+function inkEdges(c){
+  const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  const col=new Uint8Array(w), row=new Uint8Array(h);
+  for(let y=0;y<h;y++){ const o=y*w*4; for(let x=0;x<w;x++){ const v=d[o+x*4+3]; if(v){ if(v>col[x])col[x]=v; if(v>row[y])row[y]=v; } } }
+  let l=0; while(l<w&&!col[l])l++; if(l>=w) return null;
+  let r=w-1; while(!col[r])r--; let t=0; while(!row[t])t++; let b=h-1; while(!row[b])b--;
+  return {l:l+1-col[l]/255, r:r+col[r]/255, t:t+1-row[t]/255, b:b+row[b]/255};
+}
+/* one letter's ink box, in 100ths of the type size, baseline at 0 – measured once at 600px and kept */
+const MC=document.createElement('canvas'), GF=600;
+function glyph(ch,weight){
+  const k=tFam()+'|'+weight+'|'+ch; let g=GLY.get(k); if(g) return g;
+  const W=GF*3, H=Math.ceil(GF*2.4), ox=GF, base=Math.round(GF*1.6);
+  MC.width=W; MC.height=H; const x=MC.getContext('2d',{willReadFrequently:true});
+  x.clearRect(0,0,W,H); x.font=weight+' '+GF+'px '+tFam(); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillStyle='#000';
+  x.fillText(ch,ox,base);
+  const b=inkEdges(MC), u=100/GF;
+  g=b?{l:(b.l-ox)*u,r:(b.r-ox)*u,a:(base-b.t)*u,d:(b.b-base)*u}:{l:0,r:0,a:0,d:0};
+  GLY.set(k,g); return g;
+}
+function tLines(weight){
+  const k=tFam()+'|'+weight; let v=LINES.get(k); if(v) return v;
+  const H=glyph('H',weight), X=glyph('x',weight); v={cap:H.a||70, x:X.a||50}; LINES.set(k,v); return v;
+}
+/* a word: its letters with ink, and the line its top aligns to – capitals, figures or no letters at all:
+   the cap height; lowercase only: the x-height */
+function tWord(word,weight){
+  const ch=[...word].filter(c=>{ const g=glyph(c,weight); return g.r>g.l; }), gl=ch.map(c=>glyph(c,weight)), ln=tLines(weight);
+  const upper=ch.some(c=>c!==c.toLowerCase()||/[0-9]/.test(c))||!ch.some(c=>c.toLowerCase()!==c.toUpperCase());
+  return {ch,gl,top:upper?ln.cap:ln.x,a:Math.max(0,...gl.map(g=>g.a)),d:Math.max(0,...gl.map(g=>g.d)),w:gl.reduce((s,g)=>s+g.r-g.l,0)};
+}
+/* where each letter goes along a stretch of whole pixels: [start, end) for each, with gap g between
+   letters. Stretch: the letters share what the gaps leave. Keep shape: the letters at their own
+   proportions (k px per 100th), whole words repeated, spaced so the last ends on the stretch's end. */
+function letterBoxes(W,len,th,g){
+  const n=W.ch.length; if(!n) return [];
+  if(S.tFit!=='keep'){
+    if(n>1&&len-(n-1)*g<n) g=Math.max(0,Math.floor((len-n)/(n-1)));
+    const kx=(len-(n-1)*g)/W.w, B=[]; let x=0;
+    W.gl.forEach((G,i)=>{ const w=(G.r-G.l)*kx; B.push({i,a:Math.round(x),b:Math.round(x+w)}); x+=w+g; });
+    B[B.length-1].b=len; return B;
+  }
+  const k=th/W.top, ww=W.w*k+(n-1)*g, B=[];
+  for(const u of keepAt(len,ww,g)){ let x=u;
+    W.gl.forEach((G,i)=>{ const w=(G.r-G.l)*k, a=Math.round(x), b=Math.round(x+w); if(a<len&&b>0) B.push({i,a,b}); x+=w+g; }); }
+  return B;
+}
+function keepAt(len,w,gap){
+  if(w<=0) return [0];
+  const n=w+gap>0?Math.floor((len+gap)/(w+gap)):1, u=[];
+  if(n>=2){ const g=(len-n*w)/(n-1); for(let i=0;i<n;i++) u.push(i*(w+g)); return u; }
+  for(let a=0;a<len;a+=Math.max(1,w+gap)) u.push(a); return u;
+}
+/* the stretches, on whole pixels */
+function typePlacements(){
+  const out=[], vert=S.tDir==='cols', A=vert?cols:rows, B=vert?rows:cols, n=S.nBands, min=Math.max(1,S.tMin|0);
+  const per=[]; for(let i=0;i<n;i++){ const w=tWords(S.states[i].text); per.push(w.length?w:['TEXT']); }
+  const run=tWords(S.tRun).length?tWords(S.tRun):['TEXT'], cnt=new Array(n).fill(0); let rc=0;
+  const ca=vert?cellX:cellY, cb=vert?cellY:cellX;                 /* across a stretch, along it */
+  const g=Math.round(S.tLetter/100*ca), gl=Math.round(S.tLine/100*ca);
+  for(let a=0;a<A;a++){
+    const seg=[];
+    for(let b=0;b<B;b++){ const q=vert?b*cols+a:a*cols+b, c=covAt(q), band=c<0.02?-1:bandIndex(c), t=seg[seg.length-1];
+      if(t&&t.band===band) t.len++; else seg.push({band,start:b,len:1}); }
+    for(let again=true;again;){ again=false;
+      for(let k=0;k<seg.length;k++){ const s=seg[k]; if(s.band<0||s.len>=min) continue;
+        const lft=seg[k-1], rgt=seg[k+1], ok=t=>t&&t.band>=0; let to=null;
+        if(ok(lft)&&ok(rgt)) to=lft.len>=rgt.len?lft:rgt; else to=ok(lft)?lft:ok(rgt)?rgt:null;
+        if(!to) continue;
+        if(to===lft) lft.len+=s.len; else { rgt.start=s.start; rgt.len+=s.len; }
+        seg.splice(k,1);
+        const p=seg[k-1], q=seg[k]; if(p&&q&&p.band===q.band&&p.start+p.len===q.start){ p.len+=q.len; seg.splice(k,1); }
+        again=true; break; } }
+    const max=S.tMax>60?1e9:Math.max(min,S.tMax|0), parts=[];
+    for(const s of seg){ if(s.band<0||s.len<min) continue; const k=Math.ceil(s.len/max);
+      for(let m=0,at=s.start;m<k;m++){ const l=Math.round(s.len*(m+1)/k)-Math.round(s.len*m/k); parts.push({band:s.band,start:at,len:l}); at+=l; } }
+    /* across: the row (or column) less the line spacing; along: the stretch less half a letter gap each end,
+       so neighbouring words sit a letter gap apart */
+    const c0=Math.round(a*ca)+Math.floor(gl/2), c1=Math.round((a+1)*ca)-Math.ceil(gl/2);
+    for(const s of parts){
+      const word=tCase(S.tMode==='run'?run[rc++%run.length]:per[s.band][cnt[s.band]++%per[s.band].length]);
+      const l0=Math.round(s.start*cb)+Math.floor(g/2), l1=Math.round((s.start+s.len)*cb)-Math.ceil(g/2);
+      if(l1-l0<1||c1-c0<1) continue;
+      out.push({word,idx:s.band,weight:tWeight(s.band),vert,c0,c1,l0,l1,g,
+        bx:vert?c0:l0, by:vert?l0:c0, bw:vert?c1-c0:l1-l0, bh:vert?l1-l0:c1-c0,
+        col:S.trueColour?(vert?srcColour(a,s.start,1,s.len):srcColour(s.start,a,s.len,1)):null}); }
+  }
+  return out;
+}
+/* a stretch drawn once: each letter vector type under its own stretched transform, a little over its
+   box and clipped to it, so butted letters meet on a whole pixel. Kept for word, size and colour. */
+const BLEED=0.6;
+function stretchSprite(W,p,colour){
+  const len=p.l1-p.l0, th=p.c1-p.c0;
+  const k=p.word+'|'+p.weight+'|'+colour+'|'+S.fill+'|'+tFam()+'|'+S.tFit+'|'+len+'|'+th+'|'+p.g; let sp=WSPR.get(k); if(sp) return sp;
+  if(WSPR.size>1200||WSPR.px>5e7){ WSPR.clear(); WSPR.px=0; }
+  const ky=th/W.top, up=Math.ceil(Math.max(0,W.a-W.top)*ky)+2, dn=Math.ceil(W.d*ky)+2, H=up+th+dn, Wd=len;
+  const c=document.createElement('canvas'); c.width=Math.max(1,Wd); c.height=Math.max(1,H); const x=c.getContext('2d');
+  x.font=p.weight+' 100px '+tFam(); x.textAlign='left'; x.textBaseline='alphabetic';
+  x.fillStyle=colour; x.strokeStyle=colour; x.lineJoin='round';
+  const kyb=(th+2*BLEED)/W.top, base=up+th+BLEED;
+  for(const L of letterBoxes(W,len,th,p.g)){ const G=W.gl[L.i], w=G.r-G.l; if(L.b<=L.a||w<=0) continue;
+    const k0=(L.b-L.a)/w, bl=Math.max(BLEED,k0*0.05), kx=(L.b-L.a+2*bl)/w;   /* bleed grows as a letter is drawn out */
+    x.save(); x.beginPath(); x.rect(L.a,0,L.b-L.a,H); x.clip();
+    x.setTransform(kx,0,0,kyb,L.a-bl-G.l*kx,base);
+    if(S.fill) x.fillText(W.ch[L.i],0,0); else { x.lineWidth=3.5; x.strokeText(W.ch[L.i],0,0); }
+    x.restore(); }
+  sp={c,up}; WSPR.set(k,sp); WSPR.px=(WSPR.px||0)+c.width*c.height; return sp;
+}
+function drawWord(x,p){
+  const W=tWord(p.word,p.weight); if(!W.ch.length) return;
+  const sp=stretchSprite(W,p,p.col?'#000000':S.states[p.idx].color);
+  x.save();
+  if(p.vert){ x.translate(p.c1,p.l0); x.rotate(Math.PI/2); x.drawImage(sp.c,0,-sp.up); }
+  else x.drawImage(sp.c,p.l0,p.c0-sp.up);
+  x.restore();
+}
+/* True colour, for Type: every word drawn in black on a layer of its own, then each stretch's colour laid
+   over its own ink (source-atop), and the layer put down – so a moving picture's colours never mean a
+   new drawing of a word */
+const TLAY=document.createElement('canvas'), TLX=TLAY.getContext('2d');
+function drawTypeTrue(P,x){
+  if(TLAY.width!==out.width||TLAY.height!==out.height){ TLAY.width=out.width; TLAY.height=out.height; }
+  TLX.setTransform(1,0,0,1,0,0); TLX.globalCompositeOperation='source-over'; TLX.clearRect(0,0,TLAY.width,TLAY.height);
+  for(const p of P) drawWord(TLX,p);
+  TLX.globalCompositeOperation='source-atop';
+  for(const p of P){ TLX.fillStyle=p.col; const o=p.vert?p.bw*0.6:p.bh*0.6; TLX.fillRect(p.bx-(p.vert?o:0),p.by-(p.vert?0:o),p.bw+(p.vert?2*o:0),p.bh+(p.vert?0:2*o)); }
+  TLX.globalCompositeOperation='source-over';
+  x.drawImage(TLAY,0,0);
+}
+/* the same in the SVG, letter by letter on the same whole-pixel boxes: Aktiv (or any font not uploaded) as
+   live text, so it opens editable in Illustrator; an uploaded font as outlines, when its file could be read */
+function svgWord(p,op){
+  const W=tWord(p.word,p.weight); if(!W.ch.length) return '';
+  const colour=p.col||S.states[p.idx].color, f=v=>(+v.toFixed(3)).toString(), len=p.l1-p.l0, th=p.c1-p.c0, ky=th/W.top;
+  const paint=S.fill?' fill="'+colour+'"':' fill="none" stroke="'+colour+'" stroke-width="3.5" stroke-linejoin="round"';
+  const fam=TT.font?TT.name.replace(/"/g,''):'Aktiv Grotesk, aktiv-grotesk, Helvetica Neue, Arial, sans-serif';
+  let g='';
+  for(const L of letterBoxes(W,len,th,p.g)){ const G=W.gl[L.i], w=G.r-G.l, c=W.ch[L.i]; if(L.b<=L.a||w<=0) continue;
+    const kx=(L.b-L.a)/w; let glyphEl;
+    if(TT.ot){ let d=''; try{ d=TT.ot.getPath(c,0,0,100,{kerning:false}).toPathData(2); }catch(e){} glyphEl='<path d="'+d+'"/>'; }
+    else glyphEl='<g transform="scale(0.1)"><text x="0" y="0" font-family="'+fam+'" font-size="1000" font-weight="'+p.weight+'">'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</text></g>';
+    const cut=S.tFit==='keep'&&(L.a<=0||L.b>=len);
+    g+='<g transform="matrix('+f(kx)+' 0 0 '+f(ky)+' '+f(L.a-G.l*kx)+' '+f(th)+')">'+glyphEl+'</g>'; }
+  const at=p.vert?'translate('+p.c1+' '+p.l0+') rotate(90)':'translate('+p.l0+' '+p.c0+')';
+  let inner=g;
+  if(S.tFit==='keep'){ const id='c'+(++svgWord.n);
+    inner='<clipPath id="'+id+'"><rect x="0" y="'+f(-th*4)+'" width="'+len+'" height="'+f(th*9)+'"/></clipPath><g clip-path="url(#'+id+')">'+g+'</g>'; }
+  return '<g transform="'+at+'"'+paint+op+'>'+inner+'</g>';
+}
+svgWord.n=0;
+/* the words are drawn on a clear layer of their own (Tutti drew them straight onto the canvas colour), so the
+   haze can blur the ink and leave the ground alone. The layer is only drawn again when something it shows has
+   changed – a setting, the picture, a font – and the haze only when its own settings have, or it's drifting. */
+const INK=document.createElement('canvas'), ictx=INK.getContext('2d');
+let inkKey='', inkVer=0;
+function inkSig(){ const p=getPreset(); delete p.hz; return JSON.stringify(p)+'|'+(S.sampleVer||0)+'|'+(S.fontVer||0)+'|'+out.width+'x'+out.height+'|'+S.kind; }
+function drawInk(){
+  if(INK.width!==out.width||INK.height!==out.height){ INK.width=out.width; INK.height=out.height; }
+  ictx.setTransform(1,0,0,1,0,0); ictx.globalAlpha=1; ictx.clearRect(0,0,INK.width,INK.height);
+  if(isPlain()){ drawPlain(ictx); return; }
+  ictx.globalAlpha=S.opacity;
+  const PL=placements();
+  if(S.trueColour) drawTypeTrue(PL,ictx); else for(const p of PL) drawWord(ictx,p);
+  ictx.globalAlpha=1;
+}
+function render(force){
+  if(!S.sample) return;
+  const k=inkSig();
+  if(force||k!==inkKey){ drawInk(); inkKey=k; inkVer++; }
+  hzCompose(force);
+}
+function loop(){
+  if(S.kind){
+    if(S.autoRotate) S.baseRot=(performance.now()/1000*S.rotSpeed)%(Math.PI*2);
+    const dynamic=(S.kind==='video'||S.kind==='cam'||S.autoRotate||hzMoving());
+    if((dynamic&&!hzMoving())||S.kind==='video'||S.kind==='cam'||S.sampleDirty){ computeDims(); sample(); render(); }
+    else { render(); }
+    $('mode').textContent=recording?'Recording':(dynamic?'Live':'Still');
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* filenames */
+function baseName(){
+  if(S.baseName) return S.baseName;
+  if(S.kind==='type') return sanitize(S.text)||'type';
+  if(S.kind==='cam') return 'camera';
+  return 'render';
+}
+function fname(ext){ return 'TextToImage_byENSEMBLE_'+baseName()+'.'+ext; }
+/* every download goes through here: the link joins the page for the click (some browsers
+   ignore a click on a detached link), and its address is kept long enough for a slow save */
+function saveBlob(name,blob){
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=name; a.style.display='none'; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+/* PNG / SVG */
+$('exportBtn').onclick=()=>{
+  if(!S.kind) return;
+  computeDims(); sample(); render(true);
+  const name=fname('png');
+  out.toBlob(b=>{ if(!b){ status('Couldn’t make the PNG – try a smaller resolution'); return; } saveBlob(name,b); status('Saved '+name); },'image/png');
+};
+/* a heavy SVG: said before it's made (it's still made) – a guess from what's drawn, worked out when the
+   export sheet opens */
+function svgWeight(){
+  if(!S.kind||!S.sample) return null;
+  let n=0, bytes=300;
+  for(const p of placements()){
+    const k=[...p.word].length; n+=k; bytes+=140+(TT.ot?900:190)*k;
+  }
+  return {n,bytes};
+}
+function noteSvg(){
+  const el=$('svgNote'), w=svgWeight(); if(!el) return;
+  $('hzSvgNote').hidden=!hazeOn();
+  if(!w||(w.bytes<12e6&&w.n<60000)){ el.hidden=true; return; }
+  const mb=w.bytes/1e6;
+  el.textContent='Heavy SVG: about '+w.n.toLocaleString('en-GB')+' shapes, '+(mb>=10?Math.round(mb):mb.toFixed(1))+' MB. It may be slow to open or edit – Save SVG still makes it. A coarser Grid or Longest makes it lighter.';
+  el.hidden=false;
+}
+$('exportOpen').addEventListener('click',()=>setTimeout(noteSvg,0));
+$('laneStill').addEventListener('click',()=>setTimeout(noteSvg,0));
+$('svgBtn').onclick=()=>{
+  if(!S.kind) return;
+  computeDims(); if(!sample()) return;
+  const W=out.width,H=out.height, op=S.opacity<1?' opacity="'+S.opacity+'"':'';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="'+S.bg+'"/>';
+  svgWord.n=0;
+  if(isPlain()) s+=svgPlain();
+  else for(const p of placements()){
+    s+=svgWord(p,op);
+  }
+  s+='</svg>';
+  const name=fname('svg'); saveBlob(name,new Blob([s],{type:'image/svg+xml'})); status('Saved '+name);
+};
+
+/* Plain in the SVG: each line live text, under the same transforms as the canvas, so it opens editable */
+function svgPlain(){
+  const W=out.width, H=out.height, B=1400, BH=Math.max(1,Math.round(B/frameAR())), k=Math.max(W/B,H/BH)*S.zoom, f=v=>(+v.toFixed(4)).toString();
+  const fam=S.userFont?(($('fontName').textContent||'').replace(/\.[^.]+$/,'').replace(/"/g,'')||'sans-serif'):'Aktiv Grotesk, aktiv-grotesk, Helvetica Neue, Arial, sans-serif';
+  const anchor=S.align==='left'?'start':S.align==='right'?'end':'middle', tx=S.align==='left'?B*0.06:S.align==='right'?B*0.94:B/2;
+  const lines=(S.text||'').split('\n'), lh=S.tsize*S.tlh; let y=BH/2-(lines.length-1)*lh/2, t='';
+  const esc=v=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  lines.forEach(l=>{ t+='<text x="'+f(tx)+'" y="'+f(y)+'" dominant-baseline="middle">'+esc(l)+'</text>'; y+=lh; });
+  return '<g transform="translate('+f(W/2)+' '+f(H/2)+') scale('+f(k)+') translate('+f(-B/2)+' '+f(-BH/2)+')">'+
+    '<g transform="translate('+f(B/2)+' '+f(BH/2)+') matrix('+f(S.typeW)+' 0 '+f(Math.tan(S.typeSlant))+' '+f(S.typeH)+' 0 0) translate('+f(-B/2)+' '+f(-BH/2)+')"'+
+    ' font-family="'+fam+'" font-size="'+S.tsize+'" letter-spacing="'+S.tracking+'" text-anchor="'+anchor+'" fill="'+S.plainColour+'">'+t+'</g></g>';
+}
+/* presets */
+function getPreset(){
+  return {app:'Text to Image',v:VERSION,hz:JSON.parse(JSON.stringify(S.hz)),aspect:S.aspect,arW:S.arW,arH:S.arH,zoom:S.zoom,grid:S.grid,res:S.res,
+    bg:S.bg,fill:S.fill,invert:S.invert,scale:S.scale,keepSvgColor:S.keepSvgColor,minsize:S.minsize,shapeScale:S.shapeScale,
+    opacity:S.opacity,baseRot:S.baseRot,rotJit:S.rotJit,posJit:S.posJit,autoRotate:S.autoRotate,rotSpeed:S.rotSpeed,
+    nBands:S.nBands,edges:S.edges.slice(),plain:S.plain,plainColour:S.plainColour,text:S.text,tsize:S.tsize,tlh:S.tlh,align:S.align,
+    srcBlur:S.srcBlur,threshLever:S.threshLever,tracking:S.tracking,typeGrad:S.typeGrad,typeGradAngle:S.typeGradAngle,typeW:S.typeW,typeH:S.typeH,typeSlant:S.typeSlant,
+    mix:S.mix,mixSizes:S.mixSizes.slice(),mixAmount:S.mixAmount,mixWhere:S.mixWhere,mixSeed:S.mixSeed,mixBars:S.mixBars,
+    style:S.style,tDir:S.tDir,tMode:S.tMode,tRun:S.tRun,tFit:S.tFit,tMin:S.tMin,tMax:S.tMax,tCase:S.tCase,tLetter:S.tLetter,tLine:S.tLine,tLink:S.tLink,tWeights:S.tWeights,trueColour:S.trueColour,
+    states:S.states.map(s=>({color:s.color,userColor:s.userColor,inner:s.inner,vb:s.vb,key:s.key,bigInner:s.bigInner,bigVb:s.bigVb,bigKey:s.bigKey,text:s.text}))};
+}
+function syncUI(){
+  $('aspect').value=S.aspect; $('customAR').style.display=(S.aspect==='custom')?'flex':'none';
+  $('arW').value=S.arW; $('arH').value=S.arH;
+  $('zoom').value=S.zoom; $('zoomV').textContent=S.zoom.toFixed(2)+'×';
+  $('grid').value=S.grid; $('gridV').textContent=S.grid;
+  $('res').value=String(S.res);
+  $('opacity').value=Math.round(S.opacity*100); $('opV').textContent=Math.round(S.opacity*100)+'%';
+  $('tsize').value=S.tsize; $('tsizeV').textContent=S.tsize;
+  $('tlh').value=S.tlh; $('tlhV').textContent=S.tlh.toFixed(2);
+  $('typeText').value=S.text;
+  $('bgColor').value=S.bg; $('bgSwatch').style.background=S.bg;
+  if(alignSeg) alignSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.a===S.align));
+  $('tFill').classList.toggle('on',S.fill); $('tInvert').classList.toggle('on',S.invert);
+  $('sblur').value=S.srcBlur; $('sblurV').textContent=S.srcBlur;
+  $('tlev').value=Math.round(S.threshLever*100); $('tlevV').textContent=Math.round(S.threshLever*100);
+  $('track').value=S.tracking; $('trackV').textContent=S.tracking;
+  $('twidth').value=S.typeW; $('twidthV').textContent=S.typeW.toFixed(2)+'×';
+  $('theight').value=S.typeH; $('theightV').textContent=S.typeH.toFixed(2)+'×';
+  $('tslant').value=Math.round(S.typeSlant*180/Math.PI); $('tslantV').textContent=Math.round(S.typeSlant*180/Math.PI)+'°';
+  $('gAngle').value=S.typeGradAngle; $('gAngleV').textContent=S.typeGradAngle+'°';
+  syncStyle(); syncPlain(); if(window.hzSync) hzSync();
+  $('tGrad').classList.toggle('on',S.typeGrad);
+}
+const PRESET_KEYS=['aspect','arW','arH','zoom','grid','res','bg','fill','invert','scale','keepSvgColor','minsize','shapeScale','opacity','baseRot','rotJit','posJit','autoRotate','rotSpeed','text','tsize','tlh','align','srcBlur','threshLever','tracking','typeGrad','typeGradAngle','typeW','typeH','typeSlant','mix','mixAmount','mixWhere','mixSeed','mixBars','tDir','tMode','tRun','tFit','tMin','tMax','tCase','tLetter','tLine','tLink','tWeights','trueColour','hz','plain','plainColour'];
+/* where things stand, and putting them back (Undo and the change dots, text-to-image/frame.js).
+   A snapshot is the preset – every setting and the bands' colours and marks – with each band's
+   drawn mark kept as it is, so stepping back never has to load an SVG again. */
+function snapState(){ const p=getPreset(); delete p.app; delete p.v; return {p:JSON.stringify(p),img:S.states.map(s=>[s.img,s.bigImg])}; }
+function putState(snap){
+  const p=JSON.parse(snap.p);
+  PRESET_KEYS.forEach(k=>{ if(p[k]!==undefined)S[k]=p[k]; });
+  S.nBands=Math.max(MINB,Math.min(MAXB,p.nBands)); S.edges=p.edges.slice();
+  if(Array.isArray(p.mixSizes)) S.mixSizes=p.mixSizes.slice();
+  p.states.forEach((ps,i)=>{ const s=S.states[i], im=snap.img[i]||[]; s.color=ps.color; s.userColor=!!ps.userColor; s.inner=ps.inner||null; s.vb=ps.vb||null; s.key=ps.key||null; s.img=im[0]||null;
+    s.bigInner=ps.bigInner||null; s.bigVb=ps.bigVb||null; s.bigKey=ps.bigKey||null; s.bigImg=im[1]||null; s.text=ps.text!=null?ps.text:'TEXT'; s._t=(s._t||0)+1; s._tb=(s._tb||0)+1; });
+  buildStates(); buildEdgeUI(); syncUI(); fillLooks(); if(S.kind==='type')renderType(); S.sampleDirty=true; S.spritesDirty=true;
+}
+$('savePreset').onclick=()=>{
+  const blob=new Blob([JSON.stringify(getPreset(),null,2)],{type:'application/json'});
+  const name='TextToImage_byENSEMBLE_preset-'+Date.now()+'.json'; saveBlob(name,blob); status('Saved '+name);
+};
+$('loadPreset').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return; const rd=new FileReader();
+  rd.onload=()=>{ try{
+    const p=JSON.parse(rd.result);
+    PRESET_KEYS.forEach(k=>{ if(p[k]!==undefined)S[k]=p[k]; });
+    if(p.nBands) S.nBands=Math.max(MINB,Math.min(MAXB,p.nBands));
+    if(Array.isArray(p.mixSizes)) S.mixSizes=p.mixSizes.slice(); if(p.mix===undefined) S.mix=false;   /* a preset from before 6.4 had none */
+    if(p.mixBars===undefined) S.mixBars='stretch';   /* before 6.6, marks always stretched along bars */
+    if(p.style===undefined) S.trueColour=false;   /* nor, before Tutti 6.5, Source colours */
+    S.style='type';   /* a Tutti preset set to Marks still brings its Type settings */
+    S.edges=Array.isArray(p.edges)?p.edges.slice():evenEdges(S.nBands);
+    if(Array.isArray(p.states)) p.states.forEach((ps,i)=>{ if(i>=MAXB)return;
+      S.states[i].color=ps.color||S.states[i].color; S.states[i].userColor=!!ps.userColor;
+      S.states[i].text=ps.text!=null?ps.text:'TEXT';
+    });
+    buildStates(); buildEdgeUI(); syncUI(); fillLooks(); if(S.kind==='type')renderType(); S.sampleDirty=true; S.spritesDirty=true;
+  }catch(err){ status('That preset file could not be read.'); } };
+  rd.readAsText(f);
+};
+
+/* ---- corner status (incidental messages only) ---- */
+let statusTimer=null;
+function status(msg,sticky){
+  const el=$('status'); if(!el) return;
+  if(statusTimer){ clearTimeout(statusTimer); statusTimer=null; }
+  if(!msg){ el.classList.remove('show'); return; }
+  el.textContent=msg; el.classList.add('show');
+  if(!sticky) statusTimer=setTimeout(()=>el.classList.remove('show'),5000);
+}
+function mmss(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
+
+/* ---- export capsule ---- */
+function isStatic(){ return (S.kind==='image'||S.kind==='type')&&!hzMoving(); }
+let exportFmt='mp4', preRoll=3, lane='still';
+function setLane(l){ lane=l; $('laneStill').classList.toggle('on',l==='still'); $('laneMotion').classList.toggle('on',l==='motion');
+  $('stillPanel').style.display=(l==='still')?'flex':'none'; $('motionPanel').style.display=(l==='motion')?'flex':'none'; }
+function setFmt(f){ exportFmt=f; $('fmtMp4').classList.toggle('on',f==='mp4'); $('fmtGif').classList.toggle('on',f==='gif'); $('ppLabel').style.display=(f==='gif')?'inline-flex':'none'; }
+$('laneStill').onclick=()=>setLane('still');
+$('laneMotion').onclick=()=>setLane('motion');
+/* video needs MediaRecorder and canvas capture; where they're missing (older Safari), MP4 steps aside and GIF is the format */
+const canVideo=!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream);
+if(!canVideo){ exportFmt='gif'; const b=$('fmtMp4'); b.disabled=true; b.title='This browser can’t record video – GIF works here'; }
+$('fmtMp4').onclick=()=>{ if(canVideo) setFmt('mp4'); };
+$('fmtGif').onclick=()=>setFmt('gif');
+document.querySelectorAll('#preSeg .seg2').forEach(b=>b.onclick=()=>{ preRoll=+b.dataset.pre; document.querySelectorAll('#preSeg .seg2').forEach(x=>x.classList.toggle('on',x===b)); });
+$('gifPP').onchange=()=>{ gifPingpong=$('gifPP').checked; };
+
+function showChoose(){ $('capChoose').style.display='flex'; $('capActivity').style.display='none'; $('exportbar').classList.remove('busy'); }
+function showActivity(main,live,stopLabel){
+  $('capChoose').style.display='none'; $('capActivity').style.display='flex'; $('exportbar').classList.add('busy');
+  $('actMain').textContent=main;
+  $('liveDot').style.display=live?'inline-block':'none';
+  const st=$('stopBtn'); st.classList.remove('working'); st.disabled=false;
+  if(stopLabel){ st.style.display=''; st.querySelector('.stop-t').textContent=stopLabel; st.classList.toggle('cancel',stopLabel!=='Stop'); } else st.style.display='none';
+}
+function capMessage(msg){ showActivity(msg,false,null); setTimeout(()=>{ if(S.kind&&!recording&&!gifRecording&&!gifEncoding&&!prerollActive) showChoose(); },2600); }
+function showExportBar(){ $('exportbar').style.display='flex'; setFmt(exportFmt); setLane(isStatic()?'still':'motion'); showChoose(); }
+function abortExports(){ cancelPreroll(); if(recording&&recorder)recorder.stop(); if(gifRecording)stopGif(true); }
+
+/* pre-roll countdown */
+let prerollActive=false, prerollTimer=null;
+function cancelPreroll(){ prerollActive=false; if(prerollTimer){clearInterval(prerollTimer);prerollTimer=null;} }
+function startRecord(){
+  if(!S.kind||recording||gifRecording||gifEncoding||prerollActive) return;
+  if(preRoll>0){
+    prerollActive=true; let left=preRoll;
+    showActivity('Get ready – '+left,false,'Cancel');
+    prerollTimer=setInterval(()=>{ if(!prerollActive)return; left--;
+      if(left>0){ showActivity('Get ready – '+left,false,'Cancel'); }
+      else { cancelPreroll(); beginRecord(); } },1000);
+  } else beginRecord();
+}
+function beginRecord(){ if(exportFmt==='gif') startGif(); else startVideo(); }
+$('recBtn').onclick=startRecord;
+/* Stop answers at once: the button turns to Finishing with a spinner and can't be pressed twice, while the
+   video is closed off or the GIF is made – that can take a few seconds on a long recording */
+function finishing(msg){ $('actMain').textContent=msg; $('liveDot').style.display='none';
+  const st=$('stopBtn'); st.classList.add('working'); st.disabled=true; st.querySelector('.stop-t').textContent='Finishing…'; }
+$('stopBtn').onclick=()=>{
+  if($('stopBtn').disabled) return;
+  if(prerollActive){ cancelPreroll(); showChoose(); return; }
+  if(recording){ if(recElapsed){clearInterval(recElapsed);recElapsed=null;} finishing('Saving the video'); if(recorder)recorder.stop(); return; }
+  if(gifRecording){ finishing('Making the GIF'); setTimeout(()=>stopGif(),40); return; }
+};
+
+/* video record – MP4 preferred, min 2000px */
+let recorder=null, chunks=[], recording=false, prevRes=null, recElapsed=null;
+function pickMime(){
+  const c=['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  return c.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+}
+function startVideo(){
+  if(!window.MediaRecorder){ capMessage('This browser can’t record'); return; }
+  prevRes=S.res; S.res=Math.max(S.res,2000);
+  computeDims(); sample(); render(true);
+  const cs=out.captureStream(30), mime=pickMime();
+  const opts=mime?{mimeType:mime,videoBitsPerSecond:16000000}:{videoBitsPerSecond:16000000};
+  try{ recorder=new MediaRecorder(cs,opts); }
+  catch(err){ S.res=prevRes; prevRes=null; capMessage('Recorder unavailable here'); return; }
+  chunks=[]; recording=true;
+  let t=0; showActivity(mmss(0),true,'Stop');
+  recElapsed=setInterval(()=>{ t++; if(recording) showActivity(mmss(t),true,'Stop'); },1000);
+  recorder.ondataavailable=e=>{ if(e.data.size)chunks.push(e.data); };
+  recorder.onstop=()=>{
+    recording=false; if(recElapsed){clearInterval(recElapsed);recElapsed=null;}
+    const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
+    const ext=(blob.type.indexOf('mp4')>-1)?'mp4':'webm';
+    const name=fname(ext); saveBlob(name,blob);
+    if(prevRes!=null){ S.res=prevRes; prevRes=null; S.sampleDirty=true; S.spritesDirty=true; }
+    if(S.kind==='video') srcVid.loop=true;
+    capMessage('Saved '+name);
+  };
+  recorder.start();
+  if(S.kind==='video'){ srcVid.loop=false; srcVid.currentTime=0; srcVid.play().catch(()=>{}); }
+}
+srcVid.addEventListener('ended',()=>{ if(recording&&S.kind==='video'&&recorder) recorder.stop(); });
+
+/* GIF – live capture, limitless, optional ping-pong. Encoded here with the shared
+   encoder (shared/gif.js, put in by build.py) – nothing is fetched from elsewhere.
+   Each frame is kept as 15-bit colour; one palette is made from all of them at the end. */
+let gifRecording=false, gifEncoding=false, gifTick=null, gifElapsed=null, gifPingpong=false, gifGW=0, gifGH=0, gifFrames=[], gifHist=null, gifGrab=null;
+const GIF_FPS=10, GIF_MAXPX=560, GIF_MAXFRAMES=150;
+function startGif(){
+  if(gifRecording||gifEncoding) return;
+  computeDims();
+  const sc=Math.min(1,GIF_MAXPX/Math.max(out.width,out.height));
+  gifGW=Math.max(1,Math.round(out.width*sc)); gifGH=Math.max(1,Math.round(out.height*sc));
+  const gc=document.createElement('canvas'); gc.width=gifGW; gc.height=gifGH; gifGrab=gc.getContext('2d',{willReadFrequently:true});
+  gifFrames=[]; gifHist=new Uint32Array(32768); gifRecording=true;
+  let t=0;
+  showActivity(mmss(0),true,'Stop');
+  gifElapsed=setInterval(()=>{ t++; if(gifRecording) showActivity(mmss(t),true,'Stop'); },1000);
+  gifTick=setInterval(()=>{
+    gifGrab.drawImage(out,0,0,gifGW,gifGH);
+    const d=gifGrab.getImageData(0,0,gifGW,gifGH).data, q=new Uint16Array(gifGW*gifGH);
+    for(let i=0,j=0;i<q.length;i++,j+=4){ const v=((d[j]>>3)<<10)|((d[j+1]>>3)<<5)|(d[j+2]>>3); q[i]=v; gifHist[v]++; }
+    gifFrames.push(q);
+    if(gifFrames.length>=GIF_MAXFRAMES) stopGif();
+  },Math.round(1000/GIF_FPS));
+}
+async function stopGif(silent){
+  if(!gifRecording) return;
+  gifRecording=false;
+  if(gifTick){clearInterval(gifTick);gifTick=null;}
+  if(gifElapsed){clearInterval(gifElapsed);gifElapsed=null;}
+  if(silent || gifFrames.length===0){ gifFrames=[]; gifHist=null; if(!silent) showChoose(); return; }
+  gifEncoding=true;
+  try{
+    finishing('Making the GIF');
+    await new Promise(r=>setTimeout(r,30));
+    const {pal,count}=medianCut(gifHist,256), near=makeLut(pal,count), w=gifGW, h=gifGH, delay=Math.round(100/GIF_FPS);
+    const order=gifFrames.map((_,i)=>i);
+    if(gifPingpong) for(let k=gifFrames.length-2;k>0;k--) order.push(k);
+    /* a frame the same as the one before only lengthens it – a still source makes a small file */
+    const same=(a,b)=>{ if(a===b) return true; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; };
+    const runs=[]; order.forEach(f=>{ const r=runs[runs.length-1]; if(r&&same(gifFrames[r.f],gifFrames[f])&&r.n<60) r.n++; else runs.push({f,n:1}); });
+    const buf=new ByteBuf(); gifHeader(buf,w,h,pal); const idx=new Uint8Array(w*h), done=new Map();
+    for(let n=0;n<runs.length;n++){
+      const f=runs[n].f;
+      let ix=done.get(f);
+      if(!ix){ const q=gifFrames[f]; ix=new Uint8Array(w*h); for(let i=0;i<ix.length;i++) ix[i]=near(q[i]); if(gifPingpong) done.set(f,ix); }
+      idx.set(ix); gifFrame(buf,w,h,idx,delay*runs[n].n);
+      if(n%4===3){ $('actMain').textContent='Making the GIF – '+Math.round(100*(n+1)/runs.length)+'%'; await new Promise(r=>setTimeout(r,0)); }
+    }
+    buf.b(0x3B);
+    const name=fname('gif'); saveBlob(name,new Blob([buf.out()],{type:'image/gif'}));
+    capMessage('Saved '+name);
+  }catch(e){ console.error(e); capMessage('Couldn’t make the GIF – try a shorter recording'); }
+  gifFrames=[]; gifHist=null; gifEncoding=false;
+}
+/*{{tti-haze}}*/
+</script>
+<script>
+/*{{tti-frame}}*/
+</script>
+</body>
+</html>

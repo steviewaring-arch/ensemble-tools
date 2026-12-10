@@ -10,6 +10,7 @@ Google Fonts and opentype.js links it has always had):
     docs/tutti/index.html    Tutti – its own page, on the shared tokens and components
     docs/decentish/index.html  Decentish – prototype, copied after a syntax check
     docs/segue/index.html    Segue – framed loops for case studies (internal, unlisted)
+    docs/text-to-image/index.html  Text to Image – Tutti's Type with a haze (client proof of concept, unlisted)
     docs/index.html          a small page linking to the listed tools (Tutti, Tempo)
     docs/rubato/0.9/         earlier versions kept live, from archive/
 
@@ -229,6 +230,21 @@ def main():
     ok = check_scripts('tutti', html) and ok
     write('tutti/index.html', html)
     print(f'tutti: docs/tutti/index.html ({len(html.encode()) // 1024} KB, on the shared tokens and components)')
+    # Text to Image: a fork of Tutti 6.8 for a client proof of concept (10 Dec 2026) – type only, plus the
+    # haze (text-to-image/haze.js, a WebGL pass) and its handles. Its own page, frame and styles, so a
+    # change to Tutti never reaches it, and the other way round. Unlisted: noindex, off the front page.
+    html = read('text-to-image/index.html')
+    for mark, text in [('/*{{shared-css}}*/', read('shared/house.css')),
+                       ('/*{{tti-css}}*/', read('text-to-image/frame.css')), ('/*{{tti-frame}}*/', read('text-to-image/frame.js')),
+                       ('/*{{tti-haze}}*/', read('text-to-image/haze.js') + '\n' + read('text-to-image/hazeui.js')),
+                       ('/*{{shared-view}}*/', read('shared/view.js')),
+                       ('/*{{shared-gif}}*/', read('shared/gif.js') + '\n' + read('shared/colour.js'))]:
+        assert html.count(mark) == 1, mark
+        html = html.replace(mark, strip1(text))
+    assert '<meta name="robots" content="noindex">' in html
+    ok = check_scripts('text-to-image', html) and ok
+    write('text-to-image/index.html', html)
+    print(f'text-to-image: docs/text-to-image/index.html ({len(html.encode()) // 1024} KB, unlisted)')
     for app, ver, src in PREVIEW:
         if not os.path.exists(os.path.join(ROOT, src)):
             continue

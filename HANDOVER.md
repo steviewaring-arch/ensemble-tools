@@ -6,7 +6,7 @@ Read this and `README.md` before changing anything. **Branches:** work on `main`
 - **Repo:** `ensemble-tools` – source of truth for Tutti, Rubato, Tempo, Segue and Decentish (Patch lives elsewhere – Dropbox and its own chat).
 - **Live:** https://steviewaring-arch.github.io/ensemble-tools/ – published by the *Publish the site* workflow (`.github/workflows/pages.yml`) on every push to `main`: it builds `docs/` plus Tempo's built-in fonts from the private `ensemble-tools-fonts` repo into `site/` and deploys that. A push only goes live if the workflow passes; a failed run leaves the last good site up. Listed on the front page: Tutti, Tempo. Unlisted and kept out of search (noindex): Rubato and /rubato/0.9/ (since 3 Dec – Steve; `UNLISTED` in `build.py`), Segue, Decentish, /ui/review/, /ui/kit/.
 - **Last combined app:** `reference/rubato-0.8.1.html` – byte-identical to the v0.8.1 Claude artifact (rechecked 6 October against the live artifact). Kept so the parity tests have something to compare against. Don't edit it.
-- **Versions (25 Nov) – the one list; update it with every release:** Tutti 6.7.4, Segue 1.3.6, Rubato 1.4.4, Tempo 0.21, Decentish 0.5. Rubato 0.9 is archived at /rubato/0.9/ (`archive/rubato-0.9.html`). Each release's detail is in `CHANGELOG.md`.
+- **Versions (25 Nov) – the one list; update it with every release:** Tutti 6.7.4, Segue 1.3.6, Rubato 1.4.4, Tempo 0.21, Decentish 0.5, Text to Image 0.2 (10 Dec, unlisted). Rubato 0.9 is archived at /rubato/0.9/ (`archive/rubato-0.9.html`). Each release's detail is in `CHANGELOG.md`.
 
 ## The component page (25 November)
 
@@ -95,6 +95,7 @@ What's linked:
 | `tempo/` (incl. `saver.js`, `mac/`, `win/`) | Tempo only |
 | `tutti/` | Tutti only – it shares nothing yet |
 | `decentish/` | Decentish only – it shares nothing with the tools |
+| `text-to-image/` | Text to Image only – a fork of Tutti 6.8 that shares nothing (its notes: `text-to-image/HANDOVER.md`) |
 | `segue/` | Segue only – it takes `shared/tokens.css`, `components.css`, `kit.css` (0.5), `page.html` and `gif.js`, and Tempo's copy of mp4-muxer (`tempo/vendor/`), but not the core |
 | `shared/kit.css` | Segue only (0.5) – the round 4 kit, until Steve signs it off and it goes into Tempo, Rubato and Tutti |
 | `rubato/engine.js` | Rubato only (from 1.0) |
