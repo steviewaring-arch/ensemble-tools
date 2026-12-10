@@ -1,4 +1,4 @@
-# Text to Image – handover (0.2, 10 December 2026)
+# Text to Image – handover (0.3, 10 December 2026)
 
 A proof of concept for a client job: Tutti's Type style on its own, with a haze laid over the finished words –
 pieces that show text as image, made big enough to crop into (the detail and the wider landscape of
@@ -35,11 +35,20 @@ live at `/text-to-image/`. The client isn't named anywhere in the repo, which is
    tones (read from the blur before Melt, so Melt only shapes the edge) run through 2–6 colours, thin to dense, taking over at a line of its own (Melt makes it liquid, Flow makes
    it curl) and reaching as far as the words' wider blur. Everywhere puts the colours over the sharp words too.
    Grain, and a whisper of dither wherever there's haze so long gradients don't band.
+   **0.3 – the last step is two passes.** *Colour*: the **Energy** (Cloud – the composite above; Liquid, Contour,
+   Bands, Dots, Particles – each a way of drawing the same field; Volume – the sharp shapes filled), coloured in
+   OKLab: the words' own colours, the gradient by density (`runT()`: once, or repeated – Snap back or mirrored –
+   and Shift), or **colour points** (`pointsOk()`: a smooth weighted mix given back its lost strength, capped);
+   **Depth** (`depthOk()`): a rim just inside each edge and a soft relief from the field's slope, lightness only.
+   The field goes out in alpha. *Finish*: **Refract** – Ribs (the field's steps as lenses, only where it slopes)
+   or Flutes (strips at an angle), only where the haze is; bevel lines; Fringe (red and blue bend differently);
+   then grain and dither. The gradient texture is built in OKLCH with Catmull-Rom steps (`drawGrad()` in
+   hazeui.js). The research behind it is the energy lab (10 Dec) – see the project's next-plan doc.
 4. The result is drawn onto the canvas (`#out`), so PNG, MP4 and GIF carry it. The SVG holds the words alone (the
    export sheet says so).
 
 ## The mask (where the haze goes)
-Sweep (a ramp from the open dot, sharp, to the solid dot, full haze), Spots (each a centre and a ring – a share of
+Whole canvas (0.3: full haze everywhere), Sweep (a ramp from the open dot, sharp, to the solid dot, full haze), Spots (each a centre and a ring – a share of
 the shorter side, so it stays round), and the Brush (soft dabs, built up; Erase takes away), added together on a
 512-px canvas. Positions are shares of the canvas, so they hold through Format and Resolution changes. Drift moves
 the spots and the sweep's solid end around where they were put and turns the Flow noise over; the handles stay
@@ -52,7 +61,7 @@ paint, size, grad, pal, stops, over, drift, speed, amount. The painting itself i
 Tutti presets load (their Type settings; a Marks preset comes in as Type).
 
 ## Tests
-`tests/text_to_image_check.py` – 19 checks, Chromium and WebKit (10 Dec, 0.2: 19 of 19 in both).
+`tests/text_to_image_check.py` – 24 checks, Chromium and WebKit (10 Dec, 0.3: 24 of 24 in both).
 
 ## Not done yet / ideas
 - Big canvases to crop from (Max is 2,800 px; Safari tops out around 8,000 before tiling).

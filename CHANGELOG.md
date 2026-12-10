@@ -1,5 +1,24 @@
 # Changelog
 
+## 10 December 2026 – Text to Image 0.3: energies, energised colour, Depth, Refract
+
+- **Energy** – how the haze is drawn: Cloud (as before), Liquid (one hard, merged edge), Contour (rings, like op
+  art), Bands (stepped), Dots (halftone), Particles (a dissolve), Volume (the words themselves, filled with the
+  colour). Each energy's own settings (Rings and Line, Steps, Size) show only with it.
+- **Colour, energised** – the gradient is built in OKLCH with smooth steps, so colours meet through the hues
+  between them, never through grey. **Colours by Place**: each colour is a point on the canvas – drag it, drag its
+  ring to spread it – and the colours flow between them. **Repeat** runs the colours round more than once (each a
+  band); **Snap back** gives each band a crisp ridge; **Shift** slides them along.
+- **Depth** (a switch group) – a rim of colour just inside each edge, and a soft relief.
+- **Refract** (a switch group) – the haze seen through glass: Ribs follow the haze, Flutes are strips at an Angle;
+  Count, Strength, Bevel, Fringe. Only where the haze is.
+- **Where › Whole canvas** – full haze over everything.
+- **Drift** now also moves the colour points and runs repeated colours and ribs round.
+- The haze's last step is two passes now (colour, then finish); the blur, the mask and the handles are as they were.
+  A 0.2 preset opens with the new settings at their defaults.
+- Tests: 24 of 24, Chromium and WebKit.
+
+
 ## 10 December 2026 – Text to Image 0.2: Plain type
 
 - **Source › Type › Style: Plain or From words.** Plain sets your text as type, straight onto the canvas, in its

@@ -162,6 +162,15 @@ Image</textarea>
       <div class="card-body">
       <div class="card-tools"><i class="q lead-q" data-tip="A softening laid over the finished words. Say where with the handles on the canvas – they show while this section is open, and never go into an export.">?</i></div>
       <div class="mixgrp typegrp" id="hzLook">
+        <div class="row"><label class="lbl" for="hzEn">Energy<i class="q" data-tip="How the haze is drawn. Cloud: soft light. Liquid: one hard, merged edge. Contour: rings, like op art. Bands: stepped, like a screen print. Dots: halftone. Particles: a dissolve. Volume: the words themselves, filled with the colour and given depth.">?</i></label><select id="hzEn"><option value="cloud">Cloud</option><option value="liquid">Liquid</option><option value="contour">Contour</option><option value="bands">Bands</option><option value="dots">Dots</option><option value="particles">Particles</option><option value="volume">Volume</option></select></div>
+        <div class="row"><label class="lbl" for="hzN">Rings<i class="q" data-tip="How many rings across the haze.">?</i></label><span class="val" id="hzNV">8</span></div>
+        <input type="range" id="hzN" min="2" max="24" step="1" value="8">
+        <div class="row"><label class="lbl" for="hzW">Line<i class="q" data-tip="How heavy the rings are.">?</i></label><span class="val" id="hzWV">30</span></div>
+        <input type="range" id="hzW" min="0" max="100" step="1" value="30">
+        <div class="row"><label class="lbl" for="hzSteps">Steps<i class="q" data-tip="How many steps from thin to dense.">?</i></label><span class="val" id="hzStepsV">5</span></div>
+        <input type="range" id="hzSteps" min="2" max="12" step="1" value="5">
+        <div class="row"><label class="lbl" for="hzCell">Size<i class="q" data-tip="The size of the dots or particles.">?</i></label><span class="val" id="hzCellV">10</span></div>
+        <input type="range" id="hzCell" min="2" max="40" step="1" value="10">
         <div class="row"><label class="lbl" for="hzBlur">Blur<i class="q" data-tip="How soft the haze gets where it's strongest. 0 is no haze at all.">?</i></label><span class="val" id="hzBlurV">68</span></div>
         <input type="range" id="hzBlur" min="0" max="100" step="1" value="68">
         <div class="row"><label class="lbl" for="hzMelt">Melt<i class="q" data-tip="Pushes the blurred words back towards a hard edge, so they run together like liquid instead of fading.">?</i></label><span class="val" id="hzMeltV">60</span></div>
@@ -176,6 +185,7 @@ Image</textarea>
       <div class="fold">
       <button class="fold-head" type="button" data-group="hzwhere" aria-expanded="true"><span>Where</span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
       <div class="fold-body"><div class="typegrp">
+        <div class="toggle" id="hzAll"><div class="box"></div><span>Whole canvas<i class="q" data-tip="Full haze over everything – the Sweep, Spots and Brush step back. Handy for Volume, or for colouring all the words.">?</i></span></div>
         <div class="toggle on" id="hzSweep"><div class="box"></div><span>Sweep<i class="q" data-tip="From sharp to full haze along a line. On the canvas, drag the open dot (sharp) and the solid dot (full haze).">?</i></span></div>
         <div class="row"><label class="lbl">Spots<i class="q" data-tip="Pools of haze. Add one (or double-click the canvas), drag it to move it and drag its ring to size it. Remove takes away the one you last touched.">?</i></label><div class="spotbtns"><button class="btn small" type="button" id="hzAdd">Add</button><button class="btn small" type="button" id="hzRemove" disabled>Remove</button></div></div>
         <div class="toggle" id="hzBrush"><div class="box"></div><span>Brush<i class="q" data-tip="Paint haze straight onto the canvas – go over a place again to build it up. Erase brings it back sharp. Painting isn't kept in presets or Undo.">?</i></span></div>
@@ -194,9 +204,38 @@ Image</textarea>
           <div class="stp-g"><button id="hzStopMinus" type="button" aria-label="One colour fewer"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><span class="val" id="hzStopN">4</span><button id="hzStopPlus" type="button" aria-label="One colour more"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></div>
         <div class="gradbar" id="hzBar"><div class="stopsw" id="hzStops"></div></div>
         <div class="card-tools"><a id="hzReverse" title="Run the colours the other way">Reverse</a></div>
+        <div class="row"><label class="lbl">Colours by<i class="q" data-tip="Density: thin haze takes the first colour, the densest the last. Place: each colour is a point on the canvas – drag it, and drag its ring to spread it – and the colours flow between them.">?</i></label><div class="seg" id="hzBySeg" role="group" aria-label="Colours by"><button type="button" data-v="density" class="on">Density</button><button type="button" data-v="place">Place</button></div></div>
+        <div class="row"><label class="lbl" for="hzRep">Repeat<i class="q" data-tip="Run the colours round more than once across the haze – each time round is a band.">?</i></label><span class="val" id="hzRepV">Once</span></div>
+        <input type="range" id="hzRep" min="1" max="8" step="0.1" value="1">
+        <div class="toggle on" id="hzSnap"><div class="box"></div><span>Snap back<i class="q" data-tip="On: each band starts the colours again, leaving a crisp ridge. Off: they run back down, smooth.">?</i></span></div>
+        <div class="row"><label class="lbl" for="hzShift">Shift<i class="q" data-tip="Slides the colours along. With Drift on and Repeat above once, the bands run round on their own.">?</i></label><span class="val" id="hzShiftV">0</span></div>
+        <input type="range" id="hzShift" min="0" max="100" step="1" value="0">
         <div class="toggle" id="hzOver"><div class="box"></div><span>Everywhere<i class="q" data-tip="The colours over the sharp words too, not only in the haze.">?</i></span></div>
       </div>
-      <div class="toggle-row sw-grp" id="hzDriftRow"><div class="toggle" id="hzDrift"><div class="box"></div><span>Drift<i class="q" data-tip="Sets the haze moving – spots wander, the sweep breathes, the edges flow. Record it with Export › Motion, or screen-record it.">?</i></span></div></div>
+      <div class="toggle-row sw-grp" id="hzDepthRow"><div class="toggle" id="hzDepth"><div class="box"></div><span>Depth<i class="q" data-tip="Gives the haze volume: a rim of colour just inside each edge, and a soft relief, as if lit from the top left.">?</i></span></div></div>
+      <div class="mixgrp" id="hzDepthGrp" hidden>
+        <div class="row"><label class="lbl" for="hzRim">Rim<i class="q" data-tip="How strongly the edges take another colour – the gradient’s last, or the words’ own lifted.">?</i></label><span class="val" id="hzRimV">70</span></div>
+        <input type="range" id="hzRim" min="0" max="100" step="1" value="70">
+        <div class="row"><label class="lbl" for="hzRimW">Rim width</label><span class="val" id="hzRimWV">25</span></div>
+        <input type="range" id="hzRimW" min="0" max="100" step="1" value="25">
+        <div class="row"><label class="lbl" for="hzRelief">Relief<i class="q" data-tip="How much light and shade the haze’s surface catches.">?</i></label><span class="val" id="hzReliefV">40</span></div>
+        <input type="range" id="hzRelief" min="0" max="100" step="1" value="40">
+      </div>
+      <div class="toggle-row sw-grp" id="hzRefractRow"><div class="toggle" id="hzRefract"><div class="box"></div><span>Refract<i class="q" data-tip="The finished picture seen through glass – sharp ridges with a light and a dark edge, and a fringe of colour.">?</i></span></div></div>
+      <div class="mixgrp" id="hzRefractGrp" hidden>
+        <div class="row"><label class="lbl">Glass<i class="q" data-tip="Ribs follow the haze, each band a lens. Flutes are straight strips across the whole canvas.">?</i></label><div class="seg" id="hzKindSeg" role="group" aria-label="Glass"><button type="button" data-v="ribs" class="on">Ribs</button><button type="button" data-v="flutes">Flutes</button></div></div>
+        <div class="row"><label class="lbl" for="hzRN">Count<i class="q" data-tip="How many ribs through the haze, or flutes across the canvas.">?</i></label><span class="val" id="hzRNV">4</span></div>
+        <input type="range" id="hzRN" min="1" max="40" step="1" value="4">
+        <div class="row"><label class="lbl" for="hzRStr">Strength<i class="q" data-tip="How far the glass bends what’s behind it.">?</i></label><span class="val" id="hzRStrV">50</span></div>
+        <input type="range" id="hzRStr" min="0" max="100" step="1" value="50">
+        <div class="row"><label class="lbl" for="hzBevel">Bevel<i class="q" data-tip="The light and dark line at each ridge.">?</i></label><span class="val" id="hzBevelV">50</span></div>
+        <input type="range" id="hzBevel" min="0" max="100" step="1" value="50">
+        <div class="row"><label class="lbl" for="hzFringe">Fringe<i class="q" data-tip="Colour splitting at the edges – red and blue bend differently.">?</i></label><span class="val" id="hzFringeV">30</span></div>
+        <input type="range" id="hzFringe" min="0" max="100" step="1" value="30">
+        <div class="row"><label class="lbl" for="hzAngle">Angle</label><span class="val" id="hzAngleV">0°</span></div>
+        <input type="range" id="hzAngle" min="0" max="180" step="1" value="0">
+      </div>
+      <div class="toggle-row sw-grp" id="hzDriftRow"><div class="toggle" id="hzDrift"><div class="box"></div><span>Drift<i class="q" data-tip="Sets the haze moving – spots and colour points wander, the sweep breathes, the edges flow, and repeated colours and ribs run round. Record it with Export › Motion, or screen-record it.">?</i></span></div></div>
       <div class="mixgrp" id="hzDriftGrp" hidden>
         <div class="row"><label class="lbl" for="hzSpeed">Speed</label><span class="val" id="hzSpeedV">30</span></div>
         <input type="range" id="hzSpeed" min="1" max="100" step="1" value="30">
@@ -284,7 +323,7 @@ Image</textarea>
 <script>
 /*{{shared-gif}}*/
 /*{{shared-view}}*/
-const VERSION="0.2", MAXB=7, MINB=2;
+const VERSION="0.3", MAXB=7, MINB=2;
 
 const S={
   kind:null, baseName:null, aspect:'orig', arW:3, arH:4, zoom:1, grid:110, res:1200,
@@ -299,9 +338,16 @@ const S={
   plain:false, plainColour:'#111111', text:'Text to\nImage', tsize:320, tlh:1.0, align:'center', userFont:false,
   states:Array.from({length:MAXB},()=>({color:'#000000',userColor:false,img:null,inner:null,vb:null,key:null,bigImg:null,bigInner:null,bigVb:null,bigKey:null,text:'TEXT'})),
   /* the haze (haze.js): where (sweep, spots, brush), how, colour, drift */
-  hz:{blur:68,melt:60,glow:45,flow:30,grain:8,sweep:true,sa:[0.5,0.78],sb:[0.5,0.14],spots:[],brush:false,paint:'add',size:14,grad:true,pal:'Heat',stops:['#2a2fd4','#d91f5e','#ff7ab8','#fff04a'],over:false,drift:false,speed:30,amount:40},
+  hz:null,
   sample:null, sampleDirty:true, spritesDirty:true, sprites:[]
 };
+/* the haze's settings, and where each starts (haze.js, hazeui.js). A preset from before 0.3 takes these for anything it lacks. */
+const HZ_DEF={blur:68,melt:60,glow:45,flow:30,grain:8,all:false,sweep:true,sa:[0.5,0.78],sb:[0.5,0.14],spots:[],brush:false,paint:'add',size:14,
+  en:'cloud',n:8,w:30,steps:5,cell:10,
+  grad:true,pal:'Heat',stops:['#2a2fd4','#d91f5e','#ff7ab8','#fff04a'],by:'density',pts:[[0.2,0.28,0.3],[0.45,0.62,0.3],[0.7,0.3,0.3],[0.86,0.72,0.3]],rep:1,snap:true,shift:0,over:false,
+  depth:false,rim:70,rimw:25,relief:40,refract:false,rkind:'ribs',rn:4,rstr:50,bevel:50,fringe:30,rangle:0,
+  drift:false,speed:30,amount:40};
+S.hz=JSON.parse(JSON.stringify(HZ_DEF));
 const $=id=>document.getElementById(id);
 const out=$('out'), octx=out.getContext('2d');
 /* the view's zoom and guides: the house parts in shared/view.js. They size and overlay the
@@ -1010,6 +1056,7 @@ $('loadPreset').onchange=e=>{
     if(p.mixBars===undefined) S.mixBars='stretch';   /* before 6.6, marks always stretched along bars */
     if(p.style===undefined) S.trueColour=false;   /* nor, before Tutti 6.5, Source colours */
     S.style='type';   /* a Tutti preset set to Marks still brings its Type settings */
+    S.hz=Object.assign(JSON.parse(JSON.stringify(HZ_DEF)),S.hz||{});
     S.edges=Array.isArray(p.edges)?p.edges.slice():evenEdges(S.nBands);
     if(Array.isArray(p.states)) p.states.forEach((ps,i)=>{ if(i>=MAXB)return;
       S.states[i].color=ps.color||S.states[i].color; S.states[i].userColor=!!ps.userColor;

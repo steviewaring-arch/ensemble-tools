@@ -5,7 +5,7 @@ Drift, the gradient, the change dots and Reset, presets (its own and a Tutti one
     python3 tests/text_to_image_check.py            # Chromium (WebGL through SwiftShader)
     python3 tests/text_to_image_check.py webkit     # Safari's engine
 
-10 Dec 2026: 19 of 19 in both (Plain added)."""
+10 Dec 2026: 19 of 19 in both (Plain added); 0.3: 24 of 24 (energies, colour points, depth, refract, Whole canvas, an older preset)."""
 import sys, json, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from serve import start
@@ -124,6 +124,51 @@ with sync_playwright() as p:
         back=pg.evaluate("[S.plain,getComputedStyle(document.querySelector('.card[data-id=words]')).display]"); assert back==[False,'block'], back
         return f'sections hide, colour draws, SVG is live text, back to From words'
     check('Plain: the text set as type', plain)
+    def energies():
+        pg.evaluate("(()=>{const c=document.querySelector('.card[data-id=haze]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})()"); pg.wait_for_timeout(300)
+        sigs={}
+        for en in ['cloud','liquid','contour','bands','dots','particles','volume']:
+            pg.select_option('#hzEn',en); pg.wait_for_timeout(350); sigs[en]=canvas_sig(pg)
+        rows=pg.evaluate("['hzN','hzSteps','hzCell'].map(id=>getComputedStyle(document.getElementById(id).closest('.ctl')).display)")
+        pg.select_option('#hzEn','cloud'); pg.wait_for_timeout(200)
+        assert len(set(sigs.values()))==7, sigs; assert rows==['none','none','none'], rows
+        return '7 energies, 7 different pictures; their own rows show only with them'
+    check('energies', energies)
+    def colour():
+        s0=canvas_sig(pg)
+        pg.evaluate("S.hz.rep=3;S.hz.snap=true;hzSync()"); pg.wait_for_timeout(300); s1=canvas_sig(pg)
+        snap=pg.evaluate("getComputedStyle(document.getElementById('hzSnap')).display")
+        pg.click('#hzBySeg button[data-v=place]'); pg.wait_for_timeout(400); s2=canvas_sig(pg)
+        n=pg.locator('.hz-ov .hz-p').count(); assert n==len(pg.evaluate('S.hz.stops'))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)   # an open Export sheet takes the first click on the stage, by design
+        c=pg.locator('.hz-ov .hz-p').first.bounding_box(); x,y=c['x']+c['width']/2,c['y']+c['height']/2; p0=pg.evaluate('S.hz.pts[0].slice()')
+        pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x+90,y+40,steps=5); pg.mouse.up(); pg.wait_for_timeout(300)
+        p1=pg.evaluate('S.hz.pts[0].slice()'); s3=canvas_sig(pg)
+        pg.click('#hzStopPlus'); pts=pg.evaluate('S.hz.pts.length===S.hz.stops.length')
+        pg.click('#hzBySeg button[data-v=density]'); pg.evaluate("S.hz.rep=1;hzSync()")
+        assert s0!=s1 and snap!='none' and s1!=s2 and p0!=p1 and s2!=s3 and pts, (s0!=s1,snap,s1!=s2,p0,p1,s2!=s3,pts)
+        return 'repeat, snap back, colours by place, dragging a point, a colour added keeps its place'
+    check('gradient: repeat and colour points', colour)
+    def depth_refract():
+        s0=canvas_sig(pg); pg.click('#hzDepth'); pg.wait_for_timeout(300); s1=canvas_sig(pg)
+        pg.click('#hzRefract'); pg.wait_for_timeout(300); s2=canvas_sig(pg)
+        ang=pg.evaluate("getComputedStyle(document.getElementById('hzAngle').closest('.ctl')).display")
+        pg.click('#hzKindSeg button[data-v=flutes]'); pg.wait_for_timeout(300); s3=canvas_sig(pg)
+        ang2=pg.evaluate("getComputedStyle(document.getElementById('hzAngle').closest('.ctl')).display")
+        pg.click('#hzRefract'); pg.click('#hzDepth'); pg.wait_for_timeout(300)
+        assert s0!=s1 and s1!=s2 and s2!=s3 and ang=='none' and ang2!='none', (s0!=s1,s1!=s2,s2!=s3,ang,ang2)
+        return 'depth, ribs, flutes (Angle only with flutes)'
+    check('depth and refract', depth_refract)
+    def whole():
+        s0=canvas_sig(pg); pg.click('#hzAll'); pg.wait_for_timeout(300); s1=canvas_sig(pg); pg.click('#hzAll'); pg.wait_for_timeout(200)
+        assert s0!=s1; return 'haze over everything'
+    check('Whole canvas', whole)
+    def old_preset():
+        j={'app':'Text to Image','v':'0.2','hz':{'blur':40,'sweep':True,'sa':[.5,.8],'sb':[.5,.1],'spots':[],'grad':True,'pal':'Flare','stops':['#ff2a2a','#ffc4ec','#ffffff']},'nBands':6,'edges':[1/6,2/6,3/6,4/6,5/6],'states':[]}
+        open('/tmp/o.json','w').write(json.dumps(j)); pg.set_input_files('#loadPreset','/tmp/o.json'); pg.wait_for_timeout(400)
+        r=pg.evaluate('[S.hz.blur,S.hz.en,S.hz.pts.length,S.hz.rep,S.hz.refract]'); assert r==[40,'cloud',3,1,False], r
+        return 'a 0.2 preset opens, the new settings at their defaults'
+    check('a 0.2 preset', old_preset)
     check('handles hidden with Haze shut', lambda: (pg.click('.card[data-id=haze] .card-toggle'), pg.wait_for_timeout(400), pg.evaluate("getComputedStyle(document.querySelector('.hz-ov')).display"))[2])
     check('no page errors', lambda: (lambda e: 'none' if not e else (_ for _ in ()).throw(Exception('; '.join(e[:3]))))(errs))
     b.close()

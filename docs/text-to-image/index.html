@@ -1336,6 +1336,13 @@
   .hz-ov .hz-b,.hz-ov .hz-c{fill:#fff}
   .hz-ov .hz-c.sel{stroke-width:3}
   .hz-ov .hz-cur{stroke:#fff;stroke-width:1;fill:none;pointer-events:none;opacity:.8}
+  /* colour points: the dot shows the colour itself, on a layer without "difference" */
+  .hz-ovc{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:4}
+  .hz-ov .hz-p{fill:#000;fill-opacity:.001;stroke-width:2}
+  .hz-ov .hz-ring.pt{stroke-dasharray:2 4;opacity:.6}
+  #hzLook select{width:100%}
+  #hzDepthGrp>.toggle,#hzRefractGrp>.toggle{display:grid;grid-template-columns:var(--lc) auto;column-gap:10px;align-items:center;min-height:var(--h-ctl);margin:0 0 10px}
+  #hzGradGrp>.toggle#hzSnap{display:grid}
 </style>
 </head>
 <body data-theme="light">
@@ -1488,6 +1495,15 @@ Image</textarea>
       <div class="card-body">
       <div class="card-tools"><i class="q lead-q" data-tip="A softening laid over the finished words. Say where with the handles on the canvas – they show while this section is open, and never go into an export.">?</i></div>
       <div class="mixgrp typegrp" id="hzLook">
+        <div class="row"><label class="lbl" for="hzEn">Energy<i class="q" data-tip="How the haze is drawn. Cloud: soft light. Liquid: one hard, merged edge. Contour: rings, like op art. Bands: stepped, like a screen print. Dots: halftone. Particles: a dissolve. Volume: the words themselves, filled with the colour and given depth.">?</i></label><select id="hzEn"><option value="cloud">Cloud</option><option value="liquid">Liquid</option><option value="contour">Contour</option><option value="bands">Bands</option><option value="dots">Dots</option><option value="particles">Particles</option><option value="volume">Volume</option></select></div>
+        <div class="row"><label class="lbl" for="hzN">Rings<i class="q" data-tip="How many rings across the haze.">?</i></label><span class="val" id="hzNV">8</span></div>
+        <input type="range" id="hzN" min="2" max="24" step="1" value="8">
+        <div class="row"><label class="lbl" for="hzW">Line<i class="q" data-tip="How heavy the rings are.">?</i></label><span class="val" id="hzWV">30</span></div>
+        <input type="range" id="hzW" min="0" max="100" step="1" value="30">
+        <div class="row"><label class="lbl" for="hzSteps">Steps<i class="q" data-tip="How many steps from thin to dense.">?</i></label><span class="val" id="hzStepsV">5</span></div>
+        <input type="range" id="hzSteps" min="2" max="12" step="1" value="5">
+        <div class="row"><label class="lbl" for="hzCell">Size<i class="q" data-tip="The size of the dots or particles.">?</i></label><span class="val" id="hzCellV">10</span></div>
+        <input type="range" id="hzCell" min="2" max="40" step="1" value="10">
         <div class="row"><label class="lbl" for="hzBlur">Blur<i class="q" data-tip="How soft the haze gets where it's strongest. 0 is no haze at all.">?</i></label><span class="val" id="hzBlurV">68</span></div>
         <input type="range" id="hzBlur" min="0" max="100" step="1" value="68">
         <div class="row"><label class="lbl" for="hzMelt">Melt<i class="q" data-tip="Pushes the blurred words back towards a hard edge, so they run together like liquid instead of fading.">?</i></label><span class="val" id="hzMeltV">60</span></div>
@@ -1502,6 +1518,7 @@ Image</textarea>
       <div class="fold">
       <button class="fold-head" type="button" data-group="hzwhere" aria-expanded="true"><span>Where</span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
       <div class="fold-body"><div class="typegrp">
+        <div class="toggle" id="hzAll"><div class="box"></div><span>Whole canvas<i class="q" data-tip="Full haze over everything – the Sweep, Spots and Brush step back. Handy for Volume, or for colouring all the words.">?</i></span></div>
         <div class="toggle on" id="hzSweep"><div class="box"></div><span>Sweep<i class="q" data-tip="From sharp to full haze along a line. On the canvas, drag the open dot (sharp) and the solid dot (full haze).">?</i></span></div>
         <div class="row"><label class="lbl">Spots<i class="q" data-tip="Pools of haze. Add one (or double-click the canvas), drag it to move it and drag its ring to size it. Remove takes away the one you last touched.">?</i></label><div class="spotbtns"><button class="btn small" type="button" id="hzAdd">Add</button><button class="btn small" type="button" id="hzRemove" disabled>Remove</button></div></div>
         <div class="toggle" id="hzBrush"><div class="box"></div><span>Brush<i class="q" data-tip="Paint haze straight onto the canvas – go over a place again to build it up. Erase brings it back sharp. Painting isn't kept in presets or Undo.">?</i></span></div>
@@ -1520,9 +1537,38 @@ Image</textarea>
           <div class="stp-g"><button id="hzStopMinus" type="button" aria-label="One colour fewer"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><span class="val" id="hzStopN">4</span><button id="hzStopPlus" type="button" aria-label="One colour more"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></div>
         <div class="gradbar" id="hzBar"><div class="stopsw" id="hzStops"></div></div>
         <div class="card-tools"><a id="hzReverse" title="Run the colours the other way">Reverse</a></div>
+        <div class="row"><label class="lbl">Colours by<i class="q" data-tip="Density: thin haze takes the first colour, the densest the last. Place: each colour is a point on the canvas – drag it, and drag its ring to spread it – and the colours flow between them.">?</i></label><div class="seg" id="hzBySeg" role="group" aria-label="Colours by"><button type="button" data-v="density" class="on">Density</button><button type="button" data-v="place">Place</button></div></div>
+        <div class="row"><label class="lbl" for="hzRep">Repeat<i class="q" data-tip="Run the colours round more than once across the haze – each time round is a band.">?</i></label><span class="val" id="hzRepV">Once</span></div>
+        <input type="range" id="hzRep" min="1" max="8" step="0.1" value="1">
+        <div class="toggle on" id="hzSnap"><div class="box"></div><span>Snap back<i class="q" data-tip="On: each band starts the colours again, leaving a crisp ridge. Off: they run back down, smooth.">?</i></span></div>
+        <div class="row"><label class="lbl" for="hzShift">Shift<i class="q" data-tip="Slides the colours along. With Drift on and Repeat above once, the bands run round on their own.">?</i></label><span class="val" id="hzShiftV">0</span></div>
+        <input type="range" id="hzShift" min="0" max="100" step="1" value="0">
         <div class="toggle" id="hzOver"><div class="box"></div><span>Everywhere<i class="q" data-tip="The colours over the sharp words too, not only in the haze.">?</i></span></div>
       </div>
-      <div class="toggle-row sw-grp" id="hzDriftRow"><div class="toggle" id="hzDrift"><div class="box"></div><span>Drift<i class="q" data-tip="Sets the haze moving – spots wander, the sweep breathes, the edges flow. Record it with Export › Motion, or screen-record it.">?</i></span></div></div>
+      <div class="toggle-row sw-grp" id="hzDepthRow"><div class="toggle" id="hzDepth"><div class="box"></div><span>Depth<i class="q" data-tip="Gives the haze volume: a rim of colour just inside each edge, and a soft relief, as if lit from the top left.">?</i></span></div></div>
+      <div class="mixgrp" id="hzDepthGrp" hidden>
+        <div class="row"><label class="lbl" for="hzRim">Rim<i class="q" data-tip="How strongly the edges take another colour – the gradient’s last, or the words’ own lifted.">?</i></label><span class="val" id="hzRimV">70</span></div>
+        <input type="range" id="hzRim" min="0" max="100" step="1" value="70">
+        <div class="row"><label class="lbl" for="hzRimW">Rim width</label><span class="val" id="hzRimWV">25</span></div>
+        <input type="range" id="hzRimW" min="0" max="100" step="1" value="25">
+        <div class="row"><label class="lbl" for="hzRelief">Relief<i class="q" data-tip="How much light and shade the haze’s surface catches.">?</i></label><span class="val" id="hzReliefV">40</span></div>
+        <input type="range" id="hzRelief" min="0" max="100" step="1" value="40">
+      </div>
+      <div class="toggle-row sw-grp" id="hzRefractRow"><div class="toggle" id="hzRefract"><div class="box"></div><span>Refract<i class="q" data-tip="The finished picture seen through glass – sharp ridges with a light and a dark edge, and a fringe of colour.">?</i></span></div></div>
+      <div class="mixgrp" id="hzRefractGrp" hidden>
+        <div class="row"><label class="lbl">Glass<i class="q" data-tip="Ribs follow the haze, each band a lens. Flutes are straight strips across the whole canvas.">?</i></label><div class="seg" id="hzKindSeg" role="group" aria-label="Glass"><button type="button" data-v="ribs" class="on">Ribs</button><button type="button" data-v="flutes">Flutes</button></div></div>
+        <div class="row"><label class="lbl" for="hzRN">Count<i class="q" data-tip="How many ribs through the haze, or flutes across the canvas.">?</i></label><span class="val" id="hzRNV">4</span></div>
+        <input type="range" id="hzRN" min="1" max="40" step="1" value="4">
+        <div class="row"><label class="lbl" for="hzRStr">Strength<i class="q" data-tip="How far the glass bends what’s behind it.">?</i></label><span class="val" id="hzRStrV">50</span></div>
+        <input type="range" id="hzRStr" min="0" max="100" step="1" value="50">
+        <div class="row"><label class="lbl" for="hzBevel">Bevel<i class="q" data-tip="The light and dark line at each ridge.">?</i></label><span class="val" id="hzBevelV">50</span></div>
+        <input type="range" id="hzBevel" min="0" max="100" step="1" value="50">
+        <div class="row"><label class="lbl" for="hzFringe">Fringe<i class="q" data-tip="Colour splitting at the edges – red and blue bend differently.">?</i></label><span class="val" id="hzFringeV">30</span></div>
+        <input type="range" id="hzFringe" min="0" max="100" step="1" value="30">
+        <div class="row"><label class="lbl" for="hzAngle">Angle</label><span class="val" id="hzAngleV">0°</span></div>
+        <input type="range" id="hzAngle" min="0" max="180" step="1" value="0">
+      </div>
+      <div class="toggle-row sw-grp" id="hzDriftRow"><div class="toggle" id="hzDrift"><div class="box"></div><span>Drift<i class="q" data-tip="Sets the haze moving – spots and colour points wander, the sweep breathes, the edges flow, and repeated colours and ribs run round. Record it with Export › Motion, or screen-record it.">?</i></span></div></div>
       <div class="mixgrp" id="hzDriftGrp" hidden>
         <div class="row"><label class="lbl" for="hzSpeed">Speed</label><span class="val" id="hzSpeedV">30</span></div>
         <input type="range" id="hzSpeed" min="1" max="100" step="1" value="30">
@@ -1998,7 +2044,7 @@ function mountGuides(o){
   paint();
   return{draw,paint};
 }
-const VERSION="0.2", MAXB=7, MINB=2;
+const VERSION="0.3", MAXB=7, MINB=2;
 
 const S={
   kind:null, baseName:null, aspect:'orig', arW:3, arH:4, zoom:1, grid:110, res:1200,
@@ -2013,9 +2059,16 @@ const S={
   plain:false, plainColour:'#111111', text:'Text to\nImage', tsize:320, tlh:1.0, align:'center', userFont:false,
   states:Array.from({length:MAXB},()=>({color:'#000000',userColor:false,img:null,inner:null,vb:null,key:null,bigImg:null,bigInner:null,bigVb:null,bigKey:null,text:'TEXT'})),
   /* the haze (haze.js): where (sweep, spots, brush), how, colour, drift */
-  hz:{blur:68,melt:60,glow:45,flow:30,grain:8,sweep:true,sa:[0.5,0.78],sb:[0.5,0.14],spots:[],brush:false,paint:'add',size:14,grad:true,pal:'Heat',stops:['#2a2fd4','#d91f5e','#ff7ab8','#fff04a'],over:false,drift:false,speed:30,amount:40},
+  hz:null,
   sample:null, sampleDirty:true, spritesDirty:true, sprites:[]
 };
+/* the haze's settings, and where each starts (haze.js, hazeui.js). A preset from before 0.3 takes these for anything it lacks. */
+const HZ_DEF={blur:68,melt:60,glow:45,flow:30,grain:8,all:false,sweep:true,sa:[0.5,0.78],sb:[0.5,0.14],spots:[],brush:false,paint:'add',size:14,
+  en:'cloud',n:8,w:30,steps:5,cell:10,
+  grad:true,pal:'Heat',stops:['#2a2fd4','#d91f5e','#ff7ab8','#fff04a'],by:'density',pts:[[0.2,0.28,0.3],[0.45,0.62,0.3],[0.7,0.3,0.3],[0.86,0.72,0.3]],rep:1,snap:true,shift:0,over:false,
+  depth:false,rim:70,rimw:25,relief:40,refract:false,rkind:'ribs',rn:4,rstr:50,bevel:50,fringe:30,rangle:0,
+  drift:false,speed:30,amount:40};
+S.hz=JSON.parse(JSON.stringify(HZ_DEF));
 const $=id=>document.getElementById(id);
 const out=$('out'), octx=out.getContext('2d');
 /* the view's zoom and guides: the house parts in shared/view.js. They size and overlay the
@@ -2724,6 +2777,7 @@ $('loadPreset').onchange=e=>{
     if(p.mixBars===undefined) S.mixBars='stretch';   /* before 6.6, marks always stretched along bars */
     if(p.style===undefined) S.trueColour=false;   /* nor, before Tutti 6.5, Source colours */
     S.style='type';   /* a Tutti preset set to Marks still brings its Type settings */
+    S.hz=Object.assign(JSON.parse(JSON.stringify(HZ_DEF)),S.hz||{});
     S.edges=Array.isArray(p.edges)?p.edges.slice():evenEdges(S.nBands);
     if(Array.isArray(p.states)) p.states.forEach((ps,i)=>{ if(i>=MAXB)return;
       S.states[i].color=ps.color||S.states[i].color; S.states[i].userColor=!!ps.userColor;
@@ -2891,9 +2945,16 @@ async function stopGif(silent){
    blurred tones are remapped:
      Melt  – a contrast push on the blurred ink, so a soft edge becomes a liquid one
      Glow  – a wider blur screened back over it, lifting the haze towards light
-     Colour – the type's own colours, or a gradient laid over the haze by density
      Flow  – the mask's edge broken up with noise, and moving with time (Drift)
-     Grain – film grain, and a whisper of dither always, so long gradients don't band
+   0.3 – two passes at full size:
+     Colour – the Energy (how the field is drawn: Cloud, Liquid, Contour, Bands, Dots,
+       Particles, Volume), coloured in OKLab: the words' own colours, a gradient by density
+       (run once or repeated, snapping back or mirrored), or colour points across the canvas;
+       Depth adds a rim just inside each edge and a soft relief from the field's slope.
+       The field goes out with it (in alpha) for the next pass.
+     Finish – Refract (the colour seen through glass: ribs that follow the field, or flutes
+       across the canvas, with bevel lines and colour fringing), then grain, and a whisper of
+       dither always, so long gradients don't band
    How the blur works: the ink is halved again and again (a 13-tap filter each step),
    then built back up, mixing each level with the blurrier one above it by how much
    haze that point wants. One texture per level, three bound at a time, so it runs on
@@ -2939,46 +3000,109 @@ function makeHaze(){
     vec4 up(vec2 uv){return bic(uUp,uv,uTU);}`;
   const UP=HEAD+NOISE+UPF+`uniform sampler2D uL;uniform float uK,uB;
     void main(){float l=maskAt(v)*uB;gl_FragColor=mix(texture2D(uL,v),up(v),clamp(l-uK,0.,1.));}`;
-  /* the composite */
-  const COMP=HEAD+NOISE+UPF+`uniform sampler2D uL,uG,uGrad;uniform vec2 uTG,uRes;
-    uniform float uB,uMelt,uGlow,uGrain,uMode,uSeed,uOver;uniform vec3 uBg;
+  /* colour, in OKLab (Björn Ottosson, 2020): a space where mixing two colours goes through what the eye
+     expects between them, not through grey */
+  const OK=`
+    vec3 s2l(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+    vec3 l2s(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+    vec3 toOk(vec3 c){c=s2l(clamp(c,0.,1.));float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b,m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b,s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+      l=pow(max(l,0.),1./3.);m=pow(max(m,0.),1./3.);s=pow(max(s,0.),1./3.);
+      return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);}
+    vec3 fromOk(vec3 c){float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+      l=l*l*l;m=m*m*m;s=s*s*s;return clamp(l2s(vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s)),0.,1.);}`;
+  /* the colour pass */
+  const COL=HEAD+NOISE+UPF+OK+`uniform sampler2D uL,uG,uGrad;uniform vec2 uTG,uRes;
+    uniform float uB,uMelt,uGlow,uMode,uOver,uEnergy,uN,uW,uCell,uRep,uSnap,uShift,uRim,uRimW,uRelief;uniform vec3 uBg;
+    uniform vec3 uPC[8];uniform vec3 uPP[8];uniform float uNP;
+    /* the field at a point: the blur that point gets, lifted with a soft curve – a wide blur spreads the words
+       thin, and lifted back the haze reads as a body of tone (and, with Glow, as light), not as fading */
+    float fieldAt(vec2 uv,out vec4 b){float m=clamp(maskAt(uv),0.,1.),l=m*uB;b=mix(texture2D(uL,uv),up(uv),clamp(l,0.,1.));
+      float k=4.5*smoothstep(0.,1.,m)*(.55+uGlow);return k<.01?b.a:(1.-exp(-b.a*k))/(1.-exp(-k));}
+    vec3 gradOk(float t){return toOk(texture2D(uGrad,vec2(clamp(t,.0005,.9995),.5)).rgb);}
+    /* the gradient run once, or repeated: Snap back starts it again each time round (a crisp ridge), else it
+       runs back down (smooth). Shift slides it along. */
+    float runT(float t){if(uRep>1.001){float k=t*uRep+uShift;return uSnap>.5?fract(k):1.-abs(fract(k*.5)*2.-1.);}return clamp(t+uShift,0.,1.);}
+    /* colour points: a smooth mix with no seams, given back the strength mixing takes away (capped, so where
+       opposite colours balance it can't spin into a pinwheel) */
+    vec3 pointsOk(vec2 uv){vec3 acc=vec3(0.);float ws=0.,cs=0.;
+      for(int i=0;i<8;i++){if(float(i)>=uNP)break;vec2 d=(uv-uPP[i].xy)*vec2(uAsp,1.);float wi=pow(exp(-dot(d,d)/max(uPP[i].z*uPP[i].z,1e-4)),1.3)+1e-6;
+        acc+=uPC[i]*wi;cs+=length(uPC[i].yz)*wi;ws+=wi;}
+      vec3 c=acc/ws;float ch=cs/ws,c0=length(c.yz);c.yz*=min(ch/max(c0,1e-4),2.2);return c;}
+    vec3 colourOk(float t,vec3 inkOk){if(uMode<.5)return inkOk;if(uMode<1.5)return gradOk(runT(t));vec3 c=pointsOk(v);c.x*=mix(.9,1.04,t);return c;}
+    /* Depth: a rim just inside each edge (the gradient's far end, or the words' own colour lifted), and a
+       soft relief from the field's slope – lightness only, so the colours hold */
+    vec3 depthOk(vec3 c,float F){
+      if(uRim>0.){float e=1.-smoothstep(.5,.5+uRimW,F);vec3 rc=uMode<.5?vec3(min(c.x+.22,.98),c.y*.55,c.z*.55):gradOk(uMode<1.5?runT(1.):1.);c=mix(c,rc,e*uRim);}
+      if(uRelief>0.){vec4 bb;vec2 px=2.5/uRes;float fx=fieldAt(v+vec2(px.x,0.),bb)-fieldAt(v-vec2(px.x,0.),bb),fy=fieldAt(v+vec2(0.,px.y),bb)-fieldAt(v-vec2(0.,px.y),bb);
+        vec3 n=normalize(vec3(-fx*24.,-fy*24.,1.)),Lt=normalize(vec3(-.5,.6,.65));float d=dot(n,Lt),s=pow(max(dot(reflect(-Lt,n),vec3(0,0,1)),0.),40.);
+        c.x+=(d-.55)*uRelief*.22+s*uRelief*.12;}
+      return c;}
     void main(){
-      float m=clamp(maskAt(v),0.,1.),l=m*uB;
-      vec4 L=texture2D(uL,v),b=mix(L,up(v),clamp(l,0.,1.));
+      float m=clamp(maskAt(v),0.,1.),hm=smoothstep(0.,1.,m);vec4 b;float ag=fieldAt(v,b);
       float a=b.a;vec3 ink=b.rgb/max(a,.002);
-      float hm=smoothstep(0.,1.,m);
-      /* a wide blur spreads the words thin: lifted back with a soft curve, so the haze reads as a
-         body of tone (and, with Glow, as light), not as the words fading away. None where there's no haze. */
-      float k=4.5*hm*(.55+uGlow),ag=k<.01?a:(1.-exp(-a*k))/(1.-exp(-k));
-      /* Melt: the blurred words pushed back towards a hard edge, so a soft edge turns liquid – most in
-         the middle of the haze, softer again where it's full, and not at all where there's none */
+      vec4 L=texture2D(uL,v);vec3 sharp=uBg*(1.-L.a)+L.rgb,col;
+      /* Melt: the blurred words pushed back towards a hard edge, so a soft edge turns liquid – most in the middle
+         of the haze, softer again where it's full, and not at all where there's none */
       float t=mix(.5,.32,hm),w=min(t,mix(.03,.2,hm*hm));
       float goo=smoothstep(t-w,t+w,ag),cov=mix(ag,goo,uMelt*smoothstep(0.,.12,m)*(1.-.6*hm*hm));
-      /* Glow and the haze's reach: a wider blur of the same */
-      vec4 G=bic(uG,v,uTG);
-      vec3 gi=G.rgb/max(G.a,.002);
-      vec3 sharp=uBg*(1.-L.a)+L.rgb,col;
-      if(uMode<.5){
-        float g=clamp(G.a*(1.+k),0.,1.)*uGlow*hm;
-        col=mix(uBg,ink,cov);
-        vec3 gc=mix(gi,vec3(1.),.6);
-        col=1.-(1.-col)*(1.-gc*clamp(g*1.2,0.,1.));
+      /* the wider blur – Glow's bloom, and how far the haze reaches */
+      vec4 G=bic(uG,v,uTG);vec3 gi=G.rgb/max(G.a,.002);
+      float kk=(1.+uGlow*3.)*(.7+.6*hm),val=1.-exp(-mix(ag,cov,.25)*kk);
+      /* where the haze takes over from the sharp words: a line of its own, liquid with Melt, curling with Flow */
+      float ew=mix(.2,.025,uMelt),R=uOver>.5?1.:smoothstep(.3-ew,.3+ew,m);
+      bool depth=uRim>0.||uRelief>0.;
+      vec3 inkOk=toOk(ink);vec2 q=gl_FragCoord.xy;
+      if(uEnergy<.5){
+        /* Cloud – soft light */
+        if(uMode<.5){float g=clamp(G.a*(1.+4.5*hm*(.55+uGlow)),0.,1.)*uGlow*hm;
+          col=mix(uBg,ink,cov);vec3 gc=mix(gi,vec3(1.),.6);col=1.-(1.-col)*(1.-gc*clamp(g*1.2,0.,1.));
+          if(depth)col=mix(col,fromOk(depthOk(toOk(col),ag)),step(.02,cov));}
+        else{float aw=1.-exp(-G.a*kk*2.5),pw=mix(.16,.025,uMelt),pres=max(smoothstep(.2-pw,.2+pw,aw),smoothstep(0.,.06,val));
+          vec3 c=colourOk(val,inkOk);if(depth)c=depthOk(c,ag);
+          col=mix(sharp,mix(uBg,fromOk(c),pres),R);}
       }else{
-        /* Gradient: inside the haze, its tones run through the colours, thin to dense – read from the
-           blur before Melt, so the inside stays smooth and Melt shapes only the edge. The haze takes
-           over at a line of its own (Melt makes that line liquid, Flow makes it curl), and reaches only
-           as far as the words' wider blur – beyond that, the canvas colour. */
-        float kk=(1.+uGlow*3.)*(.7+.6*hm),val=1.-exp(-mix(ag,cov,.25)*kk);
-        float aw=1.-exp(-G.a*kk*2.5),pw=mix(.16,.025,uMelt),pres=max(smoothstep(.2-pw,.2+pw,aw),smoothstep(0.,.06,val));
-        vec3 gc=texture2D(uGrad,vec2(clamp(val,0.,1.),.5)).rgb;
-        vec3 hz=mix(uBg,gc,pres);
-        float ew=mix(.2,.025,uMelt),R=smoothstep(.3-ew,.3+ew,m);
-        /* Everywhere: the colours over the sharp words too */
-        col=mix(mix(sharp,hz,R),hz,uOver);
+        float on;vec3 c;
+        if(uEnergy<1.5){/* Liquid – one hard, merged edge */
+          float aa=mix(.06,.012,uMelt);on=smoothstep(.3-aa,.3+aa,ag);c=colourOk(val,inkOk);}
+        else if(uEnergy<2.5){/* Contour – the field as rings */
+          float kq=val*uN,d=abs(fract(kq+.5)-.5),lw=.03+uW*.32;on=(1.-smoothstep(lw,lw+.07,d))*smoothstep(.02,.06,val);
+          c=uMode<.5?inkOk:(uMode<1.5?gradOk(runT(clamp(floor(kq+.5)/uN,0.,1.))):colourOk(val,inkOk));}
+        else if(uEnergy<3.5){/* Bands – stepped */
+          float st=floor(val*uN+.5)/uN;on=step(.5/uN,val);c=uMode<.5?toOk(mix(uBg,ink,st)):colourOk(st,inkOk);}
+        else if(uEnergy<4.5){/* Dots – halftone */
+          vec2 g=mod(q,uCell)-uCell*.5;float r=sqrt(val)*uCell*.62;on=(1.-smoothstep(r-.8,r+.8,length(g)))*step(.03,val);c=colourOk(val,inkOk);}
+        else if(uEnergy<5.5){/* Particles – a dissolve */
+          on=step(h21(floor(q/uCell)+3.7),val*1.15)*step(.02,val);c=colourOk(val,inkOk);}
+        else{/* Volume – the sharp shapes themselves, filled with the colour, thin at the edge to full inside */
+          on=L.a;c=colourOk(clamp((ag-.42)/.58,0.,1.),inkOk);}
+        if(depth)c=depthOk(c,ag);
+        col=mix(sharp,mix(uBg,fromOk(c),on),R);
       }
-      vec2 px=gl_FragCoord.xy;
-      float n=h21(px+uSeed)+h21(px*1.37+uSeed+3.1)-1.;
-      col+=n*(uGrain*.09+step(.001,m)/255.);
+      gl_FragColor=vec4(clamp(col,0.,1.),ag);}`;
+  /* the finish: Refract, then grain */
+  const FIN=HEAD+NOISE+`uniform sampler2D uC;uniform vec2 uRes;uniform float uKind,uN,uStr,uDisp,uBevel,uGrain,uSeed,uAngle,uShift,uOver;
+    vec3 at(vec2 uv){return texture2D(uC,uv).rgb;}
+    void main(){
+      vec3 col;
+      if(uKind<.5)col=at(v);
+      else{
+        /* the glass is only where the haze is (or everywhere, with the colours Everywhere) */
+        vec2 px=1./uRes,dir;float f,wt=max(uOver,smoothstep(.25,.6,clamp(maskAt(v),0.,1.)));
+        if(uKind<1.5){/* Ribs: the field's own steps, each a lens – only where the field slopes */
+          float F=texture2D(uC,v).a,fx=texture2D(uC,v+vec2(px.x*4.,0.)).a-texture2D(uC,v-vec2(px.x*4.,0.)).a,fy=texture2D(uC,v+vec2(0.,px.y*4.)).a-texture2D(uC,v-vec2(0.,px.y*4.)).a;
+          f=fract(F*uN+uShift);dir=normalize(vec2(fx,fy)+1e-6);wt*=smoothstep(.0008,.006,length(vec2(fx,fy)));}
+        else{/* Flutes: strips across the canvas at an angle, each its own lens */
+          vec2 r=vec2(cos(uAngle),sin(uAngle)),t=vec2(-r.y,r.x),s=vec2((v.x-.5)*uAsp,v.y-.5);
+          f=fract(dot(s,t)*uN);dir=vec2(t.x/uAsp,t.y)*.4;}
+        vec2 off=dir*(f-.5)*uStr*.06*wt;
+        /* Fringe: red and blue bend a little differently */
+        col=vec3(at(v-off*(1.+uDisp)).r,at(v-off).g,at(v-off*(1.-uDisp)).b);
+        /* Bevel: a light line on one side of each step, a dark one on the other */
+        float eL=smoothstep(.965,1.,f),eD=1.-smoothstep(0.,.028,f);
+        col=mix(col,col*.55,eD*uBevel*.8*wt);col=mix(col,1.-(1.-col)*.45,eL*uBevel*.7*wt);
+      }
+      vec2 p=gl_FragCoord.xy;float n=h21(p+uSeed)+h21(p*1.37+uSeed+3.1)-1.;
+      col+=n*(uGrain*.09+1./255.);
       gl_FragColor=vec4(clamp(col,0.,1.),1.);}`;
   function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error('Haze shader: '+gl.getShaderInfoLog(s));return s;}
@@ -2987,7 +3111,7 @@ function makeHaze(){
     const U={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const u=gl.getActiveUniform(p,i);U[u.name]=gl.getUniformLocation(p,u.name);}
     return{p,U};}
   let P;
-  try{P={down:prog(DOWN),up:prog(UP),comp:prog(COMP)};}catch(e){console.error(e);return null;}
+  try{P={down:prog(DOWN),up:prog(UP),col:prog(COL),fin:prog(FIN)};}catch(e){console.error(e);return null;}
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   function tex(w,h,hf){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -3004,7 +3128,9 @@ function makeHaze(){
   function upload(t,src){gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);}
   function bind(unit,t,loc){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(loc,unit);}
+  let CF=null;   /* the colour pass, at full size */
   function size(w,h){if(w===W&&h===H)return;W=w;H=h;cv.width=w;cv.height=h;
+    if(CF){gl.deleteTexture(CF.t);gl.deleteFramebuffer(CF.f);}const ct=tex(w,h,true);CF={t:ct,f:fbo(ct)};
     LV.concat(RV).forEach(o=>{gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f);});LV=[];RV=[];
     let lw=w,lh=h;
     for(let k=1;k<=11;k++){lw=Math.max(1,Math.ceil(lw/2));lh=Math.max(1,Math.ceil(lh/2));
@@ -3018,24 +3144,35 @@ function makeHaze(){
   function setMask(src){upload(maskT,src);}
   function setGradient(src){upload(gradT,src);}
   function maskUniforms(U,o){gl.uniform1f(U.uFlow,o.flow||0);gl.uniform1f(U.uTime,o.time||0);gl.uniform1f(U.uAsp,W/H);gl.uniform1f(U.uScale,o.flowScale||3);}
-  /* o: {blur 0–1 (share of the levels), melt, glow, grain 0–1, mode 0 own | 1 gradient, over 0|1, bg [r,g,b] 0–1, flow, time, seed} */
+  /* o: blur 0–1 (share of the levels), melt, glow, grain 0–1, bg [r,g,b] 0–1, flow, time, seed;
+     energy 0 Cloud | 1 Liquid | 2 Contour | 3 Bands | 4 Dots | 5 Particles | 6 Volume, n (rings or steps), w (line), cell (px);
+     mode 0 own | 1 gradient | 2 points, points [{x,y,r,ok:[L,a,b]}] (y up), rep, snap, shift, over;
+     rim, rimW, relief; refract 0 none | 1 ribs | 2 flutes, rn, rstr, disp, bevel, angle (radians) */
   function draw(o){
     if(!W)return cv;
-    const N=LV.length,B=Math.max(0,Math.min(1,o.blur))*N;
+    const N=LV.length,B=Math.max(0,Math.min(1,o.blur))*N,f1=(U,k,val)=>{if(U[k])gl.uniform1f(U[k],val);};
     /* build back up, from the top level down to level 1 */
     gl.useProgram(P.up.p);maskUniforms(P.up.U,o);bind(2,maskT,P.up.U.uMask);gl.uniform1f(P.up.U.uB,B);
     for(let k=N-2;k>=0;k--){const T=RV[k],above=k===N-2?LV[N-1]:RV[k+1];
       gl.bindFramebuffer(gl.FRAMEBUFFER,T.f);gl.viewport(0,0,T.w,T.h);
       bind(0,LV[k].t,P.up.U.uL);bind(1,above.t,P.up.U.uUp);gl.uniform2f(P.up.U.uTU,1/above.w,1/above.h);gl.uniform1f(P.up.U.uK,k+1);
       gl.drawArrays(gl.TRIANGLES,0,3);}
-    /* and the last step, at full size, is the composite */
-    const C=P.comp,U=C.U,top=N>1?RV[0]:LV[0],gk=Math.min(N-2,Math.max(0,Math.round(N*.5))),G=N>1?RV[gk]:LV[0];
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(C.p);maskUniforms(U,o);
+    /* colour, at full size, into a layer of its own */
+    let C=P.col,U=C.U;const top=N>1?RV[0]:LV[0],gk=Math.min(N-2,Math.max(0,Math.round(N*.5))),G=N>1?RV[gk]:LV[0];
+    gl.bindFramebuffer(gl.FRAMEBUFFER,CF.f);gl.viewport(0,0,W,H);gl.useProgram(C.p);maskUniforms(U,o);
     bind(0,inkT,U.uL);bind(1,top.t,U.uUp);bind(2,maskT,U.uMask);bind(3,G.t,U.uG);bind(4,gradT,U.uGrad);
-    gl.uniform2f(U.uTU,1/top.w,1/top.h);gl.uniform2f(U.uTG,1/G.w,1/G.h);gl.uniform2f(U.uRes,W,H);
-    gl.uniform1f(U.uB,B);gl.uniform1f(U.uMelt,o.melt||0);gl.uniform1f(U.uGlow,o.glow||0);gl.uniform1f(U.uGrain,o.grain||0);
-    gl.uniform1f(U.uMode,o.mode||0);gl.uniform1f(U.uOver,o.over||0);gl.uniform1f(U.uSeed,o.seed||0);
+    gl.uniform2f(U.uTU,1/top.w,1/top.h);gl.uniform2f(U.uTG,1/G.w,1/G.h);gl.uniform2f(U.uRes,W,H);gl.uniform1f(U.uB,B);
+    [['uMelt','melt'],['uGlow','glow'],['uMode','mode'],['uOver','over'],['uEnergy','energy'],['uN','n'],['uW','w'],['uCell','cell'],['uRep','rep'],['uSnap','snap'],
+     ['uShift','shift'],['uRim','rim'],['uRimW','rimW'],['uRelief','relief']].forEach(([k,n])=>f1(U,k,+o[n]||0));
     const bg=o.bg||[1,1,1];gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);
+    const pts=(o.points||[]).slice(0,8);f1(U,'uNP',pts.length);
+    if(pts.length){const pc=new Float32Array(24),pp=new Float32Array(24);pts.forEach((p,i)=>{pc.set(p.ok,i*3);pp.set([p.x,p.y,p.r],i*3);});
+      gl.uniform3fv(U['uPC[0]'],pc);gl.uniform3fv(U['uPP[0]'],pp);}
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    /* the finish, onto the canvas */
+    C=P.fin;U=C.U;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(C.p);
+    bind(0,CF.t,U.uC);bind(2,maskT,U.uMask);maskUniforms(U,o);gl.uniform2f(U.uRes,W,H);f1(U,'uOver',+o.over||0);
+    [['uKind','refract'],['uN','rn'],['uStr','rstr'],['uDisp','disp'],['uBevel','bevel'],['uGrain','grain'],['uSeed','seed'],['uAngle','angle'],['uShift','rshift']].forEach(([k,n])=>f1(U,k,+o[n]||0));
     gl.drawArrays(gl.TRIANGLES,0,3);
     return cv;}
   return{canvas:cv,setInk,setMask,setGradient,draw,get levels(){return LV.length;},get precision(){return (v2?'WebGL 2':'WebGL 1')+(HF?', half-float':', 8-bit');},lost:()=>gl.isContextLost()};
@@ -3056,7 +3193,7 @@ const MASK=document.createElement('canvas'), mctx=MASK.getContext('2d');
 const PAINT=document.createElement('canvas'), pnctx=PAINT.getContext('2d');
 const GRAD=document.createElement('canvas'); GRAD.width=256; GRAD.height=1;
 const hzT0=performance.now();
-function hazeOn(){ const h=S.hz; return (h.blur>0&&(h.sweep||h.spots.length>0||painted))||(h.grad&&h.over); }
+function hazeOn(){ const h=S.hz; return (h.blur>0&&(h.all||h.sweep||h.spots.length>0||painted))||(h.grad&&h.over)||h.refract; }
 function hzMoving(){ return !!(S.hz.drift&&hazeOn()); }
 function hzTime(){ return (performance.now()-hzT0)/1000; }
 
@@ -3082,7 +3219,7 @@ function placeNow(t){
 }
 function drawMask(t){
   sizeMask(); const w=MASK.width, h=MASK.height, x=mctx, P=placeNow(t), md=Math.min(w,h);
-  x.globalCompositeOperation='source-over'; x.fillStyle='#000'; x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='source-over'; x.fillStyle=S.hz.all?'#fff':'#000'; x.fillRect(0,0,w,h);
   x.globalCompositeOperation='lighten';
   if(S.hz.sweep&&(P.sa[0]!==P.sb[0]||P.sa[1]!==P.sb[1])){ const g=x.createLinearGradient(P.sa[0]*w,P.sa[1]*h,P.sb[0]*w,P.sb[1]*h);
     SMOOTH.forEach(([s,v])=>g.addColorStop(s,grey(v))); x.fillStyle=g; x.fillRect(0,0,w,h); }
@@ -3091,8 +3228,23 @@ function drawMask(t){
   if(painted){ x.globalCompositeOperation='lighter'; x.drawImage(PAINT,0,0); }
   x.globalCompositeOperation='source-over';
 }
-function drawGrad(){ const x=GRAD.getContext('2d'), st=S.hz.stops, g=x.createLinearGradient(0,0,256,0);
-  st.forEach((c,i)=>g.addColorStop(st.length>1?i/(st.length-1):0,c)); x.fillStyle=g; x.fillRect(0,0,256,1); }
+/* the gradient, built in OKLCH (OKLab's lightness, strength and hue) with smooth steps (Catmull-Rom), so its
+   colours meet through the hues between them – blue to orange by way of violet and pink – never through grey,
+   and with no visible joins at the stops */
+const s2l=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4), l2s=c=>{c=Math.max(0,c);return c<=.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-.055;};
+function okOf(hex){ const [r,g,b]=rgb01(hex).map(s2l); let l=.4122214708*r+.5363325363*g+.0514459929*b,m=.2119034982*r+.6806995451*g+.1073969566*b,s=.0883024619*r+.2817188376*g+.6299787005*b;
+  l=Math.cbrt(l);m=Math.cbrt(m);s=Math.cbrt(s); return [.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s]; }
+function rgbOfOk([L,a,b]){ let l=L+.3963377774*a+.2158037573*b,m=L-.1055613458*a-.0638541728*b,s=L-.0894841775*a-1.2914855480*b; l=l*l*l;m=m*m*m;s=s*s*s;
+  return [4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s].map(v=>Math.round(Math.max(0,Math.min(1,l2s(v)))*255)); }
+const cr=(p0,p1,p2,p3,t)=>.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+function drawGrad(){
+  if(GRAD.width!==1024){ GRAD.width=1024; GRAD.height=1; }
+  const x=GRAD.getContext('2d'), P=S.hz.stops.map(okOf).map(([L,a,b])=>[L,Math.hypot(a,b),Math.atan2(b,a)]), n=P.length-1, d=x.createImageData(1024,1);
+  for(let i=1;i<P.length;i++){ while(P[i][2]-P[i-1][2]>Math.PI)P[i][2]-=2*Math.PI; while(P[i][2]-P[i-1][2]<-Math.PI)P[i][2]+=2*Math.PI; }
+  for(let i=0;i<1024;i++){ let v;
+    if(n<1) v=P[0]; else { const t=i/1023*n,k=Math.min(n-1,Math.floor(t)),f=t-k,q=[P[Math.max(0,k-1)],P[k],P[k+1],P[Math.min(n,k+2)]]; v=[0,1,2].map(j=>cr(q[0][j],q[1][j],q[2][j],q[3][j],f)); }
+    const C=Math.max(0,v[1]); d.data.set(rgbOfOk([v[0],C*Math.cos(v[2]),C*Math.sin(v[2])]).concat(255),i*4); }
+  x.putImageData(d,0,0); }
 const rgb01=c=>{ const n=parseInt(String(c).replace('#','').padEnd(6,'0').slice(0,6),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]; };
 function plain(){ octx.setTransform(1,0,0,1,0,0); octx.globalAlpha=1; octx.fillStyle=S.bg; octx.fillRect(0,0,out.width,out.height); octx.drawImage(INK,0,0); }
 /* the canvas, from the words' layer: the haze over them, or the words straight onto the canvas colour */
@@ -3102,22 +3254,46 @@ function hzCompose(force){
   if(!hazeOn()||!HZ){ const k='plain|'+inkVer+'|'+S.bg; if(force||k!==hzLast){ plain(); hzLast=k; } return; }
   const h=S.hz, t=hzMoving()?hzTime():0;
   if(hzInk!==inkVer){ HZ.setInk(INK); hzInk=inkVer; }
-  const mk=JSON.stringify([h.sweep,h.sa,h.sb,h.spots,hzPaintVer,out.width,out.height,t,hzMoving()&&[h.speed,h.amount]]);
+  const mk=JSON.stringify([h.all,h.sweep,h.sa,h.sb,h.spots,hzPaintVer,out.width,out.height,t,hzMoving()&&[h.speed,h.amount]]);
   if(mk!==hzMaskKey){ drawMask(t); HZ.setMask(MASK); hzMaskKey=mk; }
   const gk=h.stops.join(); if(gk!==hzGradKey){ drawGrad(); HZ.setGradient(GRAD); hzGradKey=gk; }
-  const ck=JSON.stringify([inkVer,mk,gk,h.blur,h.melt,h.glow,h.flow,h.grain,h.grad,h.over,S.bg]);
+  const o=hzParams(t), ck=JSON.stringify([inkVer,mk,gk,o]);
   if(!force&&ck===hzLast) return;
-  const c=HZ.draw({blur:h.blur/100,melt:h.melt/100,glow:h.glow/100,grain:h.grain/100,mode:h.grad?1:0,over:h.over?1:0,
-    bg:rgb01(S.bg),flow:h.flow/100,time:t*h.speed/30,seed:hzMoving()?Math.floor(t*30)%251:0});
+  const c=HZ.draw(o);
   octx.setTransform(1,0,0,1,0,0); octx.globalAlpha=1; octx.drawImage(c,0,0); hzLast=ck;
 }
+
+const ENERGY={cloud:0,liquid:1,contour:2,bands:3,dots:4,particles:5,volume:6};
+/* everything the haze draws with, this moment */
+function hzParams(t){
+  const h=S.hz, mv=hzMoving(), md=Math.min(out.width,out.height), w=t*h.speed/30;
+  syncPts();
+  const points=h.grad&&h.by==='place'?h.stops.map((c,i)=>{ const p=h.pts[i]; let x=p[0],y=p[1],r=p[2];
+    if(mv){ const d=driftOf(i+11,t); x+=d[0]*md/out.width; y+=d[1]*md/out.height; r*=d[2]; }
+    return {x,y:1-y,r:r*md/out.height,ok:okOf(c)}; }).slice(0,8):[];   /* the shader measures in canvas heights */
+  return {blur:h.blur/100,melt:h.melt/100,glow:h.glow/100,grain:h.grain/100,bg:rgb01(S.bg),flow:h.flow/100,time:w,seed:mv?Math.floor(t*30)%251:0,
+    energy:ENERGY[h.en]||0,n:h.en==='contour'?h.n:h.steps,w:h.w/100,cell:Math.max(2,h.cell*md/1000),
+    mode:h.grad?(h.by==='place'?2:1):0,points,rep:h.by==='place'?1:h.rep,snap:h.snap?1:0,shift:h.shift/100+(mv&&h.rep>1?w*.08:0),over:h.grad&&h.over?1:0,
+    rim:h.depth?h.rim/100:0,rimW:.05+h.rimw/100*.4,relief:h.depth?h.relief/100:0,
+    refract:h.refract?(h.rkind==='flutes'?2:1):0,rn:h.rn,rstr:h.rstr/50,disp:h.fringe/100*.6,bevel:h.bevel/100,angle:h.rangle*Math.PI/180,rshift:mv?w*.05:0};
+}
+/* each colour has a place on the canvas, for Colours by Place – a share across, a share down, and a spread */
+function syncPts(){ const h=S.hz; while(h.pts.length<h.stops.length){ const i=h.pts.length; h.pts.push([+(0.15+((i*0.37)%0.7)).toFixed(3),+(0.2+((i*0.53)%0.6)).toFixed(3),0.3]); } if(h.pts.length>h.stops.length) h.pts.length=h.stops.length; }
 
 /* ---- the panel ---- */
 function hzRange(id,key,fmt){ const el=$(id); if(!el) return; el.oninput=e=>{ S.hz[key]=+e.target.value; $(id+'V').textContent=fmt?fmt(S.hz[key]):S.hz[key]; hzSummary(); }; }
 hzRange('hzBlur','blur'); hzRange('hzMelt','melt'); hzRange('hzGlow','glow'); hzRange('hzFlow','flow'); hzRange('hzGrain','grain');
 hzRange('hzSize','size',v=>v+'%'); hzRange('hzSpeed','speed'); hzRange('hzAmount','amount');
+const repText=v=>v<=1.001?'Once':'×'+(+v).toFixed(1);
+hzRange('hzN','n'); hzRange('hzW','w'); hzRange('hzSteps','steps'); hzRange('hzCell','cell'); hzRange('hzRep','rep',repText); hzRange('hzShift','shift');
+hzRange('hzRim','rim'); hzRange('hzRimW','rimw'); hzRange('hzRelief','relief'); hzRange('hzRN','rn'); hzRange('hzRStr','rstr'); hzRange('hzBevel','bevel'); hzRange('hzFringe','fringe'); hzRange('hzAngle','rangle',v=>v+'°');
+$('hzRep').addEventListener('input',()=>hzSync());
 function hzToggle(id,key,after){ $(id).onclick=()=>{ S.hz[key]=!S.hz[key]; hzSync(); if(after) after(); }; }
-hzToggle('hzSweep','sweep'); hzToggle('hzBrush','brush'); hzToggle('hzGrad','grad'); hzToggle('hzOver','over'); hzToggle('hzDrift','drift');
+hzToggle('hzAll','all'); hzToggle('hzSweep','sweep'); hzToggle('hzBrush','brush'); hzToggle('hzGrad','grad'); hzToggle('hzOver','over'); hzToggle('hzDrift','drift');
+hzToggle('hzSnap','snap'); hzToggle('hzDepth','depth'); hzToggle('hzRefract','refract');
+$('hzEn').onchange=e=>{ S.hz.en=e.target.value; hzSync(); };
+function hzSeg(id,key){ $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.hz[key]=b.dataset.v; hzSync(); }); }
+hzSeg('hzBySeg','by'); hzSeg('hzKindSeg','rkind');
 $('hzPaintSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.hz.paint=b.dataset.v; hzSync(); });
 $('hzPal').innerHTML=Object.keys(HZP).map(k=>'<option value="'+k+'">'+k+'</option>').join('')+'<option value="Custom" disabled>Custom</option>';
 $('hzPal').onchange=e=>{ const p=HZP[e.target.value]; if(!p) return; S.hz.pal=e.target.value; S.hz.stops=p.slice(); hzSync(); };
@@ -3130,8 +3306,9 @@ function buildStops(){
   $('hzStopMinus').disabled=st.length<=2; $('hzStopPlus').disabled=st.length>=6;
   $('hzStopN').textContent=st.length; $('hzBar').style.background='linear-gradient(to right,'+st.join(',')+')';
 }
-$('hzStopMinus').onclick=()=>{ if(S.hz.stops.length>2){ S.hz.stops.splice(S.hz.stops.length-2,1); stopsEdited(); hzSync(); } };
-$('hzStopPlus').onclick=()=>{ const s=S.hz.stops; if(s.length<6){ s.splice(s.length-1,0,mixHex(s[s.length-2],s[s.length-1])); stopsEdited(); hzSync(); } };
+$('hzStopMinus').onclick=()=>{ if(S.hz.stops.length>2){ syncPts(); S.hz.stops.splice(S.hz.stops.length-2,1); S.hz.pts.splice(S.hz.pts.length-2,1); stopsEdited(); hzSync(); } };
+$('hzStopPlus').onclick=()=>{ const s=S.hz.stops; if(s.length<6){ syncPts(); const a=S.hz.pts[s.length-2],b=S.hz.pts[s.length-1]; s.splice(s.length-1,0,mixHex(s[s.length-2],s[s.length-1]));
+  S.hz.pts.splice(S.hz.pts.length-1,0,[+((a[0]+b[0])/2).toFixed(3),+((a[1]+b[1])/2).toFixed(3),0.3]); stopsEdited(); hzSync(); } };
 $('hzReverse').onclick=()=>{ S.hz.stops.reverse(); stopsEdited(); hzSync(); };
 function mixHex(a,b){ const A=rgb01(a),B=rgb01(b); return '#'+A.map((v,i)=>Math.round((v+B[i])/2*255).toString(16).padStart(2,'0')).join(''); }
 $('hzAdd').onclick=()=>{ addSpot(0.5+(Math.random()-.5)*.3,0.5+(Math.random()-.5)*.3); };
@@ -3140,17 +3317,33 @@ function addSpot(x,y){ S.hz.spots.push([+x.toFixed(4),+y.toFixed(4),0.18]); hzSe
 function removeSpot(){ const s=S.hz.spots; if(!s.length) return; const i=hzSel>=0&&hzSel<s.length?hzSel:s.length-1; s.splice(i,1); hzSel=-1; hzSync(); if(window.ttiCommit) ttiCommit('Remove spot'); }
 $('hzClearPaint').onclick=()=>{ pnctx.clearRect(0,0,PAINT.width,PAINT.height); painted=false; hzPaintVer++; hzSync(); status('Painting cleared'); };
 function hzSummary(){ const h=S.hz, w=[];
-  if(!hazeOn()) w.push('None'); else { if(h.sweep) w.push('Sweep'); if(h.spots.length) w.push(h.spots.length+(h.spots.length===1?' spot':' spots')); if(painted) w.push('Painted'); w.push(h.grad?h.pal:'Own colours'); if(h.drift) w.push('Drift'); }
+  if(!hazeOn()) w.push('None'); else { w.push($('hzEn').selectedOptions[0]?$('hzEn').selectedOptions[0].text:''); if(h.all) w.push('Whole canvas'); else if(h.sweep) w.push('Sweep'); if(h.spots.length) w.push(h.spots.length+(h.spots.length===1?' spot':' spots')); if(painted) w.push('Painted'); w.push(h.grad?h.pal:'Own colours'); if(h.depth) w.push('Depth'); if(h.refract) w.push(h.rkind==='flutes'?'Flutes':'Ribs'); if(h.drift) w.push('Drift'); }
   hzSummary.text=w.join(' · '); }
 /* everything in the section from S.hz – after Undo, a preset, or a change made on the canvas */
 function hzSync(){
   const h=S.hz;
-  [['hzBlur','blur'],['hzMelt','melt'],['hzGlow','glow'],['hzFlow','flow'],['hzGrain','grain'],['hzSize','size',v=>v+'%'],['hzSpeed','speed'],['hzAmount','amount']].forEach(([id,k,f])=>{
+  syncPts();
+  [['hzBlur','blur'],['hzMelt','melt'],['hzGlow','glow'],['hzFlow','flow'],['hzGrain','grain'],['hzSize','size',v=>v+'%'],['hzSpeed','speed'],['hzAmount','amount'],
+   ['hzN','n'],['hzW','w'],['hzSteps','steps'],['hzCell','cell'],['hzRep','rep',repText],['hzShift','shift'],['hzRim','rim'],['hzRimW','rimw'],['hzRelief','relief'],
+   ['hzRN','rn'],['hzRStr','rstr'],['hzBevel','bevel'],['hzFringe','fringe'],['hzAngle','rangle',v=>v+'°']].forEach(([id,k,f])=>{
     const el=$(id); if(!el) return; if(+el.value!==h[k]) el.value=h[k]; $(id+'V').textContent=f?f(h[k]):h[k]; });
-  $('hzSweep').classList.toggle('on',h.sweep); $('hzBrush').classList.toggle('on',h.brush); $('hzBrushGrp').hidden=!h.brush;
+  $('hzAll').classList.toggle('on',h.all); $('hzSweep').classList.toggle('on',h.sweep); $('hzBrush').classList.toggle('on',h.brush); $('hzBrushGrp').hidden=!h.brush;
   $('hzGrad').classList.toggle('on',h.grad); $('hzGradRow').classList.toggle('on',h.grad); $('hzGradGrp').hidden=!h.grad;
   $('hzOver').classList.toggle('on',h.over);
   $('hzDrift').classList.toggle('on',h.drift); $('hzDriftRow').classList.toggle('on',h.drift); $('hzDriftGrp').hidden=!h.drift;
+  $('hzDepth').classList.toggle('on',h.depth); $('hzDepthRow').classList.toggle('on',h.depth); $('hzDepthGrp').hidden=!h.depth;
+  $('hzRefract').classList.toggle('on',h.refract); $('hzRefractRow').classList.toggle('on',h.refract); $('hzRefractGrp').hidden=!h.refract;
+  $('hzSnap').classList.toggle('on',h.snap);
+  if($('hzEn').value!==h.en) $('hzEn').value=h.en;
+  [['hzBySeg','by'],['hzKindSeg','rkind']].forEach(([id,k])=>$(id).querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===h[k]; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }));
+  /* only what the chosen energy, colouring and glass use */
+  /* a slider is wrapped by the frame (frame.js) after the first sync: hide the wrapper when there is one,
+     and never leave the slider itself hidden from before */
+  const show=(id,on)=>{ const e=$(id); if(!e) return; const w=e.closest('.ctl'), row=e.previousElementSibling;
+    if(w){ w.style.display=on?'':'none'; e.style.display=''; if(row) row.style.display=''; }
+    else { e.style.display=on?'':'none'; if(row&&row.classList.contains('row')) row.style.display=on?'':'none'; } };
+  show('hzN',h.en==='contour'); show('hzW',h.en==='contour'); show('hzSteps',h.en==='bands'); show('hzCell',h.en==='dots'||h.en==='particles');
+  const dens=h.by!=='place'; show('hzRep',dens); $('hzSnap').style.display=dens&&h.rep>1.001?'':'none'; show('hzAngle',h.rkind==='flutes');
   $('hzPaintSeg').querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===h.paint; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
   if(!HZP[h.pal]) h.pal='Custom'; $('hzPal').value=h.pal;
   buildStops();
@@ -3162,31 +3355,39 @@ function hzSync(){
 /* ---- the handles, over the canvas (never in it, so nothing of them reaches an export) ---- */
 const NS='http://www.w3.org/2000/svg', VIEW=$('view');
 const OV=document.createElementNS(NS,'svg'); OV.setAttribute('class','hz-ov'); OV.setAttribute('aria-hidden','true'); VIEW.appendChild(OV);
+const OVC=document.createElementNS(NS,'svg'); OVC.setAttribute('class','hz-ovc'); OVC.setAttribute('aria-hidden','true'); VIEW.appendChild(OVC);
 if(getComputedStyle(VIEW).position==='static') VIEW.style.position='relative';
 function hzShown(){ const c=document.querySelector('.card[data-id="haze"]');
   return !!S.kind&&!!c&&!c.classList.contains('collapsed')&&!recording&&!gifRecording&&!prerollActive; }
 let ovW=0, ovH=0, ovKey='';
 function hzPlace(){
-  const show=hzShown(); OV.style.display=show?'':'none'; if(!show){ ovKey=''; return; }
+  const show=hzShown(); OV.style.display=OVC.style.display=show?'':'none'; if(!show){ ovKey=''; return; }
   const w=out.offsetWidth, h=out.offsetHeight;
-  OV.style.left=out.offsetLeft+'px'; OV.style.top=out.offsetTop+'px'; OV.style.width=w+'px'; OV.style.height=h+'px';
-  OV.setAttribute('viewBox','0 0 '+w+' '+h); ovW=w; ovH=h; OV.classList.toggle('paint',S.hz.brush);
+  [OV,OVC].forEach(o=>{ o.style.left=out.offsetLeft+'px'; o.style.top=out.offsetTop+'px'; o.style.width=w+'px'; o.style.height=h+'px'; o.setAttribute('viewBox','0 0 '+w+' '+h); });
+  ovW=w; ovH=h; OV.classList.toggle('paint',S.hz.brush);
   hzDraw();
 }
 function hzDraw(){
   if(!ovW) return;
-  const h=S.hz, md=Math.min(ovW,ovH), key=JSON.stringify([ovW,ovH,h.sweep,h.sa,h.sb,h.spots,hzSel,h.brush]);
+  const h=S.hz, md=Math.min(ovW,ovH), place=h.grad&&h.by==='place', key=JSON.stringify([ovW,ovH,h.sweep,h.sa,h.sb,h.spots,hzSel,h.brush,place,place&&h.pts,place&&h.stops]);
   if(key===ovKey) return; ovKey=key;
   const X=v=>(v*ovW).toFixed(1), Y=v=>(v*ovH).toFixed(1); let g='';
+  let dots='';   /* every ring first, every dot on top – a ring never takes a dot's drag */
   h.spots.forEach((p,i)=>{ const r=(p[2]*md).toFixed(1), sel=i===hzSel?' sel':'';
     g+='<circle class="hz-ring'+sel+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/>'+
-       '<circle class="hz-grab" data-k="r" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/>'+
-       '<circle class="hz-h hz-c'+sel+'" data-k="c" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="6"/>'; });
-  if(h.sweep) g+='<line class="hz-line" x1="'+X(h.sa[0])+'" y1="'+Y(h.sa[1])+'" x2="'+X(h.sb[0])+'" y2="'+Y(h.sb[1])+'"/>'+
-    '<circle class="hz-h hz-a" data-k="a" cx="'+X(h.sa[0])+'" cy="'+Y(h.sa[1])+'" r="7"><title>Sharp</title></circle>'+
-    '<circle class="hz-h hz-b" data-k="b" cx="'+X(h.sb[0])+'" cy="'+Y(h.sb[1])+'" r="7"><title>Full haze</title></circle>';
-  g+='<circle class="hz-cur" id="hzCur" r="0" cx="-99" cy="-99"/>';
-  OV.innerHTML=g;
+       '<circle class="hz-grab" data-k="r" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/>';
+    dots+='<circle class="hz-h hz-c'+sel+'" data-k="c" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="6"/>'; });
+  if(h.sweep){ g+='<line class="hz-line" x1="'+X(h.sa[0])+'" y1="'+Y(h.sa[1])+'" x2="'+X(h.sb[0])+'" y2="'+Y(h.sb[1])+'"/>';
+    dots+='<circle class="hz-h hz-a" data-k="a" cx="'+X(h.sa[0])+'" cy="'+Y(h.sa[1])+'" r="7"><title>Sharp</title></circle>'+
+    '<circle class="hz-h hz-b" data-k="b" cx="'+X(h.sb[0])+'" cy="'+Y(h.sb[1])+'" r="7"><title>Full haze</title></circle>'; }
+  /* colour points: a dot of the colour (drawn on a layer of its own, so it shows true) and a ring to spread it */
+  let pc='';
+  if(place){ syncPts(); h.stops.forEach((col,i)=>{ const p=h.pts[i], r=(p[2]*md).toFixed(1);
+    g+='<circle class="hz-ring pt" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/><circle class="hz-grab" data-k="pr" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/>';
+    dots+='<circle class="hz-h hz-p" data-k="p" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="9"><title>Colour '+(i+1)+'</title></circle>';
+    pc+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="6" fill="'+col+'"/>'; }); }
+  g+=dots+'<circle class="hz-cur" id="hzCur" r="0" cx="-99" cy="-99"/>';
+  OV.innerHTML=g; OVC.innerHTML=pc;
 }
 const at=e=>{ const r=out.getBoundingClientRect(); return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]; };
 const clamp01=v=>Math.max(-.25,Math.min(1.25,v));
@@ -3196,7 +3397,7 @@ OV.addEventListener('pointerdown',e=>{
   const t=e.target, k=t.dataset&&t.dataset.k, p=at(e);
   if(k){ e.preventDefault(); e.stopPropagation(); OV.setPointerCapture(e.pointerId);
     const i=+t.dataset.i; if(k==='c'||k==='r'){ hzSel=i; $('hzRemove').disabled=false; }
-    const s=k==='c'||k==='r'?S.hz.spots[i]:null;
+    const s=k==='c'||k==='r'?S.hz.spots[i]:k==='p'||k==='pr'?S.hz.pts[i]:null;
     hzDrag={k,i,p0:p,o:k==='a'?S.hz.sa.slice():k==='b'?S.hz.sb.slice():s.slice()}; ovKey=''; hzDraw(); return; }
   if(S.hz.brush){ e.preventDefault(); OV.setPointerCapture(e.pointerId); hzDrag={k:'paint',last:p}; dab(p); }
 });
@@ -3208,12 +3409,14 @@ OV.addEventListener('pointermove',e=>{
   if(d.k==='a'||d.k==='b'){ const v=[+clamp01(d.o[0]+dx).toFixed(4),+clamp01(d.o[1]+dy).toFixed(4)]; if(d.k==='a') S.hz.sa=v; else S.hz.sb=v; }
   else if(d.k==='c'){ S.hz.spots[d.i]=[+clamp01(d.o[0]+dx).toFixed(4),+clamp01(d.o[1]+dy).toFixed(4),d.o[2]]; }
   else if(d.k==='r'){ const s=S.hz.spots[d.i], md=Math.min(ovW,ovH), ex=(p[0]-s[0])*ovW, ey=(p[1]-s[1])*ovH; s[2]=+Math.max(.02,Math.min(1.5,Math.hypot(ex,ey)/md)).toFixed(4); }
+  else if(d.k==='p'){ S.hz.pts[d.i]=[+clamp01(d.o[0]+dx).toFixed(4),+clamp01(d.o[1]+dy).toFixed(4),d.o[2]]; }
+  else if(d.k==='pr'){ const s=S.hz.pts[d.i], md=Math.min(ovW,ovH), ex=(p[0]-s[0])*ovW, ey=(p[1]-s[1])*ovH; s[2]=+Math.max(.04,Math.min(2,Math.hypot(ex,ey)/md)).toFixed(4); }
   else if(d.k==='paint'){ const a=d.last, md=Math.min(ovW,ovH), step=Math.max(.15,S.hz.size/100*.25*md), dist=Math.hypot((p[0]-a[0])*ovW,(p[1]-a[1])*ovH), n=Math.floor(dist/step);
     for(let j=1;j<=n;j++){ const q=[a[0]+(p[0]-a[0])*j/n,a[1]+(p[1]-a[1])*j/n]; dab(q); d.last=q; } return; }
   hzDraw(); hzSummary();
 });
 function endDrag(){ if(!hzDrag) return; const k=hzDrag.k; hzDrag=null;
-  if(window.ttiCommit) ttiCommit(k==='paint'?'Paint':k==='a'||k==='b'?'Sweep':'Spot'); hzSync(); }
+  if(window.ttiCommit) ttiCommit(k==='paint'?'Paint':k==='a'||k==='b'?'Sweep':k==='p'||k==='pr'?'Colour point':'Spot'); hzSync(); }
 OV.addEventListener('pointerup',endDrag); OV.addEventListener('pointercancel',endDrag);
 OV.addEventListener('pointerleave',()=>{ const c=document.getElementById('hzCur'); if(c) c.setAttribute('r',0); });
 /* the brush: soft dabs that build up where you go over them again */
@@ -3413,10 +3616,12 @@ $('typeBtn').click();
   {const t=$('typeText');if(t){const w=document.createElement('div');w.className='txt-wrap';t.parentNode.insertBefore(w,t);w.append(t);key(w,'Text','text');}}
   /* the haze (Text to Image): its settings live in S.hz, so each is compared there */
   const hk=(w,label,ks)=>{ks=[].concat(ks);reg(w,label,p=>ks.some(k=>!same(p.hz[k],START.hz[k])),p=>ks.forEach(k=>p.hz[k]=JSON.parse(JSON.stringify(START.hz[k]))));};
-  Object.entries({hzBlur:'blur',hzMelt:'melt',hzGlow:'glow',hzFlow:'flow',hzGrain:'grain',hzSize:'size',hzSpeed:'speed',hzAmount:'amount'}).forEach(([id,k])=>{const inp=$(id),w=inp&&inp.closest('.ctl.rng');if(w)hk(w,words(w.querySelector('.lbl')),k);});
-  [['hzSweep',['sweep','sa','sb']],['hzBrush','brush'],['hzGrad','grad'],['hzOver','over'],['hzDrift','drift']].forEach(([id,k])=>{const t=$(id);if(t)hk(t,words(t.querySelector('span')),k);});
+  Object.entries({hzBlur:'blur',hzMelt:'melt',hzGlow:'glow',hzFlow:'flow',hzGrain:'grain',hzSize:'size',hzSpeed:'speed',hzAmount:'amount',
+    hzN:'n',hzW:'w',hzSteps:'steps',hzCell:'cell',hzRep:'rep',hzShift:'shift',hzRim:'rim',hzRimW:'rimw',hzRelief:'relief',hzRN:'rn',hzRStr:'rstr',hzBevel:'bevel',hzFringe:'fringe',hzAngle:'rangle'}).forEach(([id,k])=>{const inp=$(id),w=inp&&inp.closest('.ctl.rng');if(w)hk(w,words(w.querySelector('.lbl')),k);});
+  [['hzAll','all'],['hzSweep',['sweep','sa','sb']],['hzBrush','brush'],['hzGrad','grad'],['hzOver','over'],['hzDrift','drift'],['hzSnap','snap'],['hzDepth','depth'],['hzRefract','refract']].forEach(([id,k])=>{const t=$(id);if(t)hk(t,words(t.querySelector('span')),k);});
   {const st=$('hzStopN')&&$('hzStopN').closest('.stepper');if(st)hk(st,'Colours','stops');}
-  [['hzAdd','Spots','spots'],['hzPaintSeg','Paint','paint'],['hzPal','Palette','pal']].forEach(([id,lb,k])=>{const r=$(id)&&$(id).closest('.row');if(r)hk(r,lb,k);});
+  {const r=$('hzBySeg')&&$('hzBySeg').closest('.row');if(r)hk(r,'Colours by',['by','pts']);}
+  [['hzAdd','Spots','spots'],['hzPaintSeg','Paint','paint'],['hzPal','Palette','pal'],['hzEn','Energy','en'],['hzKindSeg','Glass','rkind']].forEach(([id,lb,k])=>{const r=$(id)&&$(id).closest('.row');if(r)hk(r,lb,k);});
   reg(document.querySelector('.stepper'),'Bands',p=>p.nBands!==START.nBands,p=>{p.nBands=START.nBands;p.edges=evenEdges(p.nBands);
     p.states.forEach((s,i)=>{if(!s.userColor)s.color=rampColor(i,p.nBands);});});
   reg($('resetEdges')&&$('resetEdges').parentElement,'Thresholds',p=>!near(p.edges,evenEdges(p.nBands)),p=>{p.edges=evenEdges(p.nBands);});
