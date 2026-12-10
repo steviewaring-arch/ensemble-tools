@@ -172,11 +172,11 @@
   /* the haze (Text to Image): its settings live in S.hz, so each is compared there */
   const hk=(w,label,ks)=>{ks=[].concat(ks);reg(w,label,p=>ks.some(k=>!same(p.hz[k],START.hz[k])),p=>ks.forEach(k=>p.hz[k]=JSON.parse(JSON.stringify(START.hz[k]))));};
   Object.entries({hzBlur:'blur',hzMelt:'melt',hzGlow:'glow',hzFlow:'flow',hzGrain:'grain',hzSize:'size',hzSpeed:'speed',hzAmount:'amount',
-    hzN:'n',hzW:'w',hzSteps:'steps',hzCell:'cell',hzRep:'rep',hzShift:'shift',hzRim:'rim',hzRimW:'rimw',hzRelief:'relief',hzRN:'rn',hzRStr:'rstr',hzBevel:'bevel',hzFringe:'fringe',hzAngle:'rangle'}).forEach(([id,k])=>{const inp=$(id),w=inp&&inp.closest('.ctl.rng');if(w)hk(w,words(w.querySelector('.lbl')),k);});
-  [['hzAll','all'],['hzSweep',['sweep','sa','sb']],['hzBrush','brush'],['hzGrad','grad'],['hzOver','over'],['hzDrift','drift'],['hzSnap','snap'],['hzDepth','depth'],['hzRefract','refract']].forEach(([id,k])=>{const t=$(id);if(t)hk(t,words(t.querySelector('span')),k);});
+    hzN:'n',hzW:'w',hzSteps:'steps',hzCell:'cell',hzRep:'rep',hzShift:'shift',hzRim:'rim',hzRimW:'rimw',hzRelief:'relief',hzRN:'rn',hzRStr:'rstr',hzBevel:'bevel',hzFringe:'fringe',hzAngle:'rangle',hzShapeSoft:'soft'}).forEach(([id,k])=>{const inp=$(id),w=inp&&inp.closest('.ctl.rng');if(w)hk(w,words(w.querySelector('.lbl')),k);});
+  [['hzAll','all'],['hzShape',['shape','svg','sname','sx','sy','sw']],['hzSweep',['sweep','sa','sb']],['hzBrush','brush'],['hzGrad','grad'],['hzOver','over'],['hzDrift','drift'],['hzSnap','snap'],['hzDepth','depth'],['hzRefract','refract']].forEach(([id,k])=>{const t=$(id);if(t)hk(t,words(t.querySelector('span')),k);});
   {const st=$('hzStopN')&&$('hzStopN').closest('.stepper');if(st)hk(st,'Colours','stops');}
   {const r=$('hzBySeg')&&$('hzBySeg').closest('.row');if(r)hk(r,'Colours by',['by','pts']);}
-  [['hzAdd','Spots','spots'],['hzPaintSeg','Paint','paint'],['hzPal','Palette','pal'],['hzEn','Energy','en'],['hzKindSeg','Glass','rkind']].forEach(([id,lb,k])=>{const r=$(id)&&$(id).closest('.row');if(r)hk(r,lb,k);});
+  [['hzAdd','Spots','spots'],['hzPaintSeg','Paint','paint'],['hzPal','Palette','pal'],['hzEn','Energy','en'],['hzKindSeg','Glass','rkind'],['hzShapeSeg','Haze','sin']].forEach(([id,lb,k])=>{const r=$(id)&&$(id).closest('.row');if(r)hk(r,lb,k);});
   reg(document.querySelector('.stepper'),'Bands',p=>p.nBands!==START.nBands,p=>{p.nBands=START.nBands;p.edges=evenEdges(p.nBands);
     p.states.forEach((s,i)=>{if(!s.userColor)s.color=rampColor(i,p.nBands);});});
   reg($('resetEdges')&&$('resetEdges').parentElement,'Thresholds',p=>!near(p.edges,evenEdges(p.nBands)),p=>{p.edges=evenEdges(p.nBands);});

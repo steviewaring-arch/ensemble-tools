@@ -5,7 +5,7 @@ Drift, the gradient, the change dots and Reset, presets (its own and a Tutti one
     python3 tests/text_to_image_check.py            # Chromium (WebGL through SwiftShader)
     python3 tests/text_to_image_check.py webkit     # Safari's engine
 
-10 Dec 2026: 19 of 19 in both (Plain added); 0.3: 24 of 24 (energies, colour points, depth, refract, Whole canvas, an older preset)."""
+10 Dec 2026: 19 of 19 in both (Plain added); 0.3: 24 of 24 (energies, colour points, depth, refract, Whole canvas, an older preset); 0.4: 25 of 25 (Where › Shape)."""
 import sys, json, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from serve import start
@@ -169,6 +169,24 @@ with sync_playwright() as p:
         r=pg.evaluate('[S.hz.blur,S.hz.en,S.hz.pts.length,S.hz.rep,S.hz.refract]'); assert r==[40,'cloud',3,1,False], r
         return 'a 0.2 preset opens, the new settings at their defaults'
     check('a 0.2 preset', old_preset)
+    def shape():
+        star='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><path fill="#0a0" d="M20 50 L100 5 L180 50 L100 95 Z"/><circle cx="100" cy="50" r="18" fill="#00f"/></svg>'
+        open('/tmp/logo.svg','w').write(star)
+        pg.evaluate("S.hz.sweep=true;S.hz.spots=[];S.hz.all=false;hzSync()"); pg.wait_for_timeout(200); s0=canvas_sig(pg)
+        pg.set_input_files('#hzShapeIn','/tmp/logo.svg'); pg.wait_for_timeout(700)
+        r=pg.evaluate('[S.hz.shape,S.hz.sname,S.hz.sweep,shapeImg.ok,hazeOn()]'); s1=canvas_sig(pg)
+        assert r==[True,'logo.svg',False,True,True], r
+        pg.click('#hzShapeSeg button[data-v=out]'); pg.wait_for_timeout(400); s2=canvas_sig(pg)
+        pg.keyboard.press('Escape'); c=pg.locator('.hz-ov [data-k=sm]').bounding_box(); x,y=c['x']+c['width']/2,c['y']+c['height']/2
+        pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x+80,y+30,steps=5); pg.mouse.up(); pg.wait_for_timeout(300)
+        k=pg.locator('.hz-ov [data-k=ss]').bounding_box(); kx,ky=k['x']+k['width']/2,k['y']+k['height']/2
+        pg.mouse.move(kx,ky); pg.mouse.down(); pg.mouse.move(kx+60,ky,steps=5); pg.mouse.up(); pg.wait_for_timeout(300)
+        m=pg.evaluate('[S.hz.sx,S.hz.sy,S.hz.sw]'); p=pg.evaluate('JSON.parse(JSON.stringify(getPreset().hz)).svg.length')
+        pg.click('#undoBtn'); pg.wait_for_timeout(300); u=pg.evaluate('S.hz.sw')
+        pg.evaluate("S.hz.shape=false;S.hz.sweep=true;S.hz.sin='in';hzSync()")
+        assert s0!=s1 and s1!=s2 and m[0]>0.5 and m[2]>0.5 and p>100 and u<m[2], (s0!=s1,s1!=s2,m,p,u)
+        return f'upload takes over from the Sweep, Inside/Outside, moved and sized {m}, kept in presets, Undo'
+    check('Where › Shape (an SVG steers the haze)', shape)
     check('handles hidden with Haze shut', lambda: (pg.click('.card[data-id=haze] .card-toggle'), pg.wait_for_timeout(400), pg.evaluate("getComputedStyle(document.querySelector('.hz-ov')).display"))[2])
     check('no page errors', lambda: (lambda e: 'none' if not e else (_ for _ in ()).throw(Exception('; '.join(e[:3]))))(errs))
     b.close()

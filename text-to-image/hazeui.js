@@ -13,7 +13,7 @@ const MASK=document.createElement('canvas'), mctx=MASK.getContext('2d');
 const PAINT=document.createElement('canvas'), pnctx=PAINT.getContext('2d');
 const GRAD=document.createElement('canvas'); GRAD.width=256; GRAD.height=1;
 const hzT0=performance.now();
-function hazeOn(){ const h=S.hz; return (h.blur>0&&(h.all||h.sweep||h.spots.length>0||painted))||(h.grad&&h.over)||h.refract; }
+function hazeOn(){ const h=S.hz; return (h.blur>0&&(h.all||h.sweep||h.spots.length>0||painted||(h.shape&&!!h.svg)))||(h.grad&&h.over)||h.refract; }
 function hzMoving(){ return !!(S.hz.drift&&hazeOn()); }
 function hzTime(){ return (performance.now()-hzT0)/1000; }
 
@@ -46,7 +46,34 @@ function drawMask(t){
   for(const p of P.sp){ const r=Math.max(1,p[2]*md), g=x.createRadialGradient(p[0]*w,p[1]*h,0,p[0]*w,p[1]*h,r);
     SMOOTH.forEach(([s,v])=>g.addColorStop(s,grey(1-v))); x.fillStyle=g; x.fillRect(0,0,w,h); }
   if(painted){ x.globalCompositeOperation='lighter'; x.drawImage(PAINT,0,0); }
+  if(S.hz.shape&&shapeImg.ok){ x.globalCompositeOperation='lighten'; x.drawImage(shapeMask(w,h),0,0); }
   x.globalCompositeOperation='source-over';
+}
+/* ---- Where › Shape: a logo or shape of your own steers the haze ----
+   Its silhouette (any colour it's drawn in becomes white) is placed by its middle (sx, sy, shares of the canvas)
+   and its width (sw, a share of the canvas's width), softened by shrinking and growing it back (works in every
+   browser, unlike a canvas blur filter), and laid into the mask – or, Outside, everything but it. */
+const shapeImg={img:null,ok:false,ar:1,ver:0}, SHC=document.createElement('canvas'), SHS=document.createElement('canvas');
+function loadShape(src){
+  shapeImg.src=src||''; shapeImg.ok=false; if(!src){ shapeImg.img=null; shapeImg.ver++; return; }
+  const im=new Image(); im.onload=()=>{ shapeImg.img=im; shapeImg.ar=(im.naturalWidth||im.width||1)/(im.naturalHeight||im.height||1); shapeImg.ok=true; shapeImg.ver++; ovKey=''; hzSync(); };
+  im.onerror=()=>{ status('That shape couldn’t be read – try an SVG or a PNG'); };
+  im.src=src.startsWith('data:')?src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
+}
+function shapeBox(W,H){ const h=S.hz, w=h.sw*W, ht=w/shapeImg.ar; return [h.sx*W-w/2,h.sy*H-ht/2,w,ht]; }
+function shapeMask(w,h){
+  if(SHC.width!==w||SHC.height!==h){ SHC.width=w; SHC.height=h; }
+  const x=SHC.getContext('2d'), [bx,by,bw,bh]=shapeBox(w,h);
+  x.globalCompositeOperation='source-over'; x.clearRect(0,0,w,h); x.drawImage(shapeImg.img,bx,by,bw,bh);
+  x.globalCompositeOperation='source-in'; x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.globalCompositeOperation='source-over';
+  const soft=S.hz.soft/100*.12*Math.min(w,h);
+  if(soft>.5){ for(let k=0;k<2;k++){ const f=Math.max(1,soft/2.2), sw=Math.max(2,Math.round(w/f)), sh=Math.max(2,Math.round(h/f));
+      SHS.width=sw; SHS.height=sh; const y=SHS.getContext('2d'); y.imageSmoothingEnabled=true; y.imageSmoothingQuality='high'; y.drawImage(SHC,0,0,sw,sh);
+      x.clearRect(0,0,w,h); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(SHS,0,0,w,h); } }
+  if(S.hz.sin==='out'){ x.globalCompositeOperation='xor'; x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.globalCompositeOperation='source-over';
+    /* xor leaves the outside opaque white and the inside clear; lay it on black so it reads as grey */
+    SHS.width=w; SHS.height=h; const y=SHS.getContext('2d'); y.fillStyle='#000'; y.fillRect(0,0,w,h); y.drawImage(SHC,0,0); return SHS; }
+  SHS.width=w; SHS.height=h; const y=SHS.getContext('2d'); y.fillStyle='#000'; y.fillRect(0,0,w,h); y.drawImage(SHC,0,0); return SHS;
 }
 /* the gradient, built in OKLCH (OKLab's lightness, strength and hue) with smooth steps (Catmull-Rom), so its
    colours meet through the hues between them – blue to orange by way of violet and pink – never through grey,
@@ -74,7 +101,7 @@ function hzCompose(force){
   if(!hazeOn()||!HZ){ const k='plain|'+inkVer+'|'+S.bg; if(force||k!==hzLast){ plain(); hzLast=k; } return; }
   const h=S.hz, t=hzMoving()?hzTime():0;
   if(hzInk!==inkVer){ HZ.setInk(INK); hzInk=inkVer; }
-  const mk=JSON.stringify([h.all,h.sweep,h.sa,h.sb,h.spots,hzPaintVer,out.width,out.height,t,hzMoving()&&[h.speed,h.amount]]);
+  const mk=JSON.stringify([h.all,h.sweep,h.sa,h.sb,h.spots,h.shape&&[shapeImg.ver,shapeImg.ok,h.sx,h.sy,h.sw,h.sin,h.soft],hzPaintVer,out.width,out.height,t,hzMoving()&&[h.speed,h.amount]]);
   if(mk!==hzMaskKey){ drawMask(t); HZ.setMask(MASK); hzMaskKey=mk; }
   const gk=h.stops.join(); if(gk!==hzGradKey){ drawGrad(); HZ.setGradient(GRAD); hzGradKey=gk; }
   const o=hzParams(t), ck=JSON.stringify([inkVer,mk,gk,o]);
@@ -109,11 +136,19 @@ hzRange('hzN','n'); hzRange('hzW','w'); hzRange('hzSteps','steps'); hzRange('hzC
 hzRange('hzRim','rim'); hzRange('hzRimW','rimw'); hzRange('hzRelief','relief'); hzRange('hzRN','rn'); hzRange('hzRStr','rstr'); hzRange('hzBevel','bevel'); hzRange('hzFringe','fringe'); hzRange('hzAngle','rangle',v=>v+'°');
 $('hzRep').addEventListener('input',()=>hzSync());
 function hzToggle(id,key,after){ $(id).onclick=()=>{ S.hz[key]=!S.hz[key]; hzSync(); if(after) after(); }; }
-hzToggle('hzAll','all'); hzToggle('hzSweep','sweep'); hzToggle('hzBrush','brush'); hzToggle('hzGrad','grad'); hzToggle('hzOver','over'); hzToggle('hzDrift','drift');
+hzToggle('hzAll','all'); hzToggle('hzSweep','sweep'); hzToggle('hzShape','shape'); hzToggle('hzBrush','brush'); hzToggle('hzGrad','grad'); hzToggle('hzOver','over'); hzToggle('hzDrift','drift');
 hzToggle('hzSnap','snap'); hzToggle('hzDepth','depth'); hzToggle('hzRefract','refract');
 $('hzEn').onchange=e=>{ S.hz.en=e.target.value; hzSync(); };
 function hzSeg(id,key){ $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.hz[key]=b.dataset.v; hzSync(); }); }
-hzSeg('hzBySeg','by'); hzSeg('hzKindSeg','rkind');
+hzSeg('hzBySeg','by'); hzSeg('hzKindSeg','rkind'); hzSeg('hzShapeSeg','sin'); hzRange('hzShapeSoft','soft');
+$('hzShapeIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const rd=new FileReader(), svg=/svg/.test(f.type)||/\.svg$/i.test(f.name);
+  rd.onload=()=>{ const v=rd.result; if(v.length>600000){ status('That file is large – it works, but won’t be kept in presets'); }
+    S.hz.svg=v; S.hz.sname=f.name; S.hz.shape=true;
+    /* the first shape takes over from the Sweep, so the haze follows it straight away */
+    if(S.hz.sweep&&!S.hz.spots.length&&!painted){ S.hz.sweep=false; status('The haze now follows '+f.name+' – the Sweep is off'); }
+    loadShape(v); hzSync(); if(window.ttiCommit) ttiCommit('Shape'); };
+  if(svg) rd.readAsText(f); else rd.readAsDataURL(f); };
 $('hzPaintSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.hz.paint=b.dataset.v; hzSync(); });
 $('hzPal').innerHTML=Object.keys(HZP).map(k=>'<option value="'+k+'">'+k+'</option>').join('')+'<option value="Custom" disabled>Custom</option>';
 $('hzPal').onchange=e=>{ const p=HZP[e.target.value]; if(!p) return; S.hz.pal=e.target.value; S.hz.stops=p.slice(); hzSync(); };
@@ -137,7 +172,7 @@ function addSpot(x,y){ S.hz.spots.push([+x.toFixed(4),+y.toFixed(4),0.18]); hzSe
 function removeSpot(){ const s=S.hz.spots; if(!s.length) return; const i=hzSel>=0&&hzSel<s.length?hzSel:s.length-1; s.splice(i,1); hzSel=-1; hzSync(); if(window.ttiCommit) ttiCommit('Remove spot'); }
 $('hzClearPaint').onclick=()=>{ pnctx.clearRect(0,0,PAINT.width,PAINT.height); painted=false; hzPaintVer++; hzSync(); status('Painting cleared'); };
 function hzSummary(){ const h=S.hz, w=[];
-  if(!hazeOn()) w.push('None'); else { w.push($('hzEn').selectedOptions[0]?$('hzEn').selectedOptions[0].text:''); if(h.all) w.push('Whole canvas'); else if(h.sweep) w.push('Sweep'); if(h.spots.length) w.push(h.spots.length+(h.spots.length===1?' spot':' spots')); if(painted) w.push('Painted'); w.push(h.grad?h.pal:'Own colours'); if(h.depth) w.push('Depth'); if(h.refract) w.push(h.rkind==='flutes'?'Flutes':'Ribs'); if(h.drift) w.push('Drift'); }
+  if(!hazeOn()) w.push('None'); else { w.push($('hzEn').selectedOptions[0]?$('hzEn').selectedOptions[0].text:''); if(h.all) w.push('Whole canvas'); else if(h.sweep) w.push('Sweep'); if(h.shape&&h.svg) w.push(h.sname||'Shape'); if(h.spots.length) w.push(h.spots.length+(h.spots.length===1?' spot':' spots')); if(painted) w.push('Painted'); w.push(h.grad?h.pal:'Own colours'); if(h.depth) w.push('Depth'); if(h.refract) w.push(h.rkind==='flutes'?'Flutes':'Ribs'); if(h.drift) w.push('Drift'); }
   hzSummary.text=w.join(' · '); }
 /* everything in the section from S.hz – after Undo, a preset, or a change made on the canvas */
 function hzSync(){
@@ -145,9 +180,12 @@ function hzSync(){
   syncPts();
   [['hzBlur','blur'],['hzMelt','melt'],['hzGlow','glow'],['hzFlow','flow'],['hzGrain','grain'],['hzSize','size',v=>v+'%'],['hzSpeed','speed'],['hzAmount','amount'],
    ['hzN','n'],['hzW','w'],['hzSteps','steps'],['hzCell','cell'],['hzRep','rep',repText],['hzShift','shift'],['hzRim','rim'],['hzRimW','rimw'],['hzRelief','relief'],
-   ['hzRN','rn'],['hzRStr','rstr'],['hzBevel','bevel'],['hzFringe','fringe'],['hzAngle','rangle',v=>v+'°']].forEach(([id,k,f])=>{
+   ['hzRN','rn'],['hzRStr','rstr'],['hzBevel','bevel'],['hzFringe','fringe'],['hzAngle','rangle',v=>v+'°'],['hzShapeSoft','soft']].forEach(([id,k,f])=>{
     const el=$(id); if(!el) return; if(+el.value!==h[k]) el.value=h[k]; $(id+'V').textContent=f?f(h[k]):h[k]; });
-  $('hzAll').classList.toggle('on',h.all); $('hzSweep').classList.toggle('on',h.sweep); $('hzBrush').classList.toggle('on',h.brush); $('hzBrushGrp').hidden=!h.brush;
+  $('hzAll').classList.toggle('on',h.all); $('hzSweep').classList.toggle('on',h.sweep);
+  $('hzShape').classList.toggle('on',h.shape); $('hzShapeGrp').hidden=!h.shape; $('hzShapeName').textContent=h.sname||'None yet';
+  $('hzShapeSeg').querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===h.sin; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  if((h.svg||'')!==(shapeImg.src||'')){ shapeImg.src=h.svg||''; loadShape(h.svg); } $('hzBrush').classList.toggle('on',h.brush); $('hzBrushGrp').hidden=!h.brush;
   $('hzGrad').classList.toggle('on',h.grad); $('hzGradRow').classList.toggle('on',h.grad); $('hzGradGrp').hidden=!h.grad;
   $('hzOver').classList.toggle('on',h.over);
   $('hzDrift').classList.toggle('on',h.drift); $('hzDriftRow').classList.toggle('on',h.drift); $('hzDriftGrp').hidden=!h.drift;
@@ -189,7 +227,7 @@ function hzPlace(){
 }
 function hzDraw(){
   if(!ovW) return;
-  const h=S.hz, md=Math.min(ovW,ovH), place=h.grad&&h.by==='place', key=JSON.stringify([ovW,ovH,h.sweep,h.sa,h.sb,h.spots,hzSel,h.brush,place,place&&h.pts,place&&h.stops]);
+  const h=S.hz, md=Math.min(ovW,ovH), place=h.grad&&h.by==='place', shp=h.shape&&shapeImg.ok, key=JSON.stringify([ovW,ovH,h.sweep,h.sa,h.sb,h.spots,hzSel,h.brush,place,place&&h.pts,place&&h.stops,shp&&[h.sx,h.sy,h.sw,shapeImg.ver]]);
   if(key===ovKey) return; ovKey=key;
   const X=v=>(v*ovW).toFixed(1), Y=v=>(v*ovH).toFixed(1); let g='';
   let dots='';   /* every ring first, every dot on top – a ring never takes a dot's drag */
@@ -206,6 +244,10 @@ function hzDraw(){
     g+='<circle class="hz-ring pt" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/><circle class="hz-grab" data-k="pr" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="'+r+'"/>';
     dots+='<circle class="hz-h hz-p" data-k="p" data-i="'+i+'" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="9"><title>Colour '+(i+1)+'</title></circle>';
     pc+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="6" fill="'+col+'"/>'; }); }
+  if(shp){ const [bx,by,bw,bh]=shapeBox(ovW,ovH);
+    g+='<rect class="hz-line" x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'"/>';
+    dots+='<circle class="hz-h hz-c" data-k="sm" cx="'+(bx+bw/2).toFixed(1)+'" cy="'+(by+bh/2).toFixed(1)+'" r="6"><title>Move the shape</title></circle>'+
+      '<rect class="hz-h hz-sz" data-k="ss" x="'+(bx+bw-6).toFixed(1)+'" y="'+(by+bh-6).toFixed(1)+'" width="12" height="12" rx="2"><title>Size the shape</title></rect>'; }
   g+=dots+'<circle class="hz-cur" id="hzCur" r="0" cx="-99" cy="-99"/>';
   OV.innerHTML=g; OVC.innerHTML=pc;
 }
@@ -218,7 +260,7 @@ OV.addEventListener('pointerdown',e=>{
   if(k){ e.preventDefault(); e.stopPropagation(); OV.setPointerCapture(e.pointerId);
     const i=+t.dataset.i; if(k==='c'||k==='r'){ hzSel=i; $('hzRemove').disabled=false; }
     const s=k==='c'||k==='r'?S.hz.spots[i]:k==='p'||k==='pr'?S.hz.pts[i]:null;
-    hzDrag={k,i,p0:p,o:k==='a'?S.hz.sa.slice():k==='b'?S.hz.sb.slice():s.slice()}; ovKey=''; hzDraw(); return; }
+    hzDrag={k,i,p0:p,o:k==='a'?S.hz.sa.slice():k==='b'?S.hz.sb.slice():k==='sm'||k==='ss'?[S.hz.sx,S.hz.sy,S.hz.sw]:s.slice()}; ovKey=''; hzDraw(); return; }
   if(S.hz.brush){ e.preventDefault(); OV.setPointerCapture(e.pointerId); hzDrag={k:'paint',last:p}; dab(p); }
 });
 OV.addEventListener('pointermove',e=>{
@@ -229,6 +271,8 @@ OV.addEventListener('pointermove',e=>{
   if(d.k==='a'||d.k==='b'){ const v=[+clamp01(d.o[0]+dx).toFixed(4),+clamp01(d.o[1]+dy).toFixed(4)]; if(d.k==='a') S.hz.sa=v; else S.hz.sb=v; }
   else if(d.k==='c'){ S.hz.spots[d.i]=[+clamp01(d.o[0]+dx).toFixed(4),+clamp01(d.o[1]+dy).toFixed(4),d.o[2]]; }
   else if(d.k==='r'){ const s=S.hz.spots[d.i], md=Math.min(ovW,ovH), ex=(p[0]-s[0])*ovW, ey=(p[1]-s[1])*ovH; s[2]=+Math.max(.02,Math.min(1.5,Math.hypot(ex,ey)/md)).toFixed(4); }
+  else if(d.k==='sm'){ S.hz.sx=+clamp01(d.o[0]+dx).toFixed(4); S.hz.sy=+clamp01(d.o[1]+dy).toFixed(4); }
+  else if(d.k==='ss'){ /* the corner sets the width; the middle stays put */ S.hz.sw=+Math.max(.03,Math.min(3,Math.abs(p[0]-d.o[0])*2)).toFixed(4); }
   else if(d.k==='p'){ S.hz.pts[d.i]=[+clamp01(d.o[0]+dx).toFixed(4),+clamp01(d.o[1]+dy).toFixed(4),d.o[2]]; }
   else if(d.k==='pr'){ const s=S.hz.pts[d.i], md=Math.min(ovW,ovH), ex=(p[0]-s[0])*ovW, ey=(p[1]-s[1])*ovH; s[2]=+Math.max(.04,Math.min(2,Math.hypot(ex,ey)/md)).toFixed(4); }
   else if(d.k==='paint'){ const a=d.last, md=Math.min(ovW,ovH), step=Math.max(.15,S.hz.size/100*.25*md), dist=Math.hypot((p[0]-a[0])*ovW,(p[1]-a[1])*ovH), n=Math.floor(dist/step);
@@ -236,7 +280,7 @@ OV.addEventListener('pointermove',e=>{
   hzDraw(); hzSummary();
 });
 function endDrag(){ if(!hzDrag) return; const k=hzDrag.k; hzDrag=null;
-  if(window.ttiCommit) ttiCommit(k==='paint'?'Paint':k==='a'||k==='b'?'Sweep':k==='p'||k==='pr'?'Colour point':'Spot'); hzSync(); }
+  if(window.ttiCommit) ttiCommit(k==='paint'?'Paint':k==='a'||k==='b'?'Sweep':k==='p'||k==='pr'?'Colour point':k==='sm'||k==='ss'?'Shape':'Spot'); hzSync(); }
 OV.addEventListener('pointerup',endDrag); OV.addEventListener('pointercancel',endDrag);
 OV.addEventListener('pointerleave',()=>{ const c=document.getElementById('hzCur'); if(c) c.setAttribute('r',0); });
 /* the brush: soft dabs that build up where you go over them again */

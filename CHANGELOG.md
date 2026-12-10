@@ -1,5 +1,13 @@
 # Changelog
 
+## 10 December 2026 – Text to Image 0.4: a shape of your own steers the haze
+
+- **Where › Shape** – upload a logo or shape (SVG, or a PNG with a clear background) and it says where the haze
+  goes: **Inside** it, or everywhere but (**Outside**), with a **Soft** edge. On the canvas, its middle dot moves
+  it and its corner sizes it. The first shape takes over from the Sweep (and says so). Kept in presets and Undo.
+- Tests: 25 of 25, Chromium and WebKit.
+
+
 ## 10 December 2026 – Text to Image 0.3: energies, energised colour, Depth, Refract
 
 - **Energy** – how the haze is drawn: Cloud (as before), Liquid (one hard, merged edge), Contour (rings, like op

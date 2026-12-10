@@ -1,4 +1,4 @@
-# Text to Image – handover (0.3, 10 December 2026)
+# Text to Image – handover (0.4, 10 December 2026)
 
 A proof of concept for a client job: Tutti's Type style on its own, with a haze laid over the finished words –
 pieces that show text as image, made big enough to crop into (the detail and the wider landscape of
@@ -48,7 +48,7 @@ live at `/text-to-image/`. The client isn't named anywhere in the repo, which is
    export sheet says so).
 
 ## The mask (where the haze goes)
-Whole canvas (0.3: full haze everywhere), Sweep (a ramp from the open dot, sharp, to the solid dot, full haze), Spots (each a centre and a ring – a share of
+Whole canvas (0.3: full haze everywhere), **Shape** (0.4: a logo or shape of your own – SVG or PNG – its silhouette placed by its middle and width, softened by shrinking and growing it back (`shapeMask()`), Inside or Outside; the file is kept in `S.hz.svg`, so in presets and Undo), Sweep (a ramp from the open dot, sharp, to the solid dot, full haze), Spots (each a centre and a ring – a share of
 the shorter side, so it stays round), and the Brush (soft dabs, built up; Erase takes away), added together on a
 512-px canvas. Positions are shares of the canvas, so they hold through Format and Resolution changes. Drift moves
 the spots and the sweep's solid end around where they were put and turns the Flow noise over; the handles stay
@@ -61,7 +61,7 @@ paint, size, grad, pal, stops, over, drift, speed, amount. The painting itself i
 Tutti presets load (their Type settings; a Marks preset comes in as Type).
 
 ## Tests
-`tests/text_to_image_check.py` – 24 checks, Chromium and WebKit (10 Dec, 0.3: 24 of 24 in both).
+`tests/text_to_image_check.py` – 25 checks, Chromium and WebKit (10 Dec, 0.4: 25 of 25 in both).
 
 ## Not done yet / ideas
 - Big canvases to crop from (Max is 2,800 px; Safari tops out around 8,000 before tiling).

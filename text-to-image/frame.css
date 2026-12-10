@@ -289,6 +289,7 @@
   .hz-ovc{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:4}
   .hz-ov .hz-p{fill:#000;fill-opacity:.001;stroke-width:2}
   .hz-ov .hz-ring.pt{stroke-dasharray:2 4;opacity:.6}
+  .hz-ov .hz-sz{fill:#fff;cursor:nwse-resize}
   #hzLook select{width:100%}
   #hzDepthGrp>.toggle,#hzRefractGrp>.toggle{display:grid;grid-template-columns:var(--lc) auto;column-gap:10px;align-items:center;min-height:var(--h-ctl);margin:0 0 10px}
   #hzGradGrp>.toggle#hzSnap{display:grid}

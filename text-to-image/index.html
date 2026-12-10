@@ -195,6 +195,14 @@ Image</textarea>
           <input type="range" id="hzSize" min="2" max="50" step="1" value="14">
           <div class="card-tools"><a id="hzClearPaint" title="Take away everything painted">Clear painting</a></div>
         </div>
+        <div class="toggle" id="hzShape"><div class="box"></div><span>Shape<i class="q" data-tip="A logo or shape of your own (SVG, or a PNG with a clear background) says where the haze goes – inside it, or everywhere but. On the canvas, drag its middle dot to move it and its corner to size it.">?</i></span></div>
+        <div class="brushgrp" id="hzShapeGrp" hidden>
+          <div class="row"><label class="lbl">File</label><div class="fontpick"><span class="hint" id="hzShapeName">None yet</span><label class="btn small" for="hzShapeIn">Upload</label></div></div>
+          <input id="hzShapeIn" type="file" accept=".svg,image/svg+xml,.png,image/png" hidden>
+          <div class="row"><label class="lbl">Haze<i class="q" data-tip="Inside: the haze fills the shape. Outside: everywhere but the shape, so it stays clear.">?</i></label><div class="seg" id="hzShapeSeg" role="group" aria-label="Haze in the shape"><button type="button" data-v="in" class="on">Inside</button><button type="button" data-v="out">Outside</button></div></div>
+          <div class="row"><label class="lbl" for="hzShapeSoft">Soft<i class="q" data-tip="How far the shape's edge fades into the haze.">?</i></label><span class="val" id="hzShapeSoftV">10</span></div>
+          <input type="range" id="hzShapeSoft" min="0" max="100" step="1" value="10">
+        </div>
       </div></div>
       </div>
       <div class="toggle-row sw-grp" id="hzGradRow"><div class="toggle on" id="hzGrad"><div class="box"></div><span>Gradient<i class="q" data-tip="Runs the haze through colours of your own, thin to dense, instead of the words' own colours glowing.">?</i></span></div></div>
@@ -253,7 +261,7 @@ Image</textarea>
           <label class="btn" for="loadPreset">Load preset</label>
           <input id="loadPreset" type="file" accept=".json,application/json" style="position:absolute;left:-9999px">
         </div>
-        <div class="hint">Saves every setting to a JSON file – not the source media, nor anything painted with the brush. Load a preset, then choose your source. Tutti presets load too: their Type settings come across.</div>
+        <div class="hint">Saves every setting to a JSON file, your haze shape included – not the source media, nor anything painted with the brush. Load a preset, then choose your source. Tutti presets load too: their Type settings come across.</div>
       </div>
     </section>
 
@@ -323,7 +331,7 @@ Image</textarea>
 <script>
 /*{{shared-gif}}*/
 /*{{shared-view}}*/
-const VERSION="0.3", MAXB=7, MINB=2;
+const VERSION="0.4", MAXB=7, MINB=2;
 
 const S={
   kind:null, baseName:null, aspect:'orig', arW:3, arH:4, zoom:1, grid:110, res:1200,
@@ -343,6 +351,7 @@ const S={
 };
 /* the haze's settings, and where each starts (haze.js, hazeui.js). A preset from before 0.3 takes these for anything it lacks. */
 const HZ_DEF={blur:68,melt:60,glow:45,flow:30,grain:8,all:false,sweep:true,sa:[0.5,0.78],sb:[0.5,0.14],spots:[],brush:false,paint:'add',size:14,
+  shape:false,svg:'',sname:'',sx:0.5,sy:0.5,sw:0.5,sin:'in',soft:10,
   en:'cloud',n:8,w:30,steps:5,cell:10,
   grad:true,pal:'Heat',stops:['#2a2fd4','#d91f5e','#ff7ab8','#fff04a'],by:'density',pts:[[0.2,0.28,0.3],[0.45,0.62,0.3],[0.7,0.3,0.3],[0.86,0.72,0.3]],rep:1,snap:true,shift:0,over:false,
   depth:false,rim:70,rimw:25,relief:40,refract:false,rkind:'ribs',rn:4,rstr:50,bevel:50,fringe:30,rangle:0,
