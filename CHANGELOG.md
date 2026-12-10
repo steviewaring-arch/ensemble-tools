@@ -1,5 +1,19 @@
 # Changelog
 
+## 10 December 2026 – Text to Image 0.5: Draw – As is or In words, for any source
+
+- **Words › Draw: As is | In words** – the first row of Words. **In words** is as before (built out of small words).
+  **As is** draws the source itself with the haze over it: type set plainly (what Source › Type › Style › Plain
+  did – that row has moved here), or now a **photo, video or the camera** as it is.
+- With a photo, the haze follows its tones: the darker a part, the denser the haze. **Cloud** with the words' own
+  colours keeps the photo, softened, its highlights blooming with Glow; **Gradient** recolours the whole photo
+  through the colours (its lightest parts take the first colour); the other energies, Depth, Refract and Where
+  all work on it the same way.
+- Save SVG is for type and words; with a photo, Save PNG (and the films) keep the photo and its haze.
+- With As is on, Mapping, Grid and Source blur step away; the Words summary reads "As is".
+- Tests: 26 of 26, Chromium and WebKit.
+
+
 ## 10 December 2026 – Text to Image 0.4: a shape of your own steers the haze
 
 - **Where › Shape** – upload a logo or shape (SVG, or a PNG with a clear background) and it says where the haze

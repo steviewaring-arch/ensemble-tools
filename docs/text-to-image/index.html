@@ -1376,8 +1376,6 @@
       <div id="typeBlock">
         <textarea id="typeText" placeholder="Type here…" style="margin-top:14px" aria-label="Words">Text to
 Image</textarea>
-        <div class="row" style="margin:14px 0 6px"><label class="lbl">Style<i class="q" data-tip="Plain: your text set as type, straight onto the canvas, with the haze over it. From words: the text drawn out of small words (Words and Mapping set how), as in Tutti.">?</i></label></div>
-        <div class="seg" id="plainSeg" role="group" aria-label="Style"><button type="button" data-v="plain">Plain</button><button type="button" data-v="words" class="on">From words</button></div>
         <div class="row plain-only" id="plainColRow" style="margin-top:14px"><label class="lbl" for="plainColor">Type colour</label>
           <div class="cswatch" id="plainSwatch"><input type="color" id="plainColor" value="#111111"></div></div>
         <div class="file" style="margin-top:12px"><label class="btn" for="fontIn">Upload typeface</label>
@@ -1442,6 +1440,7 @@ Image</textarea>
     <section class="card" data-id="words">
       <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Words</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
       <div class="card-body">
+      <div class="row grow" id="drawRow"><label class="lbl">Draw<i class="q" data-tip="As is: your source itself – type set plainly, or the photo, video or camera as it is – with the haze over it. In words: built out of small words, as in Tutti; the settings below and Mapping say how.">?</i></label><div class="seg" id="plainSeg" role="group" aria-label="Draw"><button type="button" data-v="plain">As is</button><button type="button" data-v="words" class="on">In words</button></div></div>
       <div class="card-tools"><a id="randomAll" title="New colours and settings, at random">Randomise</a></div>
       <div class="mixgrp typegrp only-type" id="typeGrp">
         <div class="row"><label class="lbl">Text<i class="q" data-tip="Per tone: each band has its own words, set in Mapping. Running: one passage runs through every stretch in reading order. Words take turns; a single letter is a word too.">?</i></label><div class="seg" id="tModeSeg" role="group" aria-label="Text"><button type="button" data-v="tone" class="on">Per tone</button><button type="button" data-v="run">Running</button></div></div>
@@ -2053,7 +2052,7 @@ function mountGuides(o){
   paint();
   return{draw,paint};
 }
-const VERSION="0.4", MAXB=7, MINB=2;
+const VERSION="0.5", MAXB=7, MINB=2;
 
 const S={
   kind:null, baseName:null, aspect:'orig', arW:3, arH:4, zoom:1, grid:110, res:1200,
@@ -2230,7 +2229,7 @@ function frameAR(){
   return 1;
 }
 /* the type's layout, at the type source's scale (1400 wide, the frame's shape): drawn into the type source
-   (black, to be read as tone) or – Plain – straight onto the words' layer in its own colour */
+   (black, to be read as tone) or – As is – straight onto the words' layer in its own colour */
 function setType(x,W,H,fill){
   x.textBaseline='middle';
   const fam=S.userFont?'UserType':'"aktiv-grotesk","Aktiv Grotesk","Helvetica Neue",Arial,sans-serif';
@@ -2273,10 +2272,13 @@ function renderType(){
   setType(x,W,H,fill);
   S.sampleDirty=true;
 }
-/* Plain: the same layout at the canvas's own size – placed as the type source would be (centred, Scale
-   applied) – so switching between Plain and From words keeps the type where it was */
-function isPlain(){ return S.plain&&S.kind==='type'; }
+/* As is: type in the same layout at the canvas's own size – placed as the type source would be (centred, Scale
+   applied) – so switching between As is and In words keeps the type where it was */
+/* As is: the source drawn as it is – type set plainly (in its Type colour), or the photo, video or camera itself */
+function isPlain(){ return !!S.plain; }
+function isPhoto(){ return isPlain()&&!!S.kind&&S.kind!=='type'; }
 function drawPlain(x){
+  if(S.kind&&S.kind!=='type'){ drawCover(x,out.width,out.height); return; }
   const W=out.width, H=out.height, B=1400, BH=Math.max(1,Math.round(B/frameAR())), k=Math.max(W/B,H/BH)*S.zoom;
   x.save(); x.translate(W/2,H/2); x.scale(k,k); x.translate(-B/2,-BH/2);
   setType(x,B,BH,S.plainColour); x.restore();
@@ -2286,9 +2288,12 @@ function syncPlain(){
   document.querySelectorAll('#plainSeg button').forEach(b=>{ const on=(b.dataset.v==='plain')===S.plain; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
   $('plainColor').value=S.plainColour; $('plainSwatch').style.background=S.plainColour;
   $('plainColRow').style.display=S.plain?'':'none';
-  /* what only the words use goes away while the type is plain */
-  ['words','mapping'].forEach(id=>{ const c=document.querySelector('.card[data-id="'+id+'"]'); if(c) c.style.display=p?'none':''; });
-  ['grid','sblur'].forEach(id=>{ const e=$(id), w=e&&(e.closest('.ctl')||e); if(w) w.style.display=p?'none':''; if(w===e&&e.previousElementSibling) e.previousElementSibling.style.display=p?'none':''; });
+  /* what only the words use goes away while the source is drawn as it is: the rest of this section, Mapping,
+     and Canvas's Grid and Source blur */
+  const wb=document.querySelector('.card[data-id="words"] .card-body'); if(wb) [...wb.children].forEach(e=>{ if(e.id!=='drawRow'&&!e.classList.contains('cx')) e.style.display=p?'none':''; });
+  const mp=document.querySelector('.card[data-id="mapping"]'); if(mp) mp.style.display=p?'none':'';
+  ['grid','sblur'].forEach(id=>{ const e=$(id); if(!e) return; const w=e.closest('.ctl'), row=e.previousElementSibling;
+    if(w){ w.style.display=p?'none':''; e.style.display=''; if(row) row.style.display=''; } else { e.style.display=p?'none':''; if(row) row.style.display=p?'none':''; } });
   [$('tGrad')].forEach(e=>{ if(e) e.style.display=S.plain?'none':''; });
   const ga=S.typeGrad&&!S.plain; $('gAngleRow').style.display=ga?'flex':'none'; const g=$('gAngle'), gw=g.closest('.ctl')||g; gw.style.display=ga?'':'none';
 }
@@ -2700,6 +2705,7 @@ $('exportOpen').addEventListener('click',()=>setTimeout(noteSvg,0));
 $('laneStill').addEventListener('click',()=>setTimeout(noteSvg,0));
 $('svgBtn').onclick=()=>{
   if(!S.kind) return;
+  if(isPhoto()){ status('SVG is for type and words – Save PNG keeps the photo and its haze'); return; }
   computeDims(); if(!sample()) return;
   const W=out.width,H=out.height, op=S.opacity<1?' opacity="'+S.opacity+'"':'';
   let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
@@ -3022,12 +3028,16 @@ function makeHaze(){
       l=l*l*l;m=m*m*m;s=s*s*s;return clamp(l2s(vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s)),0.,1.);}`;
   /* the colour pass */
   const COL=HEAD+NOISE+UPF+OK+`uniform sampler2D uL,uG,uGrad;uniform vec2 uTG,uRes;
-    uniform float uB,uMelt,uGlow,uMode,uOver,uEnergy,uN,uW,uCell,uRep,uSnap,uShift,uRim,uRimW,uRelief;uniform vec3 uBg;
+    uniform float uB,uMelt,uGlow,uMode,uOver,uEnergy,uN,uW,uCell,uRep,uSnap,uShift,uRim,uRimW,uRelief,uTone;uniform vec3 uBg;
     uniform vec3 uPC[8];uniform vec3 uPP[8];uniform float uNP;
     /* the field at a point: the blur that point gets, lifted with a soft curve – a wide blur spreads the words
        thin, and lifted back the haze reads as a body of tone (and, with Glow, as light), not as fading */
+    /* how dense the field is: the words' coverage – or, for a photo (Tone), how dark it is */
+    float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+    float dens(vec4 b){return uTone<.5?b.a:(1.-lum(b.rgb/max(b.a,.002)))*b.a;}
     float fieldAt(vec2 uv,out vec4 b){float m=clamp(maskAt(uv),0.,1.),l=m*uB;b=mix(texture2D(uL,uv),up(uv),clamp(l,0.,1.));
-      float k=4.5*smoothstep(0.,1.,m)*(.55+uGlow);return k<.01?b.a:(1.-exp(-b.a*k))/(1.-exp(-k));}
+      float a=dens(b),k=uTone>.5?0.:4.5*smoothstep(0.,1.,m)*(.55+uGlow);return k<.01?a:(1.-exp(-a*k))/(1.-exp(-k));}
+    /* (a photo's field is its darkness, straight – no build-up, or a full frame would all read as dense) */
     vec3 gradOk(float t){return toOk(texture2D(uGrad,vec2(clamp(t,.0005,.9995),.5)).rgb);}
     /* the gradient run once, or repeated: Snap back starts it again each time round (a crisp ridge), else it
        runs back down (smooth). Shift slides it along. */
@@ -3057,17 +3067,19 @@ function makeHaze(){
       float goo=smoothstep(t-w,t+w,ag),cov=mix(ag,goo,uMelt*smoothstep(0.,.12,m)*(1.-.6*hm*hm));
       /* the wider blur – Glow's bloom, and how far the haze reaches */
       vec4 G=bic(uG,v,uTG);vec3 gi=G.rgb/max(G.a,.002);
-      float kk=(1.+uGlow*3.)*(.7+.6*hm),val=1.-exp(-mix(ag,cov,.25)*kk);
+      float kk=(1.+uGlow*3.)*(.7+.6*hm),val=uTone>.5?smoothstep(0.,1.,mix(ag,cov,.25)):1.-exp(-mix(ag,cov,.25)*kk);
       /* where the haze takes over from the sharp words: a line of its own, liquid with Melt, curling with Flow */
       float ew=mix(.2,.025,uMelt),R=uOver>.5?1.:smoothstep(.3-ew,.3+ew,m);
       bool depth=uRim>0.||uRelief>0.;
       vec3 inkOk=toOk(ink);vec2 q=gl_FragCoord.xy;
       if(uEnergy<.5){
         /* Cloud – soft light */
-        if(uMode<.5){float g=clamp(G.a*(1.+4.5*hm*(.55+uGlow)),0.,1.)*uGlow*hm;
-          col=mix(uBg,ink,cov);vec3 gc=mix(gi,vec3(1.),.6);col=1.-(1.-col)*(1.-gc*clamp(g*1.2,0.,1.));
+        /* a photo keeps its own picture, softened; its highlights bloom (Glow), where type's ink glows */
+        if(uMode<.5){float gs=uTone>.5?lum(gi)*G.a:G.a,g=clamp(gs*(1.+4.5*hm*(.55+uGlow)),0.,1.)*uGlow*hm;
+          col=mix(uBg,ink,uTone>.5?b.a:cov);vec3 gc=mix(gi,vec3(1.),.6);col=1.-(1.-col)*(1.-gc*clamp(g*1.2,0.,1.));
           if(depth)col=mix(col,fromOk(depthOk(toOk(col),ag)),step(.02,cov));}
-        else{float aw=1.-exp(-G.a*kk*2.5),pw=mix(.16,.025,uMelt),pres=max(smoothstep(.2-pw,.2+pw,aw),smoothstep(0.,.06,val));
+        else{float aw=1.-exp(-dens(G)*kk*2.5),pw=mix(.16,.025,uMelt),pres=max(smoothstep(.2-pw,.2+pw,aw),smoothstep(0.,.06,val));
+          if(uTone>.5)pres=1.;   /* a photo is coloured everywhere – its light parts take the first colour */
           vec3 c=colourOk(val,inkOk);if(depth)c=depthOk(c,ag);
           col=mix(sharp,mix(uBg,fromOk(c),pres),R);}
       }else{
@@ -3173,7 +3185,7 @@ function makeHaze(){
     bind(0,inkT,U.uL);bind(1,top.t,U.uUp);bind(2,maskT,U.uMask);bind(3,G.t,U.uG);bind(4,gradT,U.uGrad);
     gl.uniform2f(U.uTU,1/top.w,1/top.h);gl.uniform2f(U.uTG,1/G.w,1/G.h);gl.uniform2f(U.uRes,W,H);gl.uniform1f(U.uB,B);
     [['uMelt','melt'],['uGlow','glow'],['uMode','mode'],['uOver','over'],['uEnergy','energy'],['uN','n'],['uW','w'],['uCell','cell'],['uRep','rep'],['uSnap','snap'],
-     ['uShift','shift'],['uRim','rim'],['uRimW','rimW'],['uRelief','relief']].forEach(([k,n])=>f1(U,k,+o[n]||0));
+     ['uShift','shift'],['uRim','rim'],['uRimW','rimW'],['uRelief','relief'],['uTone','tone']].forEach(([k,n])=>f1(U,k,+o[n]||0));
     const bg=o.bg||[1,1,1];gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);
     const pts=(o.points||[]).slice(0,8);f1(U,'uNP',pts.length);
     if(pts.length){const pc=new Float32Array(24),pp=new Float32Array(24);pts.forEach((p,i)=>{pc.set(p.ok,i*3);pp.set([p.x,p.y,p.r],i*3);});
@@ -3308,7 +3320,7 @@ function hzParams(t){
   const points=h.grad&&h.by==='place'?h.stops.map((c,i)=>{ const p=h.pts[i]; let x=p[0],y=p[1],r=p[2];
     if(mv){ const d=driftOf(i+11,t); x+=d[0]*md/out.width; y+=d[1]*md/out.height; r*=d[2]; }
     return {x,y:1-y,r:r*md/out.height,ok:okOf(c)}; }).slice(0,8):[];   /* the shader measures in canvas heights */
-  return {blur:h.blur/100,melt:h.melt/100,glow:h.glow/100,grain:h.grain/100,bg:rgb01(S.bg),flow:h.flow/100,time:w,seed:mv?Math.floor(t*30)%251:0,
+  return {tone:isPhoto()?1:0,blur:h.blur/100,melt:h.melt/100,glow:h.glow/100,grain:h.grain/100,bg:rgb01(S.bg),flow:h.flow/100,time:w,seed:mv?Math.floor(t*30)%251:0,
     energy:ENERGY[h.en]||0,n:h.en==='contour'?h.n:h.steps,w:h.w/100,cell:Math.max(2,h.cell*md/1000),
     mode:h.grad?(h.by==='place'?2:1):0,points,rep:h.by==='place'?1:h.rep,snap:h.snap?1:0,shift:h.shift/100+(mv&&h.rep>1?w*.08:0),over:h.grad&&h.over?1:0,
     rim:h.depth?h.rim/100:0,rimW:.05+h.rimw/100*.4,relief:h.depth?h.relief/100:0,
@@ -3519,10 +3531,10 @@ $('typeBtn').click();
       if(open)requestAnimationFrame(()=>syncRanges(b.closest('.card')));});});
   const label=sel=>{const o=sel&&sel.options[sel.selectedIndex];return o?o.text.replace(/\s*:\s*/,':').replace('…',''):'';};
   const SUM={
-    source:()=>S.kind?(($('srcName').textContent||'')+(isPlain()?' · Plain':'')):'No source',
+    source:()=>S.kind?($('srcName').textContent||''):'No source',
     canvas:()=>label($('aspect'))+(isPlain()?'':' · Grid '+$('grid').value),
     
-    words:()=>[S.tMode==='run'?'Running':'Per tone',S.tDir==='cols'?'Columns':'Rows',S.tFit==='keep'?'Keep shape':'Stretch'].join(' · '),
+    words:()=>isPlain()?'As is':['In words',S.tMode==='run'?'Running':'Per tone',S.tDir==='cols'?'Columns':'Rows'].join(' · '),
     mapping:()=>S.nBands+' bands',
     haze:()=>hzSummary.text||'',
     presets:()=>''};
@@ -3662,7 +3674,7 @@ $('typeBtn').click();
   [['tWeights','tWeights'],['tLink','tLink'],['tTrue','trueColour'],['tGrad','typeGrad'],['tFill','fill'],['tInvert','invert']].forEach(([id,k])=>{const t=$(id);if(t)key(t,words(t.querySelector('span')),k);});
   [['bgColor','bg'],['aspect','aspect'],['arW',['arW','arH']],['res','res']].forEach(([id,k])=>{const r=$(id)&&$(id).closest('.row');if(r)key(r,words(r.querySelector('.lbl')),k);});
   {const r=$('alignSeg')&&$('alignSeg').previousElementSibling;if(r&&r.classList.contains('row'))key(r,'Align','align');}
-  {const r=$('plainSeg')&&$('plainSeg').previousElementSibling;if(r&&r.classList.contains('row'))key(r,'Style','plain');}
+  {const r=$('drawRow');if(r)key(r,'Draw','plain');}
   {const r=$('plainColRow');if(r)key(r,'Type colour','plainColour');}
   /* Style and Type (6.5) */
   [['tDirSeg','Direction','tDir'],['tModeSeg','Text','tMode'],['tFitSeg','Fit','tFit'],['tCaseSeg','Case','tCase']].forEach(([id,lb,k])=>{const r=$(id)&&$(id).closest('.row');if(r)key(r,lb,k);});

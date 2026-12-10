@@ -5,9 +5,10 @@ Drift, the gradient, the change dots and Reset, presets (its own and a Tutti one
     python3 tests/text_to_image_check.py            # Chromium (WebGL through SwiftShader)
     python3 tests/text_to_image_check.py webkit     # Safari's engine
 
-10 Dec 2026: 19 of 19 in both (Plain added); 0.3: 24 of 24 (energies, colour points, depth, refract, Whole canvas, an older preset); 0.4: 25 of 25 (Where › Shape)."""
+10 Dec 2026: 19 of 19 in both (Plain added); 0.3: 24 of 24 (energies, colour points, depth, refract, Whole canvas, an older preset); 0.4: 25 of 25 (Where › Shape); 0.5: 26 of 26 (Draw › As is for photos)."""
 import sys, json, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+PHOTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'tutti-photo.jpg')   # Tutti's test photo
 from serve import start
 from playwright.sync_api import sync_playwright
 base=start(); res=[]
@@ -107,11 +108,10 @@ with sync_playwright() as p:
         sz=os.path.getsize(d.value.path()); pg.click('#hzDrift'); assert sz>2000; return f'{d.value.suggested_filename} {sz//1024} KB'
     check('Motion: GIF with drift', gif)
     def plain():
-        pg.evaluate("(()=>{const c=document.querySelector('.card[data-id=source]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})()"); pg.wait_for_timeout(400)
-        pg.evaluate("document.getElementById('panel').scrollTop=0"); pg.wait_for_timeout(300)
+        pg.evaluate("['source','words'].forEach(id=>{const c=document.querySelector('.card[data-id='+id+']');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})"); pg.wait_for_timeout(400)
         pg.click('#plainSeg button[data-v=plain]'); pg.wait_for_timeout(500)
-        hidden=pg.evaluate("['words','mapping'].map(id=>getComputedStyle(document.querySelector('.card[data-id='+id+']')).display)")
-        assert hidden==['none','none'], hidden
+        hidden=pg.evaluate("[getComputedStyle(document.querySelector('.card[data-id=mapping]')).display,getComputedStyle(document.getElementById('typeGrp')).display,getComputedStyle(document.getElementById('drawRow')).display]")
+        assert hidden==['none','none','grid'] or (hidden[:2]==['none','none'] and hidden[2]!='none'), hidden
         s0=canvas_sig(pg); pg.evaluate("S.plainColour='#ff0066'"); pg.wait_for_timeout(400); s1=canvas_sig(pg); assert s0!=s1
         ink=pg.evaluate("(()=>{const d=INK.getContext('2d').getImageData(0,0,INK.width,INK.height).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i]>200)n++;return n;})()")
         assert ink>500, ink
@@ -121,9 +121,9 @@ with sync_playwright() as p:
         t=open(d.value.path()).read(); assert '<text' in t and '#ff0066' in t, t[:300]
         pg.click('#undoBtn'); pg.wait_for_timeout(300)
         pg.click('#plainSeg button[data-v=words]'); pg.wait_for_timeout(400)
-        back=pg.evaluate("[S.plain,getComputedStyle(document.querySelector('.card[data-id=words]')).display]"); assert back==[False,'block'], back
-        return f'sections hide, colour draws, SVG is live text, back to From words'
-    check('Plain: the text set as type', plain)
+        back=pg.evaluate("[S.plain,getComputedStyle(document.getElementById('typeGrp')).display,getComputedStyle(document.querySelector('.card[data-id=mapping]')).display]"); assert back[0]==False and back[1]!='none' and back[2]!='none', back
+        return 'Draw: As is – the words settings and Mapping step away, colour draws, SVG is live text; back to In words'
+    check('Draw › As is: the text set as type', plain)
     def energies():
         pg.evaluate("(()=>{const c=document.querySelector('.card[data-id=haze]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})()"); pg.wait_for_timeout(300)
         sigs={}
@@ -187,6 +187,23 @@ with sync_playwright() as p:
         assert s0!=s1 and s1!=s2 and m[0]>0.5 and m[2]>0.5 and p>100 and u<m[2], (s0!=s1,s1!=s2,m,p,u)
         return f'upload takes over from the Sweep, Inside/Outside, moved and sized {m}, kept in presets, Undo'
     check('Where › Shape (an SVG steers the haze)', shape)
+    def photo():
+        pg.evaluate("(()=>{const c=document.querySelector('.card[data-id=source]');if(c.classList.contains('collapsed'))c.querySelector('.card-toggle').click();})()"); pg.wait_for_timeout(300)
+        pg.set_input_files('#fileIn', PHOTO); pg.wait_for_timeout(1200)
+        pg.click('#plainSeg button[data-v=plain]'); pg.evaluate("S.hz.all=true;S.hz.grad=false;S.hz.en='cloud';hzSync()"); pg.wait_for_timeout(700)
+        r=pg.evaluate('[S.kind,isPhoto(),hzParams(0).tone]'); assert r==['image',True,1], r
+        own=canvas_sig(pg)
+        # the picture itself is drawn: a photo has many colours, words on white don't
+        cols=pg.evaluate("(()=>{const d=INK.getContext('2d').getImageData(0,0,INK.width,INK.height).data,s=new Set();for(let i=0;i<d.length;i+=4*97)s.add((d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4));return s.size;})()")
+        pg.evaluate("S.hz.grad=true;hzSync()"); pg.wait_for_timeout(500); heat=canvas_sig(pg)
+        pg.evaluate("S.hz.en='contour';hzSync()"); pg.wait_for_timeout(500); cont=canvas_sig(pg)
+        pg.evaluate("if(document.getElementById('exportSheet').hidden)document.getElementById('exportOpen').click()"); pg.wait_for_selector('#laneStill',state='visible',timeout=15000); pg.click('#laneStill')
+        pg.click('#svgBtn'); pg.wait_for_timeout(300); st=pg.evaluate("document.getElementById('status').textContent")
+        pg.keyboard.press('Escape')
+        pg.evaluate("S.hz.all=false;S.hz.en='cloud';S.plain=false;syncPlain();hzSync()"); pg.click('#typeBtn'); pg.wait_for_timeout(400)
+        assert cols>60 and own!=heat and heat!=cont and 'SVG' in st, (cols,own!=heat,heat!=cont,st)
+        return f'a photo as it is ({cols} colours sampled), softened, then coloured and ringed by its tones; SVG says it is for type'
+    check('Draw › As is: a photo with the haze', photo)
     check('handles hidden with Haze shut', lambda: (pg.click('.card[data-id=haze] .card-toggle'), pg.wait_for_timeout(400), pg.evaluate("getComputedStyle(document.querySelector('.hz-ov')).display"))[2])
     check('no page errors', lambda: (lambda e: 'none' if not e else (_ for _ in ()).throw(Exception('; '.join(e[:3]))))(errs))
     b.close()

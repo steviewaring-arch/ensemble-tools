@@ -72,12 +72,16 @@ function makeHaze(){
       l=l*l*l;m=m*m*m;s=s*s*s;return clamp(l2s(vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s)),0.,1.);}`;
   /* the colour pass */
   const COL=HEAD+NOISE+UPF+OK+`uniform sampler2D uL,uG,uGrad;uniform vec2 uTG,uRes;
-    uniform float uB,uMelt,uGlow,uMode,uOver,uEnergy,uN,uW,uCell,uRep,uSnap,uShift,uRim,uRimW,uRelief;uniform vec3 uBg;
+    uniform float uB,uMelt,uGlow,uMode,uOver,uEnergy,uN,uW,uCell,uRep,uSnap,uShift,uRim,uRimW,uRelief,uTone;uniform vec3 uBg;
     uniform vec3 uPC[8];uniform vec3 uPP[8];uniform float uNP;
     /* the field at a point: the blur that point gets, lifted with a soft curve – a wide blur spreads the words
        thin, and lifted back the haze reads as a body of tone (and, with Glow, as light), not as fading */
+    /* how dense the field is: the words' coverage – or, for a photo (Tone), how dark it is */
+    float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+    float dens(vec4 b){return uTone<.5?b.a:(1.-lum(b.rgb/max(b.a,.002)))*b.a;}
     float fieldAt(vec2 uv,out vec4 b){float m=clamp(maskAt(uv),0.,1.),l=m*uB;b=mix(texture2D(uL,uv),up(uv),clamp(l,0.,1.));
-      float k=4.5*smoothstep(0.,1.,m)*(.55+uGlow);return k<.01?b.a:(1.-exp(-b.a*k))/(1.-exp(-k));}
+      float a=dens(b),k=uTone>.5?0.:4.5*smoothstep(0.,1.,m)*(.55+uGlow);return k<.01?a:(1.-exp(-a*k))/(1.-exp(-k));}
+    /* (a photo's field is its darkness, straight – no build-up, or a full frame would all read as dense) */
     vec3 gradOk(float t){return toOk(texture2D(uGrad,vec2(clamp(t,.0005,.9995),.5)).rgb);}
     /* the gradient run once, or repeated: Snap back starts it again each time round (a crisp ridge), else it
        runs back down (smooth). Shift slides it along. */
@@ -107,17 +111,19 @@ function makeHaze(){
       float goo=smoothstep(t-w,t+w,ag),cov=mix(ag,goo,uMelt*smoothstep(0.,.12,m)*(1.-.6*hm*hm));
       /* the wider blur – Glow's bloom, and how far the haze reaches */
       vec4 G=bic(uG,v,uTG);vec3 gi=G.rgb/max(G.a,.002);
-      float kk=(1.+uGlow*3.)*(.7+.6*hm),val=1.-exp(-mix(ag,cov,.25)*kk);
+      float kk=(1.+uGlow*3.)*(.7+.6*hm),val=uTone>.5?smoothstep(0.,1.,mix(ag,cov,.25)):1.-exp(-mix(ag,cov,.25)*kk);
       /* where the haze takes over from the sharp words: a line of its own, liquid with Melt, curling with Flow */
       float ew=mix(.2,.025,uMelt),R=uOver>.5?1.:smoothstep(.3-ew,.3+ew,m);
       bool depth=uRim>0.||uRelief>0.;
       vec3 inkOk=toOk(ink);vec2 q=gl_FragCoord.xy;
       if(uEnergy<.5){
         /* Cloud – soft light */
-        if(uMode<.5){float g=clamp(G.a*(1.+4.5*hm*(.55+uGlow)),0.,1.)*uGlow*hm;
-          col=mix(uBg,ink,cov);vec3 gc=mix(gi,vec3(1.),.6);col=1.-(1.-col)*(1.-gc*clamp(g*1.2,0.,1.));
+        /* a photo keeps its own picture, softened; its highlights bloom (Glow), where type's ink glows */
+        if(uMode<.5){float gs=uTone>.5?lum(gi)*G.a:G.a,g=clamp(gs*(1.+4.5*hm*(.55+uGlow)),0.,1.)*uGlow*hm;
+          col=mix(uBg,ink,uTone>.5?b.a:cov);vec3 gc=mix(gi,vec3(1.),.6);col=1.-(1.-col)*(1.-gc*clamp(g*1.2,0.,1.));
           if(depth)col=mix(col,fromOk(depthOk(toOk(col),ag)),step(.02,cov));}
-        else{float aw=1.-exp(-G.a*kk*2.5),pw=mix(.16,.025,uMelt),pres=max(smoothstep(.2-pw,.2+pw,aw),smoothstep(0.,.06,val));
+        else{float aw=1.-exp(-dens(G)*kk*2.5),pw=mix(.16,.025,uMelt),pres=max(smoothstep(.2-pw,.2+pw,aw),smoothstep(0.,.06,val));
+          if(uTone>.5)pres=1.;   /* a photo is coloured everywhere – its light parts take the first colour */
           vec3 c=colourOk(val,inkOk);if(depth)c=depthOk(c,ag);
           col=mix(sharp,mix(uBg,fromOk(c),pres),R);}
       }else{
@@ -223,7 +229,7 @@ function makeHaze(){
     bind(0,inkT,U.uL);bind(1,top.t,U.uUp);bind(2,maskT,U.uMask);bind(3,G.t,U.uG);bind(4,gradT,U.uGrad);
     gl.uniform2f(U.uTU,1/top.w,1/top.h);gl.uniform2f(U.uTG,1/G.w,1/G.h);gl.uniform2f(U.uRes,W,H);gl.uniform1f(U.uB,B);
     [['uMelt','melt'],['uGlow','glow'],['uMode','mode'],['uOver','over'],['uEnergy','energy'],['uN','n'],['uW','w'],['uCell','cell'],['uRep','rep'],['uSnap','snap'],
-     ['uShift','shift'],['uRim','rim'],['uRimW','rimW'],['uRelief','relief']].forEach(([k,n])=>f1(U,k,+o[n]||0));
+     ['uShift','shift'],['uRim','rim'],['uRimW','rimW'],['uRelief','relief'],['uTone','tone']].forEach(([k,n])=>f1(U,k,+o[n]||0));
     const bg=o.bg||[1,1,1];gl.uniform3f(U.uBg,bg[0],bg[1],bg[2]);
     const pts=(o.points||[]).slice(0,8);f1(U,'uNP',pts.length);
     if(pts.length){const pc=new Float32Array(24),pp=new Float32Array(24);pts.forEach((p,i)=>{pc.set(p.ok,i*3);pp.set([p.x,p.y,p.r],i*3);});

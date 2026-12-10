@@ -1,4 +1,4 @@
-# Text to Image – handover (0.4, 10 December 2026)
+# Text to Image – handover (0.5, 10 December 2026)
 
 A proof of concept for a client job: Tutti's Type style on its own, with a haze laid over the finished words –
 pieces that show text as image, made big enough to crop into (the detail and the wider landscape of
@@ -15,12 +15,17 @@ live at `/text-to-image/`. The client isn't named anywhere in the repo, which is
 - `build.py` puts them together into `docs/text-to-image/index.html`. Nothing is shared with Tutti, so a change
   to one never reaches the other.
 
-## Two styles (Source › Type › Style)
-- **From words** (Tutti's Type): the picture – or your type – built out of small words; Words and Mapping set how.
-- **Plain** (0.2): your text set as type, straight onto the clear layer in its Type colour (`drawPlain()`), at the
-  canvas's own size with the same layout as the type source (`setType()`, shared with `renderType()`), so the type
-  stays put when you switch. Words, Mapping, Grid, Source blur and Gradient fill step away (`syncPlain()`). Only
-  with Type as the source. The SVG is live text (`svgPlain()`).
+## Draw: As is or In words (Words › Draw, 0.5)
+- **In words** (Tutti's Type): the picture – or your type – built out of small words; Words and Mapping set how.
+- **As is** (`S.plain`): the source itself. For Type, your text set as type, straight onto the clear layer in its
+  Type colour (`drawPlain()`), at the canvas's own size with the same layout as the type source (`setType()`,
+  shared with `renderType()`), so the type stays put when you switch; the SVG is live text (`svgPlain()`). For a
+  photo, video or camera (`isPhoto()`), the frame drawn to cover the canvas (`drawCover()`), and the haze runs in
+  **tone mode** (`tone:1` → `uTone`): the field is the photo's darkness (1 − luminance, straight – no build-up,
+  or a full frame would all read as dense); Cloud in own colours keeps the photo and blooms its highlights;
+  Gradient colours everywhere (lightest = first colour). Save SVG says to use PNG for a photo.
+- With As is, every Words row but Draw, Mapping, Grid, Source blur and Gradient fill step away (`syncPlain()`).
+- 0.2–0.4 had this as Source › Type › Style (Plain | From words), Type only; presets carry `plain` either way.
 
 ## How a frame is drawn
 1. The words (or the plain type) are drawn on a clear layer (`INK`), not onto the canvas colour. That layer is only
@@ -56,16 +61,17 @@ where you left them. Handles show while the Haze section is open, never while re
 canvas, not into it.
 
 ## Settings
-`S.plain`, `S.plainColour`, and the haze's – all in `S.hz` (in presets, Undo and the change dots): blur, melt, glow, flow, grain, sweep, sa, sb, spots, brush,
+`S.plain` (Draw › As is), `S.plainColour`, and the haze's – all in `S.hz` (in presets, Undo and the change dots): blur, melt, glow, flow, grain, sweep, sa, sb, spots, brush,
 paint, size, grad, pal, stops, over, drift, speed, amount. The painting itself isn't kept in presets or Undo.
 Tutti presets load (their Type settings; a Marks preset comes in as Type).
 
 ## Tests
-`tests/text_to_image_check.py` – 25 checks, Chromium and WebKit (10 Dec, 0.4: 25 of 25 in both).
+`tests/text_to_image_check.py` – 26 checks, Chromium and WebKit (10 Dec, 0.5: 26 of 26 in both). The photo check
+uses `tests/fixtures/tutti-photo.jpg`.
 
 ## Not done yet / ideas
 - Big canvases to crop from (Max is 2,800 px; Safari tops out around 8,000 before tiling).
 - Crop frames over the piece, each exported sharp at full resolution (the type is outlines, so a crop needn't be a
   blow-up).
-- A haze shape from the picture itself (haze where the source is lightest).
+- A haze shape from the picture itself (haze where the source is lightest); an Invert for photo tone (light = dense).
 - Undo for the brush; per-spot strength.

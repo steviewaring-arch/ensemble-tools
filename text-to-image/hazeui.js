@@ -118,7 +118,7 @@ function hzParams(t){
   const points=h.grad&&h.by==='place'?h.stops.map((c,i)=>{ const p=h.pts[i]; let x=p[0],y=p[1],r=p[2];
     if(mv){ const d=driftOf(i+11,t); x+=d[0]*md/out.width; y+=d[1]*md/out.height; r*=d[2]; }
     return {x,y:1-y,r:r*md/out.height,ok:okOf(c)}; }).slice(0,8):[];   /* the shader measures in canvas heights */
-  return {blur:h.blur/100,melt:h.melt/100,glow:h.glow/100,grain:h.grain/100,bg:rgb01(S.bg),flow:h.flow/100,time:w,seed:mv?Math.floor(t*30)%251:0,
+  return {tone:isPhoto()?1:0,blur:h.blur/100,melt:h.melt/100,glow:h.glow/100,grain:h.grain/100,bg:rgb01(S.bg),flow:h.flow/100,time:w,seed:mv?Math.floor(t*30)%251:0,
     energy:ENERGY[h.en]||0,n:h.en==='contour'?h.n:h.steps,w:h.w/100,cell:Math.max(2,h.cell*md/1000),
     mode:h.grad?(h.by==='place'?2:1):0,points,rep:h.by==='place'?1:h.rep,snap:h.snap?1:0,shift:h.shift/100+(mv&&h.rep>1?w*.08:0),over:h.grad&&h.over?1:0,
     rim:h.depth?h.rim/100:0,rimW:.05+h.rimw/100*.4,relief:h.depth?h.relief/100:0,

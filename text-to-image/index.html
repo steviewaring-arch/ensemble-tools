@@ -42,8 +42,6 @@
       <div id="typeBlock">
         <textarea id="typeText" placeholder="Type here…" style="margin-top:14px" aria-label="Words">Text to
 Image</textarea>
-        <div class="row" style="margin:14px 0 6px"><label class="lbl">Style<i class="q" data-tip="Plain: your text set as type, straight onto the canvas, with the haze over it. From words: the text drawn out of small words (Words and Mapping set how), as in Tutti.">?</i></label></div>
-        <div class="seg" id="plainSeg" role="group" aria-label="Style"><button type="button" data-v="plain">Plain</button><button type="button" data-v="words" class="on">From words</button></div>
         <div class="row plain-only" id="plainColRow" style="margin-top:14px"><label class="lbl" for="plainColor">Type colour</label>
           <div class="cswatch" id="plainSwatch"><input type="color" id="plainColor" value="#111111"></div></div>
         <div class="file" style="margin-top:12px"><label class="btn" for="fontIn">Upload typeface</label>
@@ -108,6 +106,7 @@ Image</textarea>
     <section class="card" data-id="words">
       <h2><button class="card-toggle" type="button" aria-expanded="true"><span>Words</span><span class="sum"></span><span class="chev"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5 7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
       <div class="card-body">
+      <div class="row grow" id="drawRow"><label class="lbl">Draw<i class="q" data-tip="As is: your source itself – type set plainly, or the photo, video or camera as it is – with the haze over it. In words: built out of small words, as in Tutti; the settings below and Mapping say how.">?</i></label><div class="seg" id="plainSeg" role="group" aria-label="Draw"><button type="button" data-v="plain">As is</button><button type="button" data-v="words" class="on">In words</button></div></div>
       <div class="card-tools"><a id="randomAll" title="New colours and settings, at random">Randomise</a></div>
       <div class="mixgrp typegrp only-type" id="typeGrp">
         <div class="row"><label class="lbl">Text<i class="q" data-tip="Per tone: each band has its own words, set in Mapping. Running: one passage runs through every stretch in reading order. Words take turns; a single letter is a word too.">?</i></label><div class="seg" id="tModeSeg" role="group" aria-label="Text"><button type="button" data-v="tone" class="on">Per tone</button><button type="button" data-v="run">Running</button></div></div>
@@ -331,7 +330,7 @@ Image</textarea>
 <script>
 /*{{shared-gif}}*/
 /*{{shared-view}}*/
-const VERSION="0.4", MAXB=7, MINB=2;
+const VERSION="0.5", MAXB=7, MINB=2;
 
 const S={
   kind:null, baseName:null, aspect:'orig', arW:3, arH:4, zoom:1, grid:110, res:1200,
@@ -508,7 +507,7 @@ function frameAR(){
   return 1;
 }
 /* the type's layout, at the type source's scale (1400 wide, the frame's shape): drawn into the type source
-   (black, to be read as tone) or – Plain – straight onto the words' layer in its own colour */
+   (black, to be read as tone) or – As is – straight onto the words' layer in its own colour */
 function setType(x,W,H,fill){
   x.textBaseline='middle';
   const fam=S.userFont?'UserType':'"aktiv-grotesk","Aktiv Grotesk","Helvetica Neue",Arial,sans-serif';
@@ -551,10 +550,13 @@ function renderType(){
   setType(x,W,H,fill);
   S.sampleDirty=true;
 }
-/* Plain: the same layout at the canvas's own size – placed as the type source would be (centred, Scale
-   applied) – so switching between Plain and From words keeps the type where it was */
-function isPlain(){ return S.plain&&S.kind==='type'; }
+/* As is: type in the same layout at the canvas's own size – placed as the type source would be (centred, Scale
+   applied) – so switching between As is and In words keeps the type where it was */
+/* As is: the source drawn as it is – type set plainly (in its Type colour), or the photo, video or camera itself */
+function isPlain(){ return !!S.plain; }
+function isPhoto(){ return isPlain()&&!!S.kind&&S.kind!=='type'; }
 function drawPlain(x){
+  if(S.kind&&S.kind!=='type'){ drawCover(x,out.width,out.height); return; }
   const W=out.width, H=out.height, B=1400, BH=Math.max(1,Math.round(B/frameAR())), k=Math.max(W/B,H/BH)*S.zoom;
   x.save(); x.translate(W/2,H/2); x.scale(k,k); x.translate(-B/2,-BH/2);
   setType(x,B,BH,S.plainColour); x.restore();
@@ -564,9 +566,12 @@ function syncPlain(){
   document.querySelectorAll('#plainSeg button').forEach(b=>{ const on=(b.dataset.v==='plain')===S.plain; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
   $('plainColor').value=S.plainColour; $('plainSwatch').style.background=S.plainColour;
   $('plainColRow').style.display=S.plain?'':'none';
-  /* what only the words use goes away while the type is plain */
-  ['words','mapping'].forEach(id=>{ const c=document.querySelector('.card[data-id="'+id+'"]'); if(c) c.style.display=p?'none':''; });
-  ['grid','sblur'].forEach(id=>{ const e=$(id), w=e&&(e.closest('.ctl')||e); if(w) w.style.display=p?'none':''; if(w===e&&e.previousElementSibling) e.previousElementSibling.style.display=p?'none':''; });
+  /* what only the words use goes away while the source is drawn as it is: the rest of this section, Mapping,
+     and Canvas's Grid and Source blur */
+  const wb=document.querySelector('.card[data-id="words"] .card-body'); if(wb) [...wb.children].forEach(e=>{ if(e.id!=='drawRow'&&!e.classList.contains('cx')) e.style.display=p?'none':''; });
+  const mp=document.querySelector('.card[data-id="mapping"]'); if(mp) mp.style.display=p?'none':'';
+  ['grid','sblur'].forEach(id=>{ const e=$(id); if(!e) return; const w=e.closest('.ctl'), row=e.previousElementSibling;
+    if(w){ w.style.display=p?'none':''; e.style.display=''; if(row) row.style.display=''; } else { e.style.display=p?'none':''; if(row) row.style.display=p?'none':''; } });
   [$('tGrad')].forEach(e=>{ if(e) e.style.display=S.plain?'none':''; });
   const ga=S.typeGrad&&!S.plain; $('gAngleRow').style.display=ga?'flex':'none'; const g=$('gAngle'), gw=g.closest('.ctl')||g; gw.style.display=ga?'':'none';
 }
@@ -978,6 +983,7 @@ $('exportOpen').addEventListener('click',()=>setTimeout(noteSvg,0));
 $('laneStill').addEventListener('click',()=>setTimeout(noteSvg,0));
 $('svgBtn').onclick=()=>{
   if(!S.kind) return;
+  if(isPhoto()){ status('SVG is for type and words – Save PNG keeps the photo and its haze'); return; }
   computeDims(); if(!sample()) return;
   const W=out.width,H=out.height, op=S.opacity<1?' opacity="'+S.opacity+'"':'';
   let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
